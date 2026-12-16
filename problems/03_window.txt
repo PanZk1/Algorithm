@@ -1,0 +1,169 @@
+@@ longest-substring-without-repeating-characters
+title: Longest Substring Without Repeating Characters
+cn: 无重复字符的最长子串
+lc: 3
+level: Medium
+module: window
+also: hash
+signals: 最长连续子串 | 窗口内无重复 | 记录字符上次出现的位置
+## statement
+给定一个字符串 s，请你找出其中不含有重复字符的最长子串的长度。
+## examples
+输入：s = "abcabcbb"
+输出：3（"abc"）
+
+输入：s = "bbbbb"
+输出：1（"b"）
+
+输入：s = "pwwkew"
+输出：3（"wke"；注意 "pwke" 是子序列，不是子串）
+## constraints
+0 ≤ s.length ≤ 5×10^4；由英文字母、数字、符号和空格组成
+## think
+“最长 + 连续子串 + 条件（无重复）” → 滑动窗口。
+条件单调：窗口里有重复时再扩大只会更糟，必须收缩左边。
+优化：记录每个字符上一次出现的下标，左边界直接跳到 last[c] + 1，不用一步一步挪。
+## hint
+遇到重复字符 c 时，左边界最少要移到哪里？
+## best
+last[128] 记录字符最近下标（初值 -1），l = max(l, last[c] + 1)，每步更新答案。O(n) / O(字符集)。
+## alt
+计数表 + while 收缩：同样 O(n)，更通用（可推广到“最多 k 个重复”）。
+## pitfalls
+l = max(l, last[c] + 1) 中的 max 不能省：上次出现的位置可能在窗口左边界之外。
+## code
+class Solution {
+public:
+    int lengthOfLongestSubstring(string s) {
+        vector<int> last(128, -1);
+        int best = 0;
+        for (int l = 0, r = 0; r < (int)s.size(); ++r) {
+            unsigned char c = s[r];
+            l = max(l, last[c] + 1);
+            last[c] = r;
+            best = max(best, r - l + 1);
+        }
+        return best;
+    }
+};
+## test
+assert(s.lengthOfLongestSubstring("abcabcbb") == 3); assert(s.lengthOfLongestSubstring("bbbbb") == 1);
+assert(s.lengthOfLongestSubstring("pwwkew") == 3); assert(s.lengthOfLongestSubstring("abba") == 2);
+
+@@ minimum-window-substring
+title: Minimum Window Substring
+cn: 最小覆盖子串
+lc: 76
+level: Hard
+module: window
+also: hash
+signals: 最短子串 | 包含 t 的所有字符（含重复） | 计数表 + 缺失数
+## statement
+给你一个字符串 s、一个字符串 t。返回 s 中涵盖 t 所有字符的最小子串。如果 s 中不存在涵盖 t 所有字符的子串，则返回空字符串 ""。
+对于 t 中重复字符，我们寻找的子串中该字符数量必须不少于 t 中该字符数量。如果存在答案，保证它是唯一的。
+## examples
+输入：s = "ADOBECODEBANC", t = "ABC"
+输出："BANC"
+
+输入：s = "a", t = "a"
+输出："a"
+
+输入：s = "a", t = "aa"
+输出：""
+## constraints
+1 ≤ s.length, t.length ≤ 10^5；由英文字母组成
+## think
+“最短 + 连续子串 + 覆盖条件” → 滑动窗口，求最短时：窗口一旦合法就尽量收缩，并在收缩过程中更新答案。
+如何 O(1) 判断“是否覆盖”？用 need[c] 记录还需要几个 c，missing 记录总共还缺几个字符。
+## hint
+怎样不用每次比较整张计数表，就知道窗口已经覆盖了 t？
+## best
+need 初始化为 t 的计数，missing = |t|。r 右移：若 need[c] > 0 则 missing--，然后 need[c]--。
+missing == 0 时：更新答案，然后移出 s[l]：need[s[l]]++，若变为正数则 missing++。O(|s| + |t|)。
+## alt
+每次合法时比较两张 26/52 大小的计数表，O(52·|s|)，也能过但不优雅。
+## pitfalls
+need 可以为负（窗口里多余的字符），只有从 0 变成正数时才算“又缺了一个”。
+## code
+class Solution {
+public:
+    string minWindow(string s, string t) {
+        vector<int> need(128, 0);
+        for (unsigned char c : t) need[c]++;
+        int missing = t.size(), start = 0, len = INT_MAX;
+        for (int l = 0, r = 0; r < (int)s.size(); ++r) {
+            if (need[(unsigned char)s[r]]-- > 0) --missing;
+            while (missing == 0) {
+                if (r - l + 1 < len) { len = r - l + 1; start = l; }
+                if (++need[(unsigned char)s[l++]] > 0) ++missing;
+            }
+        }
+        return len == INT_MAX ? "" : s.substr(start, len);
+    }
+};
+## test
+assert(s.minWindow("ADOBECODEBANC", "ABC") == "BANC"); assert(s.minWindow("a", "a") == "a"); assert(s.minWindow("a", "aa") == "");
+
+@@ substring-with-concatenation-of-all-words
+title: Substring with Concatenation of All Words
+cn: 串联所有单词的子串
+lc: 30
+level: Hard
+module: window
+also: hash
+signals: 单词等长 | 找所有起始位置 | 按单词长度分组的滑动窗口
+## statement
+给定一个字符串 s 和一个字符串数组 words。words 中所有字符串长度相同。
+s 中的串联子串是指一个包含 words 中所有字符串以任意顺序排列连接起来的子串。例如 words = ["ab","cd","ef"]，那么 "abcdef"、"abefcd"、"cdabef" 等都是串联子串。
+返回所有串联子串在 s 中的开始索引，可以以任意顺序返回答案。
+## examples
+输入：s = "barfoothefoobarman", words = ["foo","bar"]
+输出：[0,9]
+
+输入：s = "wordgoodgoodgoodbestword", words = ["word","good","best","word"]
+输出：[]
+
+输入：s = "barfoofoobarthefoobarman", words = ["bar","foo","the"]
+输出：[6,9,12]
+## think
+单词等长 w，窗口总长 = w × 单词数。
+朴素：每个起点切出 k 个单词计数比较，O(n·k)。
+优化：起点按 i % w 分成 w 组，每组内以“单词”为单位做滑动窗口，O(n)。
+## hint
+如果把 s 每 w 个字符看成一个“字母”，问题变成了什么？
+## best
+对每个偏移 off ∈ [0, w)，以单词为步长滑窗：窗口内某单词数量超过需要时左移收缩；遇到不在字典的单词直接清空窗口。整体 O(n·w)。
+## alt
+对每个起点 i，切出 k 个单词用哈希表计数比较，O(n·k·w)，好写，数据不大时可接受。
+## pitfalls
+words 可能有重复单词，要用计数而不是集合。
+## code
+class Solution {
+public:
+    vector<int> findSubstring(string s, vector<string>& words) {
+        vector<int> res;
+        int n = s.size(), k = words.size(), w = words[0].size();
+        if (n < k * w) return res;
+        unordered_map<string, int> need;
+        for (auto& x : words) need[x]++;
+        for (int off = 0; off < w; ++off) {
+            unordered_map<string, int> have;
+            int l = off, cnt = 0;
+            for (int r = off; r + w <= n; r += w) {
+                string word = s.substr(r, w);
+                if (!need.count(word)) { have.clear(); cnt = 0; l = r + w; continue; }
+                have[word]++; cnt++;
+                while (have[word] > need[word]) {
+                    have[s.substr(l, w)]--; cnt--; l += w;
+                }
+                if (cnt == k) res.push_back(l);
+            }
+        }
+        sort(res.begin(), res.end());
+        return res;
+    }
+};
+## test
+vector<string> a{"foo","bar"}; assert((s.findSubstring("barfoothefoobarman", a) == vector<int>{0,9}));
+vector<string> b{"bar","foo","the"}; assert((s.findSubstring("barfoofoobarthefoobarman", b) == vector<int>{6,9,12}));
+vector<string> c{"word","good","best","word"}; assert(s.findSubstring("wordgoodgoodgoodbestword", c).empty());

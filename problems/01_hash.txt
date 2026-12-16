@@ -1,0 +1,405 @@
+@@ two-sum
+title: Two Sum
+cn: 两数之和
+lc: 1
+level: Easy
+module: hash
+also: twoptr
+signals: 无序数组 | 找一对元素和为 target | 返回下标 | 要求 O(n)
+## statement
+给定整数数组 nums 和整数 target，请在数组中找出和为 target 的两个整数，返回它们的数组下标。
+假设每种输入只对应一个答案，并且同一个元素不能使用两次。答案可以按任意顺序返回。
+## examples
+输入：nums = [2,7,11,15], target = 9
+输出：[0,1]
+解释：nums[0] + nums[1] = 2 + 7 = 9
+
+输入：nums = [3,2,4], target = 6
+输出：[1,2]
+
+输入：nums = [3,3], target = 6
+输出：[0,1]
+## constraints
+2 ≤ nums.length ≤ 10^4；-10^9 ≤ nums[i], target ≤ 10^9；只存在一个有效答案
+## think
+输入：无序数组 + 目标和；输出：两个下标。
+暴力：两层循环枚举所有对，O(n²)。
+瓶颈：内层循环在“找 target - nums[i] 是否出现过”。
+这是“查找是否出现过”的问题 → 哈希表把查找降到 O(1)。
+## hint
+遍历到 nums[i] 时，你需要的另一个数是多少？它出现过吗、在哪？
+## best
+一遍哈希：遍历时先查 target - nums[i] 是否在表中，在就返回；否则把 nums[i] → i 存进表。
+时间 O(n)，空间 O(n)。
+## alt
+排序 + 对撞指针：O(n log n)，但排序会打乱下标，需要先把 (值, 下标) 一起排序，代码更长。
+暴力两层循环 O(n²)，n = 10^4 时约 5×10^7 次，能过但不是面试想要的答案。
+## pitfalls
+先查后存：如果先存再查，target = 2×nums[i] 时会配对到自己。
+## code
+class Solution {
+public:
+    vector<int> twoSum(vector<int>& nums, int target) {
+        unordered_map<int, int> pos;               // 值 -> 下标
+        for (int i = 0; i < (int)nums.size(); ++i) {
+            auto it = pos.find(target - nums[i]);
+            if (it != pos.end()) return {it->second, i};
+            pos[nums[i]] = i;
+        }
+        return {};
+    }
+};
+## test
+vector<int> a{2,7,11,15}; assert((s.twoSum(a, 9) == vector<int>{0,1}));
+vector<int> b{3,3}; assert((s.twoSum(b, 6) == vector<int>{0,1}));
+
+@@ longest-consecutive-sequence
+title: Longest Consecutive Sequence
+cn: 最长连续序列
+lc: 128
+level: Medium
+module: hash
+signals: 无序数组 | 连续整数序列 | 要求 O(n)，不能排序
+## statement
+给定一个未排序的整数数组 nums，找出数字连续的最长序列（不要求序列元素在原数组中连续）的长度。
+请设计并实现时间复杂度为 O(n) 的算法。
+## examples
+输入：nums = [100,4,200,1,3,2]
+输出：4
+解释：最长数字连续序列是 [1, 2, 3, 4]，长度为 4。
+
+输入：nums = [0,3,7,2,5,8,4,6,0,1]
+输出：9
+## constraints
+0 ≤ nums.length ≤ 10^5；-10^9 ≤ nums[i] ≤ 10^9
+## think
+直觉是排序后数连续段，但排序是 O(n log n)，题目要 O(n)。
+关键：对每个数 x，能 O(1) 判断 x+1、x-1 在不在 → 哈希集合。
+避免重复：只从“序列起点”开始数，起点的特征是 x-1 不在集合里。
+## hint
+什么样的数才值得作为起点往后数？
+## best
+把所有数放进 unordered_set。对每个 x，若 x-1 不在集合中，就从 x 开始数 x+1、x+2… 直到断开。
+每个数最多被“数到”一次，总 O(n)，空间 O(n)。
+## alt
+排序后线性扫描（注意跳过重复值）：O(n log n)，代码简单，面试中可以先说这个再优化。
+## pitfalls
+- 遍历时用集合本身而不是原数组，可以自动去重，避免大量重复元素时退化
+- 空数组返回 0
+## code
+class Solution {
+public:
+    int longestConsecutive(vector<int>& nums) {
+        unordered_set<int> st(nums.begin(), nums.end());
+        int best = 0;
+        for (int x : st) {
+            if (st.count(x - 1)) continue;          // 不是起点
+            int len = 1;
+            while (st.count(x + len)) ++len;
+            best = max(best, len);
+        }
+        return best;
+    }
+};
+## test
+vector<int> a{100,4,200,1,3,2}; assert(s.longestConsecutive(a) == 4);
+vector<int> b{0,3,7,2,5,8,4,6,0,1}; assert(s.longestConsecutive(b) == 9);
+vector<int> c; assert(s.longestConsecutive(c) == 0);
+
+@@ group-anagrams
+title: Group Anagrams
+cn: 字母异位词分组
+lc: 49
+level: Medium
+module: hash
+signals: 分组 | 字母相同顺序不同 | 需要一个规范化的 key
+## statement
+给你一个字符串数组，请你将字母异位词组合在一起，可以按任意顺序返回结果列表。
+字母异位词是由重新排列源单词的所有字母得到的新单词。
+（原书版本叫 Anagrams，要求返回所有属于某个异位词组的字符串；现在 LeetCode 上是本题的分组版本。）
+## examples
+输入：strs = ["eat","tea","tan","ate","nat","bat"]
+输出：[["bat"],["nat","tan"],["ate","eat","tea"]]
+
+输入：strs = [""]
+输出：[[""]]
+
+输入：strs = ["a"]
+输出：[["a"]]
+## constraints
+1 ≤ strs.length ≤ 10^4；0 ≤ strs[i].length ≤ 100；只含小写字母
+## think
+“分组” → 哈希表：key 相同的放一组。
+问题变成：怎样给异位词找一个相同的 key？
+方案一：把字符串排序，"eat"、"tea" 都变成 "aet"。
+方案二：统计 26 个字母的次数，把计数数组编码成字符串。
+## hint
+"eat" 和 "tea" 有什么东西是完全一样的？
+## best
+排序作 key：unordered_map<string, vector<string>>，每个串排序后作为 key。
+时间 O(n·k log k)，k 为串长。
+## alt
+计数作 key：O(n·k)，理论更快；key 可以是 26 个计数拼成的字符串。
+## pitfalls
+key 的计数编码要有分隔符或固定宽度，否则 "1,11" 和 "11,1" 可能撞车（用 char 存计数最省事）。
+## code
+class Solution {
+public:
+    vector<vector<string>> groupAnagrams(vector<string>& strs) {
+        unordered_map<string, vector<string>> groups;
+        for (const string& s : strs) {
+            string key = s;
+            sort(key.begin(), key.end());
+            groups[key].push_back(s);
+        }
+        vector<vector<string>> res;
+        for (auto& [k, v] : groups) res.push_back(move(v));
+        return res;
+    }
+};
+## test
+vector<string> a{"eat","tea","tan","ate","nat","bat"};
+auto r = s.groupAnagrams(a); assert(r.size() == 3);
+size_t total = 0; for (auto& g : r) total += g.size(); assert(total == 6);
+
+@@ valid-sudoku
+title: Valid Sudoku
+cn: 有效的数独
+lc: 36
+level: Medium
+module: hash
+also: matrix
+signals: 9×9 棋盘 | 行/列/宫内不重复 | 判重
+## statement
+请你判断一个 9×9 的数独是否有效。只需根据以下规则验证已经填入的数字是否有效：
+1. 数字 1-9 在每一行只能出现一次；
+2. 数字 1-9 在每一列只能出现一次；
+3. 数字 1-9 在每一个以粗实线分隔的 3×3 宫内只能出现一次。
+空白格用 '.' 表示。一个有效的数独不一定可解，只需验证已填数字。
+## examples
+输入：board =
+[["5","3",".",".","7",".",".",".","."]
+,["6",".",".","1","9","5",".",".","."]
+,[".","9","8",".",".",".",".","6","."]
+,["8",".",".",".","6",".",".",".","3"]
+,["4",".",".","8",".","3",".",".","1"]
+,["7",".",".",".","2",".",".",".","6"]
+,[".","6",".",".",".",".","2","8","."]
+,[".",".",".","4","1","9",".",".","5"]
+,[".",".",".",".","8",".",".","7","9"]]
+输出：true
+
+输入：同上，但左上角的 "5" 改为 "8"
+输出：false（左上角宫内有两个 8）
+## think
+三类约束都是“集合内不重复” → 判重 → 哈希/布尔数组。
+难点只在“第几个宫”：box = (i / 3) * 3 + j / 3。
+一次遍历同时检查三类集合。
+## hint
+格子 (i, j) 属于第几个 3×3 宫？
+## best
+三个 bool 数组 row[9][9]、col[9][9]、box[9][9]，遍历每个格子，若对应位置已为 true 则无效。
+时间 O(81)，空间 O(81)。
+## alt
+用 unordered_set<string> 存 "5 in row 0"、"5 in col 3"、"5 in box 1" 这类字符串，写法直观但慢一些。
+## pitfalls
+数字字符转下标：c - '1'（范围 0..8）。
+## code
+class Solution {
+public:
+    bool isValidSudoku(vector<vector<char>>& board) {
+        bool row[9][9] = {}, col[9][9] = {}, box[9][9] = {};
+        for (int i = 0; i < 9; ++i)
+            for (int j = 0; j < 9; ++j) {
+                if (board[i][j] == '.') continue;
+                int d = board[i][j] - '1', b = (i / 3) * 3 + j / 3;
+                if (row[i][d] || col[j][d] || box[b][d]) return false;
+                row[i][d] = col[j][d] = box[b][d] = true;
+            }
+        return true;
+    }
+};
+## test
+vector<string> rows{"53..7....","6..195...",".98....6.","8...6...3","4..8.3..1","7...2...6",".6....28.","...419..5","....8..79"};
+vector<vector<char>> b; for (auto& r : rows) b.push_back(vector<char>(r.begin(), r.end()));
+assert(s.isValidSudoku(b)); b[0][0] = '8'; assert(!s.isValidSudoku(b));
+
+@@ copy-list-with-random-pointer
+title: Copy List with Random Pointer
+cn: 随机链表的复制
+lc: 138
+level: Medium
+module: hash
+also: linkedlist
+node: random
+signals: 深拷贝 | 每个结点还有一个随机指针 | 新旧结点一一对应
+## statement
+给你一个长度为 n 的链表，每个节点包含一个额外增加的随机指针 random，该指针可以指向链表中的任何节点或空节点。
+构造这个链表的深拷贝：深拷贝由 n 个全新节点组成，每个新节点的值与原节点相同，新节点的 next 和 random 指针都应指向复制链表中的新节点，使原链表和复制链表能表示相同的链表状态。复制链表中的指针都不应指向原链表中的节点。返回复制链表的头节点。
+## examples
+输入：head = [[7,null],[13,0],[11,4],[10,2],[1,0]]（每项为 [val, random 指向的下标]）
+输出：[[7,null],[13,0],[11,4],[10,2],[1,0]]
+
+输入：head = [[1,1],[2,1]]
+输出：[[1,1],[2,1]]
+## think
+难点：复制 random 时，它指向的新结点可能还没创建。
+→ 需要“旧结点 → 新结点”的对应关系 → 哈希表。
+两遍：第一遍只建新结点并记录映射，第二遍连 next 和 random。
+## hint
+如果有一张表能从旧结点查到对应的新结点，random 怎么连？
+## best
+哈希表两遍扫描：O(n) 时间，O(n) 空间，思路最清晰，面试首选。
+## alt
+O(1) 额外空间的“交织法”（书中解法）：
+1. 在每个旧结点后插入它的拷贝：A→A'→B→B'；
+2. A'->random = A->random ? A->random->next : nullptr；
+3. 拆分成两条链表。
+## pitfalls
+- random 可能为空
+- 交织法拆分时必须把原链表恢复原状
+## code
+class Solution {
+public:
+    Node* copyRandomList(Node* head) {
+        unordered_map<Node*, Node*> mp;
+        for (Node* p = head; p; p = p->next) mp[p] = new Node(p->val);
+        for (Node* p = head; p; p = p->next) {
+            mp[p]->next = p->next ? mp[p->next] : nullptr;
+            mp[p]->random = p->random ? mp[p->random] : nullptr;
+        }
+        return head ? mp[head] : nullptr;
+    }
+};
+## test
+Node* a = new Node(7); Node* b = new Node(13); Node* c = new Node(11);
+a->next = b; b->next = c; b->random = a; c->random = c;
+Node* h = s.copyRandomList(a);
+assert(h != a && h->val == 7 && h->next->val == 13 && h->next->random == h && h->next->next->random == h->next->next);
+
+@@ lru-cache
+title: LRU Cache
+cn: LRU 缓存
+lc: 146
+level: Medium
+module: hash
+also: linkedlist
+signals: get/put 都要 O(1) | 容量满时淘汰最久未使用 | 设计数据结构
+## statement
+设计并实现一个满足 LRU（最近最少使用）缓存约束的数据结构 LRUCache：
+- LRUCache(int capacity) 以正整数作为容量初始化缓存；
+- int get(int key) 如果 key 存在于缓存中，返回其值，否则返回 -1；
+- void put(int key, int value) 如果 key 已存在，变更其值；否则插入该组 key-value。若插入导致数量超过 capacity，应逐出最久未使用的关键字。
+get 和 put 必须以 O(1) 的平均时间复杂度运行。
+## examples
+输入：
+["LRUCache","put","put","get","put","get","put","get","get","get"]
+[[2],[1,1],[2,2],[1],[3,3],[2],[4,4],[1],[3],[4]]
+输出：[null,null,null,1,null,-1,null,-1,3,4]
+解释：put(3,3) 时容量已满，最久未用的是 key=2，被逐出；put(4,4) 时逐出 key=1。
+## think
+需要两种能力：
+1. 按 key 找到条目 → 哈希表 O(1)；
+2. 维护“使用顺序”，能把任意条目移到最前、删掉最后 → 双向链表 O(1)。
+组合：哈希表存 key → 链表迭代器。
+## hint
+哪种结构能在 O(1) 内把中间某个元素挪到头部？
+## best
+std::list<pair<int,int>> 存 (key, value)，头部是最近使用；unordered_map<int, list::iterator> 定位。
+get：找到后用 splice 移到头部。put：已存在则更新并移动；否则插入头部，超容量删尾部并从哈希表删除。
+所有操作 O(1)。
+## alt
+用 map/时间戳 + set 按时间排序：O(log n)，不满足题目要求，但可以作为思路过渡。
+## pitfalls
+- 淘汰尾部时要同时从哈希表中 erase 对应的 key，所以链表里要存 key
+- list::splice 不会使迭代器失效，可以放心存迭代器
+## code
+class LRUCache {
+    int cap;
+    list<pair<int, int>> lst;                          // 头部 = 最近使用
+    unordered_map<int, list<pair<int, int>>::iterator> pos;
+public:
+    LRUCache(int capacity) : cap(capacity) {}
+    int get(int key) {
+        auto it = pos.find(key);
+        if (it == pos.end()) return -1;
+        lst.splice(lst.begin(), lst, it->second);      // 移到头部
+        return it->second->second;
+    }
+    void put(int key, int value) {
+        auto it = pos.find(key);
+        if (it != pos.end()) {
+            it->second->second = value;
+            lst.splice(lst.begin(), lst, it->second);
+            return;
+        }
+        lst.emplace_front(key, value);
+        pos[key] = lst.begin();
+        if ((int)lst.size() > cap) {
+            pos.erase(lst.back().first);
+            lst.pop_back();
+        }
+    }
+};
+## test
+LRUCache c(2); c.put(1,1); c.put(2,2); assert(c.get(1) == 1);
+c.put(3,3); assert(c.get(2) == -1); c.put(4,4);
+assert(c.get(1) == -1 && c.get(3) == 3 && c.get(4) == 4);
+
+@@ max-points-on-a-line
+title: Max Points on a Line
+cn: 直线上最多的点数
+lc: 149
+level: Hard
+module: hash
+also: bitmath
+signals: 平面点集 | 共线 | 斜率分组计数
+## statement
+给你一个数组 points，其中 points[i] = [xi, yi] 表示 X-Y 平面上的一个点。求最多有多少个点在同一条直线上。
+（现在 LeetCode 保证所有点互不相同；原书版本允许重复点。）
+## examples
+输入：points = [[1,1],[2,2],[3,3]]
+输出：3
+
+输入：points = [[1,1],[3,2],[5,3],[4,1],[2,3],[1,4]]
+输出：4
+## constraints
+1 ≤ points.length ≤ 300；所有点互不相同
+## think
+两点确定一条直线。固定一个点 i，其他点与它的“斜率”相同就共线。
+→ 以斜率为 key 计数 → 哈希表。
+浮点斜率有精度问题，改用约分后的 (dy, dx) 整数对表示。
+## hint
+固定一个点后，怎样无误差地表示斜率？
+## best
+对每个点 i：用 gcd 把 (dy, dx) 约分，并规范符号（dx < 0 时同时取反；dx == 0 时统一成 (1, 0)），编码成 long long 作 key 计数。
+答案 = max(该点斜率计数的最大值 + 1)。时间 O(n² log C)，空间 O(n)。
+## alt
+暴力枚举两点确定直线，再用叉积检查第三个点是否共线：O(n³)，n=300 时约 2.7×10^7，也能过。
+## pitfalls
+- 不要用 double 斜率当 key
+- 竖直线 dx == 0、水平线 dy == 0 的规范化
+- 原书版本有重复点时，要单独统计与 i 重合的点数
+## code
+class Solution {
+public:
+    int maxPoints(vector<vector<int>>& points) {
+        int n = points.size(), best = 1;
+        for (int i = 0; i < n; ++i) {
+            unordered_map<long long, int> cnt;
+            for (int j = i + 1; j < n; ++j) {
+                int dx = points[j][0] - points[i][0];
+                int dy = points[j][1] - points[i][1];
+                int g = gcd(dx, dy);                 // gcd 结果非负
+                dx /= g; dy /= g;
+                if (dx < 0 || (dx == 0 && dy < 0)) { dx = -dx; dy = -dy; }
+                long long key = (long long)dx * 100000 + dy;
+                best = max(best, ++cnt[key] + 1);
+            }
+        }
+        return best;
+    }
+};
+## test
+vector<vector<int>> a{{1,1},{2,2},{3,3}}; assert(s.maxPoints(a) == 3);
+vector<vector<int>> b{{1,1},{3,2},{5,3},{4,1},{2,3},{1,4}}; assert(s.maxPoints(b) == 4);

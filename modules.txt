@@ -1,0 +1,516 @@
+// Solving-method modules, in the order a beginner should learn them.
+// Sections: what / when / steps / template / complexity / pitfalls
+
+@@ hash
+name: 哈希表
+en: Hash Table
+color: #2f7dd3
+## what
+用 unordered_map / unordered_set 把“查找某个值是否出现过、出现在哪”从 O(n) 降到平均 O(1)。本质是用空间换时间：边遍历边记录，下一个元素直接查表。
+## when
+- 题目要“找一对/一组满足某关系的元素”，暴力要两层循环
+- 需要“去重”“计数”“分组”（同字母异位词、频率统计）
+- 需要 O(n) 但数组无序，不能排序或排序会丢下标
+- 需要把“旧对象”映射到“新对象”（深拷贝链表、克隆图）
+## steps
+1. 问自己：暴力两层循环里，内层在“找什么”？
+2. 把内层要找的东西变成 key，存进哈希表
+3. 决定 value 存什么：下标？次数？节点指针？
+4. 注意“先查后存”还是“先存后查”（Two Sum 要先查，避免用到自己）
+## template
+unordered_map<int, int> pos;            // 值 -> 下标
+for (int i = 0; i < (int)nums.size(); ++i) {
+    int need = target - nums[i];
+    if (auto it = pos.find(need); it != pos.end())
+        return {it->second, i};         // 找到配对
+    pos[nums[i]] = i;                   // 先查后存
+}
+## complexity
+时间平均 O(n)，空间 O(n)。最坏情况（大量哈希冲突）单次操作 O(n)，面试一般按平均算。
+## pitfalls
+- 用 map[key] 查询会“顺手插入”一个默认值；只想查询用 find / count
+- 自定义 key（pair、vector）需要自己写哈希函数，或者把它编码成 string / long long
+- 需要有序遍历时用 map（红黑树，O(log n)），不要用 unordered_map
+
+@@ twoptr
+name: 双指针
+en: Two Pointers
+color: #0f8a6f
+## what
+用两个下标在数组/链表上同时移动，把 O(n²) 的“枚举所有对”压到 O(n)。两种形态：对撞指针（一头一尾往中间走，常用于有序数组）和快慢指针（同向走，一个负责读、一个负责写）。
+## when
+- 有序数组上找两数/三数之和、最接近的和
+- “原地”删除/去重/移动元素，要求 O(1) 额外空间
+- 两端往中间收缩能排除一批答案（盛水最多的容器、接雨水）
+- 回文判断、合并两个有序数组
+## steps
+1. 先问：数组有序吗？没有的话排序后会不会丢信息（比如下标）？
+2. 对撞：left=0, right=n-1，根据当前和与目标的大小决定移动哪一边，并想清楚“为什么移这边不会漏解”
+3. 快慢：slow 指向“下一个要写的位置”，fast 扫描每个元素，满足条件才写入
+4. 三数/四数之和：固定前一两个数，剩下的用对撞指针；记得跳过重复值
+## template
+// 对撞指针：有序数组找两数之和
+int l = 0, r = (int)a.size() - 1;
+while (l < r) {
+    int s = a[l] + a[r];
+    if (s == target) return {l, r};
+    if (s < target) ++l; else --r;
+}
+// 快慢指针：原地保留满足条件的元素
+int slow = 0;
+for (int fast = 0; fast < (int)a.size(); ++fast)
+    if (keep(a[fast])) a[slow++] = a[fast];
+return slow;   // 新长度
+## complexity
+一般 O(n)；k 数之和是 O(n^(k-1))，排序额外 O(n log n)。空间 O(1)。
+## pitfalls
+- 对撞指针必须说清“移动的那一侧为什么不可能再是答案”
+- 去重要在“找到一个解之后”跳过相同值，且两侧都跳
+- 三数之和的和可能溢出 int 时（四数之和）用 long long
+
+@@ window
+name: 滑动窗口
+en: Sliding Window
+color: #8a5cd6
+## what
+双指针的特化：维护一个区间 [left, right]，right 不断扩张，条件被破坏时 left 收缩。区间内的信息（字符计数、和）随指针移动增量更新，避免每次重新计算。
+## when
+- “最长/最短的连续子数组/子串，满足某条件”
+- 条件具有单调性：窗口变大只会更“违规”，变小只会更“合规”
+- 字符串里找包含所有目标字符的最小窗口、无重复字符的最长子串
+## steps
+1. 确认答案是“连续区间”
+2. 定义窗口内要维护的状态（计数表、缺少的字符数、和）
+3. right 右移把新元素加入状态；while 窗口不合法（或已合法，求最短时）就移 left
+4. 在正确的位置更新答案：求最长在“收缩之后”，求最短在“收缩之前/过程中”
+## template
+unordered_map<char, int> cnt;
+int best = 0;
+for (int l = 0, r = 0; r < (int)s.size(); ++r) {
+    cnt[s[r]]++;                          // 扩张
+    while (cnt[s[r]] > 1) cnt[s[l++]]--;  // 不合法就收缩
+    best = max(best, r - l + 1);          // 合法窗口更新答案
+}
+## complexity
+每个元素最多进出窗口一次，O(n)。空间取决于状态大小，字符集固定时 O(1)。
+## pitfalls
+- 求最短窗口时，更新答案要放在收缩循环内部
+- 含负数的“子数组和”不满足单调性，不能用滑窗，改用前缀和+哈希
+- 用数组 int cnt[128] 代替 map 会快很多
+
+@@ binsearch
+name: 二分查找
+en: Binary Search
+color: #d0731b
+## what
+在“有序”或“具有单调性”的空间里每次排除一半，O(log n) 找到目标。关键不是数组有序，而是能写出一个判定：左边一段都满足、右边一段都不满足。
+## when
+- 有序数组查找值、查找第一个 ≥ x 的位置、查找范围
+- 旋转有序数组：每次至少有一半是有序的
+- “答案的取值有单调性”：开方、最小化最大值、满足条件的最小 k
+- 要求 O(log n)
+## steps
+1. 定区间语义：本模块统一用左闭右开 [lo, hi)
+2. 写出判定 check(mid)：满足时答案在左边（含 mid），否则在右边
+3. 循环 while (lo < hi)，mid = lo + (hi - lo) / 2
+4. 结束时 lo == hi 就是“第一个满足条件的位置”
+## template
+// 返回第一个 >= target 的下标（等价 lower_bound）
+int lo = 0, hi = (int)a.size();      // [lo, hi)
+while (lo < hi) {
+    int mid = lo + (hi - lo) / 2;
+    if (a[mid] >= target) hi = mid;   // mid 可能是答案，保留
+    else lo = mid + 1;                // mid 一定不是
+}
+return lo;
+## complexity
+时间 O(log n)，空间 O(1)。
+## pitfalls
+- (lo + hi) / 2 可能溢出，用 lo + (hi - lo) / 2
+- 区间语义混用（一会儿闭区间一会儿开区间）是死循环的头号原因
+- 有重复元素时旋转数组的二分会退化，需要 lo++ 兜底
+
+@@ linkedlist
+name: 链表操作
+en: Linked List
+color: #c2410c
+## what
+链表题考的是“指针改接”的细心程度。三件法宝：哑结点 dummy（统一处理头结点）、快慢指针（找中点/环/倒数第 k 个）、原地反转（prev/cur/next 三指针）。
+## when
+- 需要删除/插入可能涉及头结点 → dummy
+- 找中点、判环、倒数第 k 个 → 快慢指针
+- 反转整条或一段、k 个一组翻转 → 三指针反转
+- 合并有序链表、链表排序 → 归并
+## steps
+1. 先在纸上画出改接前后的箭头
+2. 改指针前，先用临时变量保存“会断掉的那一端”
+3. 用 dummy 让“删除头结点”不再是特例
+4. 写完用 0 个、1 个、2 个结点的链表在脑中跑一遍
+## template
+// 反转链表
+ListNode* reverse(ListNode* head) {
+    ListNode* prev = nullptr;
+    while (head) {
+        ListNode* nxt = head->next;   // 先存后断
+        head->next = prev;
+        prev = head;
+        head = nxt;
+    }
+    return prev;
+}
+// 快慢指针找中点
+ListNode *slow = head, *fast = head;
+while (fast && fast->next) { slow = slow->next; fast = fast->next->next; }
+## complexity
+一般 O(n) 时间、O(1) 空间；归并排序链表 O(n log n)。
+## pitfalls
+- 访问 p->next->next 前确认 p->next 不为空
+- 反转一段时，要记住这一段的前驱和后继，最后接回去
+- LeetCode 不要求 delete 结点，但面试时可以提一句内存释放
+
+@@ stack
+name: 栈与单调栈
+en: Stack / Monotonic Stack
+color: #b83280
+## what
+栈处理“最近的未匹配元素”：括号匹配、表达式求值、路径化简。单调栈在栈里保持递增或递减，用来在 O(n) 内找到每个元素“左/右边第一个更大或更小的元素”。
+## when
+- 括号匹配、嵌套结构、撤销操作
+- 后缀表达式求值
+- “下一个更大/更小元素”、柱状图最大矩形、接雨水的另一种解法
+## steps
+1. 问：处理当前元素时，我需要的是“最近的那个还没处理完的元素”吗？是就用栈
+2. 单调栈：决定栈里存下标还是值（多数存下标，方便算宽度）
+3. 新元素破坏单调性时不断出栈，出栈那一刻就是被弹出元素“找到答案”的时刻
+4. 结尾放一个哨兵（如高度 0）把栈清空
+## template
+// 每个元素右边第一个更大的元素
+vector<int> nxt(n, -1);
+stack<int> st;                        // 存下标，对应值单调递减
+for (int i = 0; i < n; ++i) {
+    while (!st.empty() && a[st.top()] < a[i]) {
+        nxt[st.top()] = a[i];
+        st.pop();
+    }
+    st.push(i);
+}
+## complexity
+每个元素进栈出栈各一次，O(n)；空间 O(n)。
+## pitfalls
+- top() / pop() 前先判 empty()
+- 相等元素是否出栈决定了“严格更大”还是“不小于”，按题意想清楚
+- 柱状图类题目忘记加哨兵，最后栈里剩下的元素没被结算
+
+@@ tree
+name: 二叉树遍历
+en: Binary Tree Traversal
+color: #15803d
+## what
+几乎所有二叉树题都是遍历的变形。DFS（前/中/后序，递归或显式栈）适合“从子树汇总信息”；BFS（层序，队列）适合“按层处理”“最短深度”。
+## when
+- 需要每个结点都看一遍：深度、路径和、对称、平衡
+- 答案依赖左右子树的结果 → 后序（先递归左右，再处理自己）
+- BST 相关 → 中序遍历得到有序序列
+- 按层输出、最小深度、每层最右 → BFS
+## steps
+1. 定义递归函数“返回什么”：深度？是否平衡？以该结点为端点的最大路径？
+2. 写空结点的返回值（base case）
+3. 用左右子树的返回值算出自己的返回值；全局答案（如最大路径和）用引用变量更新
+4. 需要层信息时用 BFS，每层开始时记下 q.size()
+## template
+// 递归 DFS：返回子树高度
+int depth(TreeNode* r) {
+    if (!r) return 0;
+    return 1 + max(depth(r->left), depth(r->right));
+}
+// BFS 层序
+queue<TreeNode*> q; if (root) q.push(root);
+while (!q.empty()) {
+    int sz = q.size();                 // 当前层结点数
+    for (int i = 0; i < sz; ++i) {
+        TreeNode* n = q.front(); q.pop();
+        if (n->left) q.push(n->left);
+        if (n->right) q.push(n->right);
+    }
+}
+## complexity
+O(n) 时间；递归空间 O(h)，h 为树高（最坏 O(n)）；BFS 空间为最宽一层。
+## pitfalls
+- 混淆“路径必须到叶子”与“任意结点”
+- 递归返回值和全局答案不是一回事（最大路径和）
+- 迭代中序遍历的“一路向左压栈”模板要背熟
+
+@@ divide
+name: 分治与构造
+en: Divide & Conquer
+color: #0e7490
+## what
+把问题按“根/中点”切成规模更小的同类子问题，递归求解后合并。二叉树构造、有序数组转平衡 BST、归并排序都是分治。
+## when
+- 给出遍历序列要求还原树
+- 需要平衡：每次取中点当根
+- 结果可以由左右两部分的结果组合而成（枚举根生成所有 BST）
+## steps
+1. 找“切分点”：前序的第一个元素是根；有序数组的中点是根
+2. 确定左右两部分在原数组中的下标区间
+3. 递归构造左右，再连接
+4. 用哈希表预存中序下标，把每次找根从 O(n) 降到 O(1)
+## template
+// 有序数组 -> 平衡 BST，区间 [l, r)
+TreeNode* build(const vector<int>& a, int l, int r) {
+    if (l >= r) return nullptr;
+    int m = l + (r - l) / 2;
+    return new TreeNode(a[m], build(a, l, m), build(a, m + 1, r));
+}
+## complexity
+构造树 O(n)（配合哈希表）；递归深度 O(log n)~O(n)。
+## pitfalls
+- 子数组下标算错一位，最好写出“左子树有 k 个结点”再推区间
+- 每次传 vector 副本会变成 O(n²)，传下标
+
+@@ backtrack
+name: 回溯
+en: Backtracking
+color: #be123c
+## what
+在决策树上做 DFS：每一步做一个选择、递归、再撤销选择。用来枚举所有子集、排列、组合，或者在约束下搜索一个解（N 皇后、数独）。
+## when
+- 题目要“所有方案”“所有组合/排列/子集”
+- 数据规模小（n ≤ 20 左右），答案本身是指数级
+- 约束满足问题：放皇后、填数独、单词搜索
+## steps
+1. 画出决策树：每一层在决定什么？可选项是什么？
+2. 定义 path（当前选择）与 start（组合类题，避免重复使用前面的元素）
+3. 做选择 → 递归 → 撤销选择
+4. 有重复元素：先排序，同一层跳过与前一个相同的值
+5. 剪枝：和已超过目标、剩余元素不够凑数，提前返回
+## template
+vector<vector<int>> res;
+vector<int> path;
+function<void(int)> dfs = [&](int start) {
+    res.push_back(path);                      // 子集：每个结点都是答案
+    for (int i = start; i < (int)a.size(); ++i) {
+        if (i > start && a[i] == a[i - 1]) continue;   // 同层去重（需先排序）
+        path.push_back(a[i]);                 // 选择
+        dfs(i + 1);                           // 递归
+        path.pop_back();                      // 撤销
+    }
+};
+dfs(0);
+## complexity
+子集 O(n·2^n)，排列 O(n·n!)；靠剪枝降低实际运行时间。
+## pitfalls
+- 组合用 start，排列用 used[]，别混
+- 去重条件 i > start（同层）而不是 i > 0
+- 把 path 加入答案时它会被复制，这是对的；别存指针/引用
+
+@@ bfs
+name: BFS 与图
+en: BFS & Graph
+color: #4d7c0f
+## what
+广度优先搜索一层一层向外扩展，第一次到达某个状态时走过的步数就是最短步数（边权相同）。图可以是显式的（邻接表），也可以是隐式的（单词变换、网格）。
+## when
+- “最少步数/最短变换序列”，每步代价相同
+- 网格里的连通区域、从边界出发的感染/标记
+- 克隆图、遍历所有连通结点
+## steps
+1. 定义“状态”和“相邻状态”如何生成
+2. 起点入队并标记 visited（入队时就标记，避免重复入队）
+3. 按层扩展，层数就是步数
+4. 需要输出路径时，记录每个状态的父结点，最后回溯
+## template
+queue<string> q; unordered_set<string> seen;
+q.push(start); seen.insert(start);
+for (int step = 1; !q.empty(); ++step) {
+    for (int k = q.size(); k > 0; --k) {
+        string cur = q.front(); q.pop();
+        for (string& nb : neighbors(cur)) {
+            if (nb == target) return step + 1;
+            if (seen.insert(nb).second) q.push(nb);
+        }
+    }
+}
+## complexity
+O(V + E)；隐式图要估算状态数和每个状态生成邻居的代价。
+## pitfalls
+- 出队时才标记 visited 会导致同一结点多次入队
+- 网格题注意越界判断写在访问之前
+- 递归 DFS 在大网格上可能栈溢出，改 BFS 或显式栈
+
+@@ dp
+name: 动态规划
+en: Dynamic Programming
+color: #7c3aed
+## what
+把大问题拆成有重叠的子问题，用表格记住子问题的答案。核心三件事：状态定义（dp[i] 代表什么）、转移方程（dp[i] 由谁推来）、初始值与遍历顺序。
+## when
+- 求“最值”“方案数”“能否做到”，且决策是一步一步做的
+- 暴力递归有大量重复计算
+- 两个字符串的匹配/编辑/交错（二维 dp[i][j]）
+- 网格路径、三角形最小路径
+## steps
+1. 先写暴力递归：f(i) 表示什么？它依赖哪些更小的 f？
+2. 加记忆化，确认正确
+3. 改成自底向上的表格，确定遍历顺序（依赖的格子要先算好）
+4. 观察只依赖上一行/前两个值时，压缩空间
+5. 写出 base case：空串、第 0 行、第 0 列
+## template
+// 一维：爬楼梯 dp[i] = dp[i-1] + dp[i-2]
+int a = 1, b = 1;                 // dp[0], dp[1]
+for (int i = 2; i <= n; ++i) { int c = a + b; a = b; b = c; }
+// 二维：两个字符串
+vector<vector<int>> dp(m + 1, vector<int>(n + 1, 0));
+for (int i = 1; i <= m; ++i)
+    for (int j = 1; j <= n; ++j)
+        dp[i][j] = (s[i-1] == t[j-1]) ? dp[i-1][j-1] + 1
+                                      : max(dp[i-1][j], dp[i][j-1]);
+## complexity
+状态数 × 每个状态的转移代价。一维常 O(n)，二维常 O(mn)。
+## pitfalls
+- dp 数组多开一位（长度 n+1），让“空前缀”成为 base case
+- 空间压缩时注意遍历方向（0/1 背包要倒序）
+- 方案数可能很大，按题意取模或用 long long
+
+@@ greedy
+name: 贪心
+en: Greedy
+color: #a16207
+## what
+每一步都做当前看起来最好的选择，并能证明“局部最优能推出全局最优”。贪心代码通常很短，难点在于想到并说服自己它是对的。
+## when
+- 跳跃能否到达、最少跳几次：维护能到达的最远位置
+- 股票多次买卖：所有上涨段都吃到
+- 区间调度、分糖果：从左到右、从右到左各扫一遍
+## steps
+1. 先找一个反例检验朴素贪心是否成立
+2. 找出“不变量”：最远可达位置、当前油量、历史最低价
+3. 用交换论证或“提前结束不会更差”来说明正确性
+4. 贪心不成立时，退回 DP
+## template
+// 跳跃游戏：能否到达终点
+int far = 0;
+for (int i = 0; i < (int)a.size(); ++i) {
+    if (i > far) return false;          // 走不到 i
+    far = max(far, i + a[i]);
+}
+return true;
+## complexity
+通常 O(n) 或排序后 O(n log n)。
+## pitfalls
+- 没有证明就用贪心，容易被反例击穿
+- 需要两个方向约束的题（分糖果）只扫一遍会错
+
+@@ interval
+name: 排序与区间
+en: Sorting & Intervals
+color: #475569
+## what
+先排序让问题变简单：区间按左端点排序后只需和“上一个合并结果”比较。另有“原地哈希”技巧：把值 x 放到下标 x-1 的位置，O(n) 时间 O(1) 空间找缺失值。
+## when
+- 合并重叠区间、插入区间
+- 数组值域在 [1, n] 内，要求 O(1) 额外空间找缺失/重复
+## steps
+1. 区间题：按 start 排序，遍历时比较当前区间与结果最后一个区间是否重叠
+2. 重叠条件写清楚：cur.start <= last.end
+3. 原地哈希：while 循环把 nums[i] 交换到它该去的位置，直到不能交换
+## template
+sort(iv.begin(), iv.end());
+vector<vector<int>> res;
+for (auto& v : iv) {
+    if (res.empty() || res.back()[1] < v[0]) res.push_back(v);
+    else res.back()[1] = max(res.back()[1], v[1]);
+}
+## complexity
+排序 O(n log n)；原地哈希 O(n)。
+## pitfalls
+- 合并时要取 max 的右端点（被包含的区间）
+- 原地交换用 while 而不是 if，且要防止相同值无限交换
+
+@@ bitmath
+name: 位运算与数学
+en: Bits & Math
+color: #0369a1
+## what
+利用异或、移位、取模、进位等性质直接算出答案，或者在不使用某些运算（乘除）的限制下实现运算。常见：异或找单数、快速幂、模拟大数加法乘法、整数反转溢出判断、排列的字典序。
+## when
+- 其他数出现两次/三次，只有一个数例外
+- 要求不使用乘除法、不使用 long long
+- 大数用字符串表示，需要手工模拟进位
+- 计算 x^n、平方根、第 k 个排列
+## steps
+1. 先找数学性质：a ^ a = 0，a ^ 0 = a；每一位独立统计
+2. 溢出：运算前判断 x > (INT_MAX - d) / 10
+3. 大数：从低位到高位逐位计算，最后处理进位、去掉前导零
+4. 快速幂：n 的二进制拆分，x 每次平方
+## template
+// 快速幂
+double myPow(double x, long long n) {
+    if (n < 0) { x = 1 / x; n = -n; }
+    double r = 1;
+    while (n) { if (n & 1) r *= x; x *= x; n >>= 1; }
+    return r;
+}
+## complexity
+多为 O(位数) 或 O(log n)。
+## pitfalls
+- -INT_MIN 溢出：先转 long long
+- 右移负数是实现定义的算术移位，位运算尽量用 unsigned
+- 字符与数字转换：c - '0'，d + '0'
+
+@@ matrix
+name: 矩阵与模拟
+en: Matrix & Simulation
+color: #9d174d
+## what
+按题目规则一步步模拟。矩阵题的关键是下标变换：旋转 90° = 转置 + 每行翻转；螺旋遍历维护上下左右四条边界。
+## when
+- 旋转、翻转、螺旋输出、Z 字形排列
+- 原地标记（用第一行第一列当标记数组）
+- 文本排版等规则繁琐的模拟
+## steps
+1. 用小例子（3×3、3×4）手写坐标变换
+2. 螺旋：每走完一条边就收缩对应边界，并检查是否越过
+3. 原地修改：先用额外变量记下第一行/列本身的信息，再拿它们当标记
+## template
+// 顺时针旋转 n×n 矩阵
+for (int i = 0; i < n; ++i)
+    for (int j = i + 1; j < n; ++j) swap(m[i][j], m[j][i]);   // 转置
+for (auto& row : m) reverse(row.begin(), row.end());           // 每行翻转
+## complexity
+O(行×列)。
+## pitfalls
+- 非方阵的螺旋要在收缩后检查 top <= bottom、left <= right
+- 行列下标别写反：m[i][j] 中 i 是行
+
+@@ string
+name: 字符串解析
+en: String Parsing
+color: #6d28d9
+## what
+逐字符扫描、按规则解析：处理空格、正负号、溢出、非法字符。还包括罗马数字转换、外观数列、最长公共前缀、子串查找（KMP）。
+## when
+- atoi、判断有效数字等“规则很多”的解析题
+- 进制/编码转换（罗马数字）
+- 在长串中找模式串
+## steps
+1. 列出所有规则和边界：空串、全空格、只有符号、前导零、溢出
+2. 用下标 i 顺序推进，每段规则一个 while
+3. 有状态的解析（有效数字）可以写成有限状态机
+4. 子串查找先写朴素 O(nm)，再讲 KMP 的 next 数组
+## template
+// 跳过空白 -> 读符号 -> 读数字（带溢出判断）
+int i = 0, n = s.size(), sign = 1; long long v = 0;
+while (i < n && s[i] == ' ') ++i;
+if (i < n && (s[i] == '+' || s[i] == '-')) sign = s[i++] == '-' ? -1 : 1;
+while (i < n && isdigit(s[i])) {
+    v = v * 10 + (s[i++] - '0');
+    if (v * sign > INT_MAX) return INT_MAX;
+    if (v * sign < INT_MIN) return INT_MIN;
+}
+return v * sign;
+## complexity
+O(n)；KMP 查找 O(n + m)。
+## pitfalls
+- isdigit 等函数参数要转成 unsigned char，避免负 char 未定义行为
+- string 的 substr 是拷贝，循环里频繁调用会变成 O(n²)

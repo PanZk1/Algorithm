@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>刷题训练场</title>
+<meta name="theme-color" content="#25324a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="刷题训练场">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@600;700&display=swap">
+<style>
+/* Layout: a training notebook — sticky tab bar, one reading column; code blocks and timers are the visual anchors. */
+:root {
+  --bg: #f1f3f6; --surface: #ffffff; --sunken: #e8ecf1; --ink: #1a2332; --muted: #5a6677; --line: #d4dae2;
+  --accent: #1f6f8b; --accent-ink: #ffffff; --accent-soft: #dcecf2;
+  --ok: #1d8a4a; --warn: #b06a00; --bad: #c62f2f;
+  --code-bg: #f6f8fa; --kw: #a3236b; --ty: #1f6f8b; --str: #2f7a2f; --com: #8a94a3; --num: #b0571d;
+  --f-body: "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+  --f-head: "Noto Serif SC", "Songti SC", serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f141b; --surface: #161d27; --sunken: #1d2632; --ink: #e2e8f0; --muted: #95a2b3; --line: #2a3442;
+  --accent: #5cb6d4; --accent-ink: #0b1a20; --accent-soft: #173341;
+  --ok: #4fcf87; --warn: #f0a640; --bad: #ff6b6b;
+  --code-bg: #111821; --kw: #f08ac0; --ty: #6cc7e6; --str: #8bd88b; --com: #6f7b8c; --num: #f5a76b; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f141b; --surface: #161d27; --sunken: #1d2632; --ink: #e2e8f0; --muted: #95a2b3; --line: #2a3442;
+  --accent: #5cb6d4; --accent-ink: #0b1a20; --accent-soft: #173341;
+  --ok: #4fcf87; --warn: #f0a640; --bad: #ff6b6b;
+  --code-bg: #111821; --kw: #f08ac0; --ty: #6cc7e6; --str: #8bd88b; --com: #6f7b8c; --num: #f5a76b; color-scheme: dark; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 15px; line-height: 1.7; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+[hidden] { display: none !important; }
+h1, h2, h3 { font-family: var(--f-head); line-height: 1.35; margin: 0; text-wrap: balance; }
+h2 { font-size: 1.4rem; } h3 { font-size: 1.06rem; }
+p { margin: 0; }
+a { color: var(--accent); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); } .small { font-size: .84rem; }
+
+header.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top-in { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 8px 0; }
+.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.brand h1 { font-size: 1.12rem; }
+nav.tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+nav.tabs a { padding: 8px 11px; text-decoration: none; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; font-size: .92rem; }
+nav.tabs a[aria-current="page"] { color: var(--ink); border-color: var(--accent); font-weight: 500; }
+nav.tabs .n { margin-left: 4px; font-size: .7rem; background: var(--bad); color: #fff; border-radius: 9px; padding: 0 6px; font-family: var(--f-mono); }
+
+main { max-width: 980px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 70px; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.between { justify-content: space-between; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.grid > * { min-width: 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 10px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.kpi b { display: block; font-family: var(--f-mono); font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
+.kpi span { font-size: .8rem; color: var(--muted); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; text-decoration: none; color: var(--ink); font-size: .92rem; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.ok { border-color: var(--ok); color: var(--ok); } .btn.warn { border-color: var(--warn); color: var(--warn); } .btn.bad { border-color: var(--bad); color: var(--bad); }
+.btn.sm { padding: 3px 10px; font-size: .82rem; }
+.btn:disabled { opacity: .5; cursor: default; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: .76rem; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; text-decoration: none; color: var(--ink); }
+.chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--muted)); display: inline-block; }
+.lv-Easy { color: var(--ok); border-color: var(--ok); } .lv-Medium { color: var(--warn); border-color: var(--warn); } .lv-Hard { color: var(--bad); border-color: var(--bad); }
+.bar { height: 8px; border-radius: 4px; background: var(--sunken); overflow: hidden; display: flex; }
+.bar > i { display: block; height: 100%; }
+
+/* text blocks */
+.prose { display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+.prose ul, .prose ol { margin: 0; padding-left: 1.3em; }
+.prose li + li { margin-top: 2px; }
+pre { margin: 0; }
+.ex { background: var(--sunken); border-radius: 8px; padding: 10px 12px; font-family: var(--f-mono); font-size: .84rem; white-space: pre-wrap; word-break: break-word; overflow-x: auto; }
+.code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-family: var(--f-mono); font-size: .8rem; line-height: 1.55; overflow-x: auto; white-space: pre; tab-size: 4; }
+.code .k { color: var(--kw); } .code .t { color: var(--ty); } .code .s { color: var(--str); } .code .c { color: var(--com); font-style: italic; } .code .n { color: var(--num); }
+details.sec { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+details.sec > summary { cursor: pointer; padding: 10px 14px; font-weight: 500; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec > summary::after { content: "展开"; color: var(--muted); font-size: .8rem; font-weight: 400; }
+details.sec[open] > summary::after { content: "收起"; }
+details.sec > .body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+.sig { display: inline-block; background: var(--accent-soft); color: var(--ink); border-radius: 6px; padding: 1px 8px; margin: 2px 4px 2px 0; font-size: .86rem; }
+
+/* problem list */
+.plist { display: flex; flex-direction: column; }
+.prow { display: grid; grid-template-columns: 3.2em minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink); }
+.prow:last-child { border-bottom: 0; }
+.prow:hover { background: var(--sunken); }
+.prow .num { font-family: var(--f-mono); color: var(--muted); font-size: .82rem; }
+.prow .t { min-width: 0; }
+.prow .t span { color: var(--muted); font-size: .8rem; margin-left: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: var(--c); }
+.mod-head { border-left: 4px solid var(--c); padding-left: 12px; }
+
+/* timer + quiz */
+.timer { display: flex; align-items: center; gap: 10px; }
+.timer .bar { flex: 1; height: 10px; }
+.timer .bar > i { background: var(--accent); transition: width .1s linear; }
+.timer.late .bar > i { background: var(--bad); }
+.qcard { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.flash-q { font-size: 1.2rem; font-weight: 500; }
+.flash-a { font-size: 1.05rem; background: var(--sunken); border-radius: 10px; padding: 12px 14px; font-family: var(--f-mono); white-space: pre-wrap; word-break: break-word; }
+.opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+.opt { text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; display: flex; gap: 8px; align-items: center; }
+.opt.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
+.opt.wrong { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); }
+.kbd { font-family: var(--f-mono); font-size: .72rem; border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; color: var(--muted); }
+
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: .84rem; color: var(--muted); }
+textarea, input[type=text], input[type=search], select.field { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; color: var(--ink); width: 100%; box-sizing: border-box; }
+textarea { min-height: 110px; resize: vertical; font-family: var(--f-body); line-height: 1.6; }
+.log { display: flex; flex-direction: column; gap: 8px; }
+.log > div { border-left: 3px solid var(--c, var(--line)); padding: 4px 10px; background: var(--sunken); border-radius: 0 8px 8px 0; }
+.log pre { white-space: pre-wrap; word-break: break-word; font-family: var(--f-body); }
+.tbl-wrap { overflow-x: auto; }
+table.tbl { border-collapse: collapse; width: 100%; min-width: 560px; font-size: .9rem; }
+.tbl th, .tbl td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top; }
+.tbl th { color: var(--muted); font-weight: 500; font-size: .8rem; }
+.steps { counter-reset: s; display: flex; flex-direction: column; gap: 8px; }
+.steps > div { display: grid; grid-template-columns: 2em minmax(0, 1fr); gap: 8px; }
+.steps > div::before { counter-increment: s; content: counter(s); font-family: var(--f-mono); width: 1.7em; height: 1.7em; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-size: .8rem; }
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 9px 16px; border-radius: 10px; font-size: .9rem; z-index: 20; max-width: calc(100vw - 40px); }
+.empty { padding: 26px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div class="brand"><h1>刷题训练场</h1><span class="small muted" id="sync">进度保存在本机</span></div>
+  <nav class="tabs" id="tabs" aria-label="视图"></nav>
+</div></header>
+<main id="main"></main>
+<div id="toast" hidden></div>
+<script>
+const D = /*__DATA__*/null;
+// ===================== data =====================
+const MODS = D.modules, PROBS = D.problems, SIGS = D.signals.map((s, i) => ({ ...s, id: 's' + i })), CARDS = D.cards;
+const MMAP = Object.fromEntries(MODS.map(m => [m.id, m]));
+const PMAP = Object.fromEntries(PROBS.map(p => [p.id, p]));
+const CMAP = Object.fromEntries(CARDS.map(c => [c.id, c]));
+const SMAP = Object.fromEntries(SIGS.map(s => [s.id, s]));
+const byMod = id => PROBS.filter(p => p.module === id);
+const related = id => PROBS.filter(p => p.module === id || (p.also || []).includes(id));
+
+// ===================== state =====================
+const LS = 'algo-trainer-v1';
+const DEF = { qTime: 90, cTime: 2, sTime: 3, qN: 4, cN: 15, sN: 6, newP: 2, scope: 'all' };
+const S = { p: {}, c: {}, s: {}, notes: {}, log: {}, settings: { ...DEF } };
+try { const o = JSON.parse(localStorage.getItem(LS) || 'null'); if (o) { Object.assign(S, o); S.settings = { ...DEF, ...(o.settings || {}) }; } } catch (e) {}
+let saveT;
+function persist() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(S)); setSync('进度已保存在本机'); } catch (e) { setSync('保存失败：浏览器存储不可用'); } }, 250); }
+function setSync(t) { const el = document.getElementById('sync'); if (el) el.textContent = t; }
+
+function today() { const d = new Date(); return ymd(d); }
+function ymd(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function addDays(s, n) { const [y, m, d] = s.split('-').map(Number); return ymd(new Date(y, m - 1, d + n)); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+let toastT; function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
+
+// spaced repetition: kind = 'p' | 'c' | 's'
+const IVS = [1, 3, 7, 15, 30, 60];
+function rec(kind, id) { return S[kind][id] || null; }
+function isDue(kind, id) { const r = rec(kind, id); return !!r && r.due <= today(); }
+function isWeak(kind, id) { const r = rec(kind, id); return !!r && r.wt >= 7; }
+function isMastered(kind, id) { const r = rec(kind, id); return !!r && r.iv >= 15; }
+function grade(kind, id, g) {   // g: 2 会 / 1 模糊 / 0 不会
+  const r = S[kind][id] || { n: 0, iv: 0, due: today(), wt: 5, ok: 0, bad: 0 };
+  r.n++; r.last = today();
+  if (g === 2) { r.ok++; r.wt = Math.max(1, r.wt - 1); r.iv = IVS.find(x => x > r.iv) || 60; r.due = addDays(today(), r.iv); }
+  else if (g === 1) { r.wt = Math.min(10, r.wt + 0.5); r.due = addDays(today(), 1); }
+  else { r.bad++; r.wt = Math.min(10, r.wt + 2); r.iv = 0; r.due = addDays(today(), 1); }
+  S[kind][id] = r; persist();
+  return r;
+}
+function statusChip(kind, id) {
+  const r = rec(kind, id);
+  if (!r) return '<span class="chip"><i style="--c:var(--muted)"></i>未学</span>';
+  if (r.wt >= 7) return '<span class="chip"><i style="--c:var(--bad)"></i>薄弱</span>';
+  if (r.iv >= 15) return '<span class="chip"><i style="--c:var(--ok)"></i>已掌握</span>';
+  if (r.due <= today()) return '<span class="chip"><i style="--c:var(--warn)"></i>待复习</span>';
+  return `<span class="chip"><i style="--c:var(--accent)"></i>${esc(r.due.slice(5))} 复习</span>`;
+}
+
+// ===================== rendering helpers =====================
+function md(text) {      // tiny renderer: paragraphs, "- " lists, "1. " lists
+  const out = []; let list = null;
+  const close = () => { if (list) { out.push(`<${list.t}>${list.items.map(x => `<li>${x}</li>`).join('')}</${list.t}>`); list = null; } };
+  for (const raw of String(text || '').split('\n')) {
+    const line = raw.trim();
+    let m;
+    if (!line) { close(); continue; }
+    if ((m = /^[-•]\s+(.*)$/.exec(line))) { if (!list || list.t !== 'ul') { close(); list = { t: 'ul', items: [] }; } list.items.push(esc(m[1])); continue; }
+    if ((m = /^\d+[.、]\s*(.*)$/.exec(line))) { if (!list || list.t !== 'ol') { close(); list = { t: 'ol', items: [] }; } list.items.push(esc(m[1])); continue; }
+    close(); out.push(`<p>${esc(line)}</p>`);
+  }
+  close();
+  return `<div class="prose">${out.join('')}</div>`;
+}
+const KW = new Set('auto break case catch class const constexpr continue default delete do else enum false for friend if inline namespace new nullptr operator private protected public return sizeof static static_cast struct switch template this throw true try typedef typename using virtual void while decltype'.split(' '));
+const TY = new Set('int long short char bool double float unsigned signed size_t string vector unordered_map unordered_set map set multiset queue stack deque priority_queue pair list array function ListNode TreeNode Node Solution LRUCache greater less iterator'.split(' '));
+function codeHTML(code) {
+  const re = /(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\b(\d+(?:\.\d+)?(?:e[+-]?\d+)?[uUlL]*)\b|([A-Za-z_]\w*)/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index)); last = re.lastIndex;
+    if (m[1]) out += `<span class="c">${esc(m[1])}</span>`;
+    else if (m[2]) out += `<span class="s">${esc(m[2])}</span>`;
+    else if (m[3]) out += `<span class="n">${esc(m[3])}</span>`;
+    else if (KW.has(m[4])) out += `<span class="k">${m[4]}</span>`;
+    else if (TY.has(m[4])) out += `<span class="t">${m[4]}</span>`;
+    else out += esc(m[4]);
+  }
+  return `<pre class="code">${out + esc(code.slice(last))}</pre>`;
+}
+function modChip(id, link = true) { const m = MMAP[id]; if (!m) return ''; return link ? `<a class="chip" href="#m-${m.id}"><i style="--c:${m.color}"></i>${esc(m.name)}</a>` : `<span class="chip"><i style="--c:${m.color}"></i>${esc(m.name)}</span>`; }
+function lvChip(lv) { return `<span class="chip lv-${esc(lv)}">${({ Easy: '简单', Medium: '中等', Hard: '困难' })[lv] || esc(lv)}</span>`; }
+function prow(p) { return `<a class="prow" href="#p-${p.id}"><span class="num">${p.lc}</span><span class="t">${esc(p.cn)}<span>${esc(p.title)}</span></span><span class="row" style="gap:6px;flex-wrap:nowrap">${lvChip(p.level)}${statusChip('p', p.id)}</span></a>`; }
+
+// ===================== routing =====================
+const VIEWS = [
+  { id: 'home', name: '学习台' }, { id: 'guide', name: '新手入门' }, { id: 'modules', name: '方法模块' },
+  { id: 'signals', name: '条件联想' }, { id: 'cpp', name: 'C++ 知识' }, { id: 'review', name: '滚动考察' }, { id: 'notes', name: '我的笔记' },
+];
+function route() {
+  const h = location.hash.slice(1);
+  if (h.startsWith('p-') && PMAP[h.slice(2)]) return { v: 'problem', id: h.slice(2), tab: 'modules' };
+  if (h.startsWith('m-') && MMAP[h.slice(2)]) return { v: 'module', id: h.slice(2), tab: 'modules' };
+  const v = VIEWS.find(x => x.id === h) ? h : 'home';
+  return { v, tab: v };
+}
+function dueCount() {
+  return PROBS.filter(p => isDue('p', p.id)).length + CARDS.filter(c => isDue('c', c.id)).length + SIGS.filter(s => isDue('s', s.id)).length;
+}
+function renderTabs(tab) {
+  const due = dueCount();
+  document.getElementById('tabs').innerHTML = VIEWS.map(v => `<a href="#${v.id}" ${v.id === tab ? 'aria-current="page"' : ''}>${v.name}${v.id === 'review' && due ? `<span class="n">${due}</span>` : ''}</a>`).join('');
+}
+function render() {
+  stopTimer();
+  const r = route();
+  renderTabs(r.tab);
+  const el = document.getElementById('main');
+  ({ home: vHome, guide: vGuide, modules: vModules, module: vModule, problem: vProblem, signals: vSignals, cpp: vCpp, review: vReview, notes: vNotes })[r.v](el, r.id);
+}
+window.addEventListener('hashchange', () => { if (route().v !== 'review') Q = null; render(); window.scrollTo(0, 0); });
+
+// ===================== home =====================
+function nextNew() { for (const m of MODS) for (const p of byMod(m.id)) if (!rec('p', p.id)) return p; return null; }
+function vHome(el) {
+  const learned = PROBS.filter(p => rec('p', p.id)).length, mastered = PROBS.filter(p => isMastered('p', p.id)).length;
+  const due = dueCount(), weak = PROBS.filter(p => isWeak('p', p.id));
+  const noteN = Object.values(S.notes).filter(x => x && x.trim()).length + Object.values(S.log).reduce((a, l) => a + l.length, 0);
+  const nx = nextNew();
+  el.innerHTML = `<div class="stack">
+    <div class="kpis">
+      <div class="kpi"><b>${due}</b><span>今天待考察（题+知识点）</span></div>
+      <div class="kpi"><b>${learned}<span class="muted" style="font-size:.9rem"> / ${PROBS.length}</span></b><span>已学题目</span></div>
+      <div class="kpi"><b>${mastered}</b><span>已掌握（间隔 ≥ 15 天）</span></div>
+      <div class="kpi"><b>${noteN}</b><span>思路记录</span></div>
+    </div>
+    <div class="grid">
+      <section class="card"><h3>滚动考察</h3>
+        <p class="small muted">混合出题：题目给 ${S.settings.qTime} 秒思考，C++ 知识点 ${S.settings.cTime} 秒反应，条件联想 ${S.settings.sTime} 秒选模块。答错的会更早再出现。</p>
+        <div><a class="btn primary" href="#review">开始一轮</a></div>
+      </section>
+      <section class="card"><h3>继续学新题</h3>
+        ${nx ? `<p>按学习路径，下一题是 <b>${esc(nx.cn)}</b>（${modChip(nx.module, false)}）。</p><div class="row"><a class="btn primary" href="#p-${nx.id}">去做这题</a><a class="btn" href="#m-${nx.module}">先看模块讲解</a></div>` : '<p>150 题都学过了，接下来以滚动考察为主。</p>'}
+      </section>
+      <section class="card"><h3>薄弱题</h3>
+        ${weak.length ? `<div class="plist">${weak.slice(0, 6).map(prow).join('')}</div>` : '<p class="small muted">还没有薄弱题。自评“不会”两次左右的题会出现在这里。</p>'}
+      </section>
+    </div>
+    <section class="card"><h3>各模块进度</h3>
+      <div class="stack" style="gap:10px">${MODS.map(m => { const ps = byMod(m.id), l = ps.filter(p => rec('p', p.id)).length, k = ps.filter(p => isMastered('p', p.id)).length;
+        return `<a href="#m-${m.id}" style="text-decoration:none;color:inherit"><div class="row between"><span class="row" style="gap:6px"><span class="dot" style="--c:${m.color}"></span>${esc(m.name)}</span><span class="small muted mono">${l}/${ps.length} 学过 · ${k} 掌握</span></div>
+          <div class="bar" style="margin-top:4px"><i style="width:${k / ps.length * 100}%;background:var(--ok)"></i><i style="width:${(l - k) / ps.length * 100}%;background:${m.color}"></i></div></a>`; }).join('')}</div>
+    </section>
+  </div>`;
+}
+
+// ===================== guide =====================
+function vGuide(el) {
+  el.innerHTML = `<div class="stack">
+    <h2>新手入门：从读题到选方法</h2>
+    <section class="card"><h3>拆题五步法（每道题都这样走一遍）</h3>
+      <div class="steps">
+        <div><span><b>复述输入输出</b>：输入是什么结构（有序吗？有重复吗？），要输出一个值、一个下标、还是所有方案？</span></div>
+        <div><span><b>看数据规模</b>：n ≤ 20 可以指数级（回溯），n ≤ 5000 可以 O(n²)，n ≤ 10^5 需要 O(n log n) 或 O(n)。</span></div>
+        <div><span><b>先写暴力</b>：用最笨的方法说清楚怎么算，并算出它的复杂度。</span></div>
+        <div><span><b>找瓶颈</b>：暴力里哪一步在重复劳动？是内层循环的查找（→ 哈希/二分）、重复的子问题（→ DP），还是可以排除的大片答案（→ 双指针/贪心）？</span></div>
+        <div><span><b>对照条件选模块</b>：用“条件联想”表把题目特征映射到方法模块，再套用该模块的模板。</span></div>
+      </div>
+      <p class="small muted">每道题的“拆题思路”就是按这五步写的；“最佳解”和“次优解”告诉你面试时先说什么、再优化到什么。</p>
+    </section>
+    <section class="card"><h3>推荐学习顺序</h3>
+      <p class="small muted">从左到右，前面的模块是后面的基础。每个模块先读讲解和模板，再按顺序做题。</p>
+      <div class="row">${MODS.map((m, i) => `<a class="chip" href="#m-${m.id}"><i style="--c:${m.color}"></i>${i + 1}. ${esc(m.name)} <span class="muted">${byMod(m.id).length}</span></a>`).join('')}</div>
+    </section>
+    <section class="card"><h3>一道题页面怎么用</h3>
+      <div class="steps">
+        <div><span>读题干和示例，点“开始计时思考”，在限定时间内把思路写进草稿框。</span></div>
+        <div><span>卡住时依次展开：看到的条件 → 提示 → 拆题思路。尽量少看。</span></div>
+        <div><span>对照最佳解和次优解，理解为什么前者更好；再看 C++ 代码，自己默写一遍。</span></div>
+        <div><span>诚实自评“会了 / 模糊 / 不会”，系统据此安排下一次复习。</span></div>
+        <div><span>把自己的思路保存为一条记录，下次复习时对比进步。</span></div>
+      </div>
+    </section>
+    ${MODS.map(m => moduleIntroHTML(m, true)).join('')}
+  </div>`;
+}
+function moduleIntroHTML(m, withLink) {
+  return `<details class="sec" ${withLink ? '' : 'open'}><summary><span class="row" style="gap:8px"><span class="dot" style="--c:${m.color}"></span>${esc(m.name)} <span class="muted small">${esc(m.en)}</span></span></summary><div class="body">
+    ${md(m.what)}
+    <h3>什么时候用</h3>${md(m.when)}
+    <h3>拆题步骤</h3>${md(m.steps)}
+    <h3>C++ 模板</h3>${codeHTML(m.template)}
+    <h3>复杂度</h3>${md(m.complexity)}
+    <h3>易错点</h3>${md(m.pitfalls)}
+    ${withLink ? `<div><a class="btn primary" href="#m-${m.id}">去做这个模块的 ${byMod(m.id).length} 道题</a></div>` : ''}
+  </div></details>`;
+}
+
+// ===================== modules =====================
+function vModules(el) {
+  el.innerHTML = `<div class="stack">
+    <h2>方法模块</h2>
+    <p class="small muted">150 道题按解题方法归类，同一模块里的题用的是同一套思路。“也用到”列出主要归在别的模块、但也用到这个方法的题。</p>
+    ${MODS.map(m => { const ps = byMod(m.id);
+      return `<section class="card"><div class="row between"><h3 class="mod-head" style="--c:${m.color}">${esc(m.name)} <span class="small muted">${esc(m.en)} · ${ps.length} 题</span></h3><a class="btn sm" href="#m-${m.id}">模块讲解与题单</a></div>
+        <div class="plist">${ps.map(prow).join('')}</div></section>`; }).join('')}
+  </div>`;
+}
+function vModule(el, id) {
+  const m = MMAP[id], ps = byMod(id), also = PROBS.filter(p => (p.also || []).includes(id));
+  const sigs = SIGS.filter(s => s.m.includes(id));
+  el.innerHTML = `<div class="stack">
+    <div class="row between"><h2 class="mod-head" style="--c:${m.color}">${esc(m.name)} <span class="small muted">${esc(m.en)}</span></h2><a class="btn sm" href="#modules">全部模块</a></div>
+    ${moduleIntroHTML(m, false)}
+    ${sigs.length ? `<section class="card"><h3>看到这些条件，就想到${esc(m.name)}</h3><div class="tbl-wrap"><table class="tbl"><tbody>${sigs.map(s => `<tr><td>${esc(s.s)}</td><td class="muted">${esc(s.why)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+    <section class="card"><h3>本模块题目（按推荐顺序）</h3><div class="plist">${ps.map(prow).join('')}</div>
+      <div><a class="btn" href="#review" data-scope="${m.id}">只考这个模块</a></div></section>
+    ${also.length ? `<section class="card"><h3>也用到${esc(m.name)}的题</h3><div class="plist">${also.map(prow).join('')}</div></section>` : ''}
+  </div>`;
+}
+
+// ===================== problem page =====================
+let TIMER = null;
+function stopTimer() { if (TIMER) { clearInterval(TIMER.h); TIMER = null; } }
+function startTimer(sec, barId, onEnd) {
+  stopTimer();
+  const t0 = Date.now(), total = sec * 1000;
+  const tick = () => {
+    const el = document.getElementById(barId); if (!el) { stopTimer(); return; }
+    const left = Math.max(0, total - (Date.now() - t0));
+    el.querySelector('i').style.width = (left / total * 100) + '%';
+    const lab = el.parentElement.querySelector('.tl'); if (lab) lab.textContent = sec >= 10 ? Math.ceil(left / 1000) + ' 秒' : (left / 1000).toFixed(1) + ' 秒';
+    if (left <= 0) { el.parentElement.classList.add('late'); stopTimer(); onEnd && onEnd(); }
+  };
+  TIMER = { h: setInterval(tick, 100) }; tick();
+}
+function problemBody(p, opts = {}) {
+  return `${md(p.statement)}
+    <h3>示例</h3><pre class="ex">${esc(p.examples)}</pre>
+    ${p.constraints ? `<p class="small muted">约束：${esc(p.constraints)}</p>` : ''}`;
+}
+function solutionSections(p, open) {
+  const sec = (title, html) => `<details class="sec" ${open ? 'open' : ''}><summary>${title}</summary><div class="body">${html}</div></details>`;
+  return [
+    sec('看到的条件 → 该想到的模块', `<div>${p.signals.map(s => `<span class="sig">${esc(s)}</span>`).join('')}</div><div class="row">→ ${modChip(p.module)}${(p.also || []).map(a => modChip(a)).join('')}</div>`),
+    p.hint ? sec('提示', md(p.hint)) : '',
+    sec('拆题思路', md(p.think)),
+    sec('最佳解', md(p.best)),
+    p.alt ? sec('次优解 / 其他解法', md(p.alt)) : '',
+    p.pitfalls ? sec('易错点', md(p.pitfalls)) : '',
+    sec('C++ 代码', codeHTML(p.code)),
+  ].join('');
+}
+function logHTML(id) {
+  const l = S.log[id] || [];
+  if (!l.length) return '<p class="small muted">还没有思路记录。每次思考或复习后，把思路保存成一条记录，下次复习时可以对比。</p>';
+  const col = { 2: 'var(--ok)', 1: 'var(--warn)', 0: 'var(--bad)' }, nm = { 2: '会了', 1: '模糊', 0: '不会' };
+  return `<div class="log">${l.slice().reverse().map((x, i) => `<div style="--c:${x.g != null ? col[x.g] : 'var(--accent)'}"><div class="row between small muted"><span class="mono">${esc(x.d)}${x.sec ? ` · 用时 ${x.sec} 秒` : ''}${x.g != null ? ` · ${nm[x.g]}` : ''}</span><button class="btn sm" data-dellog="${l.length - 1 - i}">删除</button></div><pre>${esc(x.t)}</pre></div>`).join('')}</div>`;
+}
+function vProblem(el, id) {
+  const p = PMAP[id], r = rec('p', id);
+  const list = byMod(p.module), k = list.indexOf(p), prev = list[k - 1], next = list[k + 1];
+  el.innerHTML = `<div class="stack">
+    <div class="row between"><a class="small" href="#m-${p.module}">← ${esc(MMAP[p.module].name)}</a><span class="row small">${prev ? `<a href="#p-${prev.id}">上一题</a>` : ''}${next ? `<a href="#p-${next.id}">下一题</a>` : ''}</span></div>
+    <div class="stack" style="gap:6px">
+      <h2>${p.lc}. ${esc(p.cn)}</h2>
+      <div class="row"><span class="muted">${esc(p.title)}</span>${lvChip(p.level)}${statusChip('p', id)}<a class="chip" href="https://leetcode.cn/problems/${esc(p.id)}/" target="_blank" rel="noopener">LeetCode 原题</a></div>
+    </div>
+    <section class="card">${problemBody(p)}</section>
+    <section class="card">
+      <div class="row between"><h3>限时思考</h3><span class="row"><select class="field" id="tsec" style="width:auto">${[60, 90, 120, 300].map(s => `<option value="${s}" ${s === S.settings.qTime ? 'selected' : ''}>${s >= 120 ? s / 60 + ' 分钟' : s + ' 秒'}</option>`).join('')}</select><button class="btn primary" id="tgo">开始计时思考</button></span></div>
+      <div class="timer" id="tbox" hidden><div class="bar" id="tbar"><i style="width:100%"></i></div><span class="tl mono small"></span></div>
+      <label class="f" for="draft">思路草稿：用了什么方法、关键步骤、复杂度
+        <textarea id="draft" placeholder="例：无序数组找一对和 → 哈希表；先查 target - x 是否出现过，再存 x；O(n)">${esc((S.draft || {})[id] || '')}</textarea></label>
+      <div class="row"><button class="btn" id="savelog">保存为一条思路记录</button><span class="small muted">草稿会自动暂存，保存后清空。</span></div>
+    </section>
+    <div class="row between"><h3>解析</h3><button class="btn sm" id="openall">全部展开</button></div>
+    <div class="stack" style="gap:8px" id="secs">${solutionSections(p, false)}</div>
+    <section class="card"><h3>自评</h3>
+      <p class="small muted">${r ? `已考察 ${r.n} 次，下次复习 ${esc(r.due)}。` : '还没自评过。'}能独立想到方法并写出代码算“会了”；看了提示才想到算“模糊”。</p>
+      <div class="row"><button class="btn ok" data-grade="2">会了</button><button class="btn warn" data-grade="1">模糊</button><button class="btn bad" data-grade="0">不会</button></div>
+    </section>
+    <section class="card"><h3>我的笔记</h3>
+      <label class="f" for="note">长期笔记：自己的理解、容易忘的点、和其他题的联系（自动保存）
+        <textarea id="note">${esc(S.notes[id] || '')}</textarea></label>
+      <h3>思路记录</h3><div id="logbox">${logHTML(id)}</div>
+    </section>
+    <section class="card"><h3>同模块的题</h3><div class="plist">${list.filter(x => x !== p).slice(0, 8).map(prow).join('')}</div></section>
+  </div>`;
+  let started = 0;
+  document.getElementById('tgo').onclick = () => {
+    const sec = +document.getElementById('tsec').value; S.settings.qTime = sec; persist();
+    document.getElementById('tbox').hidden = false; document.getElementById('tbox').classList.remove('late');
+    started = Date.now();
+    startTimer(sec, 'tbar', () => toast('时间到。写下你现在的思路，然后展开解析对照。'));
+    document.getElementById('draft').focus();
+  };
+  const draft = document.getElementById('draft');
+  draft.oninput = () => { S.draft = S.draft || {}; S.draft[id] = draft.value; persist(); };
+  document.getElementById('savelog').onclick = () => {
+    const t = draft.value.trim(); if (!t) { toast('草稿是空的'); return; }
+    (S.log[id] = S.log[id] || []).push({ d: today(), t, sec: started ? Math.round((Date.now() - started) / 1000) : null });
+    draft.value = ''; if (S.draft) delete S.draft[id]; persist();
+    document.getElementById('logbox').innerHTML = logHTML(id); toast('已保存思路记录');
+  };
+  const note = document.getElementById('note');
+  note.oninput = () => { S.notes[id] = note.value; persist(); };
+  document.getElementById('openall').onclick = e => { const all = [...document.querySelectorAll('#secs details')]; const open = !all.every(d => d.open); all.forEach(d => d.open = open); e.target.textContent = open ? '全部收起' : '全部展开'; };
+  el.querySelectorAll('[data-grade]').forEach(b => b.onclick = () => {
+    const g = +b.dataset.grade, rr = grade('p', id, g);
+    const t = draft.value.trim();
+    if (t) { (S.log[id] = S.log[id] || []).push({ d: today(), t, g, sec: started ? Math.round((Date.now() - started) / 1000) : null }); draft.value = ''; if (S.draft) delete S.draft[id]; persist(); }
+    toast(`已记录，下次复习 ${rr.due}`); render();
+  });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-dellog]'); if (!b) return; S.log[id].splice(+b.dataset.dellog, 1); persist(); document.getElementById('logbox').innerHTML = logHTML(id); });
+}
+
+// ===================== signals =====================
+function vSignals(el) {
+  el.innerHTML = `<div class="stack">
+    <h2>条件联想：看到什么，想到什么</h2>
+    <p class="small muted">读题时圈出这些条件，再映射到方法模块。滚动考察里会给你 ${S.settings.sTime} 秒，从四个模块里选出对应的那个。</p>
+    <label class="f" for="sq"><input type="search" id="sq" placeholder="搜索条件，如：有序、最短、所有方案"></label>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>看到的条件</th><th>想到的模块</th><th>为什么</th><th>例题</th></tr></thead><tbody id="sbody"></tbody></table></div>
+    <section class="card"><h3>按题目反查：每道题的关键条件</h3><p class="small muted">每题页面的“看到的条件”一节也列出了这些。</p>
+      <div class="plist">${MODS.map(m => byMod(m.id).slice(0, 2).map(p => `<a class="prow" href="#p-${p.id}"><span class="num">${p.lc}</span><span class="t">${esc(p.cn)}<span>${p.signals.slice(0, 3).map(esc).join(' · ')}</span></span>${modChip(p.module, false)}</a>`).join('')).join('')}</div></section>
+  </div>`;
+  const body = document.getElementById('sbody');
+  const draw = q => {
+    q = q.trim().toLowerCase();
+    body.innerHTML = SIGS.filter(s => !q || (s.s + s.why + s.m.map(x => MMAP[x].name).join('')).toLowerCase().includes(q)).map(s => {
+      const ex = PROBS.filter(p => p.module === s.m[0]).slice(0, 2);
+      return `<tr><td>${esc(s.s)}</td><td><div class="row" style="gap:4px">${s.m.map(x => modChip(x)).join('')}</div></td><td class="muted small">${esc(s.why)}</td><td class="small">${ex.map(p => `<a href="#p-${p.id}">${esc(p.cn)}</a>`).join('<br>')}</td></tr>`;
+    }).join('');
+  };
+  draw('');
+  document.getElementById('sq').oninput = e => draw(e.target.value);
+}
+
+// ===================== C++ =====================
+function vCpp(el) {
+  const cats = [...new Set(CARDS.map(c => c.cat))];
+  el.innerHTML = `<div class="stack">
+    <div class="row between"><h2>C++ 知识体系</h2><a class="btn primary" href="#review" data-only="c">只练 C++ 速答</a></div>
+    <p class="small muted">${CARDS.length} 张卡片，按刷题最常用的顺序分类。目标是 ${S.settings.cTime} 秒内脱口而出；在滚动考察中会按遗忘程度反复出现。</p>
+    ${cats.map(cat => { const cs = CARDS.filter(c => c.cat === cat), m = cs.filter(c => isMastered('c', c.id)).length;
+      return `<details class="sec"><summary><span>${esc(cat)} <span class="muted small mono">${m}/${cs.length}</span></span></summary><div class="body">
+        <div class="tbl-wrap"><table class="tbl"><tbody>${cs.map(c => `<tr><td>${esc(c.q)}</td><td class="mono small">${esc(c.a)}</td><td>${statusChip('c', c.id)}</td></tr>`).join('')}</tbody></table></div></div></details>`; }).join('')}
+  </div>`;
+}
+
+// ===================== review (rolling quiz) =====================
+let Q = null, QOPT = { scope: 'all', only: '' };
+function pickDue(kind, list, n, newN, order) {
+  const due = list.filter(x => isDue(kind, x.id)).sort((a, b) => rec(kind, b.id).wt - rec(kind, a.id).wt);
+  const fresh = list.filter(x => !rec(kind, x.id));
+  return due.slice(0, n).concat((order ? fresh : shuffle(fresh)).slice(0, Math.max(0, Math.min(newN, n - Math.min(due.length, n)))));
+}
+function buildQueue() {
+  const st = S.settings, scope = QOPT.scope, only = QOPT.only;
+  const plist = scope === 'all' ? PROBS : related(scope);
+  const slist = scope === 'all' ? SIGS : SIGS.filter(s => s.m.includes(scope));
+  const ps = only && only !== 'p' ? [] : pickDue('p', plist, st.qN, st.newP, true).map(x => ({ k: 'p', id: x.id }));
+  const cs = only && only !== 'c' ? [] : pickDue('c', CARDS, only === 'c' ? st.cN * 2 : st.cN, only === 'c' ? st.cN : 8).map(x => ({ k: 'c', id: x.id }));
+  const ss = only && only !== 's' ? [] : pickDue('s', slist, st.sN, Math.ceil(st.sN / 2)).map(x => ({ k: 's', id: x.id }));
+  const small = shuffle(cs.concat(ss)), q = [];
+  const per = ps.length ? Math.ceil(small.length / ps.length) : small.length;
+  for (let i = 0; i < Math.max(ps.length, 1); i++) { if (ps[i]) q.push(ps[i]); q.push(...small.splice(0, per)); }
+  return { q: q.concat(small), i: 0, shown: false, res: { 2: 0, 1: 0, 0: 0 }, t0: 0 };
+}
+function vReview(el) {
+  if (!Q) {
+    const st = S.settings;
+    el.innerHTML = `<div class="stack">
+      <h2>滚动考察</h2>
+      <p class="muted">题目、C++ 知识点、条件联想三种卡片穿插出现。到期的、薄弱的优先，再补少量新内容。</p>
+      <section class="card"><h3>这一轮考什么</h3>
+        <div class="grid" style="gap:10px">
+          <label class="f" for="rs">范围<select class="field" id="rs"><option value="all">全部模块</option>${MODS.map(m => `<option value="${m.id}" ${QOPT.scope === m.id ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>
+          <label class="f" for="ro">内容<select class="field" id="ro"><option value="">混合</option><option value="p" ${QOPT.only === 'p' ? 'selected' : ''}>只考题目</option><option value="c" ${QOPT.only === 'c' ? 'selected' : ''}>只考 C++</option><option value="s" ${QOPT.only === 's' ? 'selected' : ''}>只考条件联想</option></select></label>
+          <label class="f" for="rq">题目思考时间<select class="field" id="rq">${[60, 90, 120].map(s => `<option value="${s}" ${st.qTime === s ? 'selected' : ''}>${s} 秒</option>`).join('')}</select></label>
+          <label class="f" for="rc">C++ 反应时间<select class="field" id="rc">${[1, 1.5, 2, 3].map(s => `<option value="${s}" ${st.cTime === s ? 'selected' : ''}>${s} 秒</option>`).join('')}</select></label>
+          <label class="f" for="rn">每轮题目数<select class="field" id="rn">${[2, 3, 4, 6, 8].map(s => `<option value="${s}" ${st.qN === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+          <label class="f" for="rp">其中新题最多<select class="field" id="rp">${[0, 1, 2, 3].map(s => `<option value="${s}" ${st.newP === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+        </div>
+        <div><button class="btn primary" id="rgo">开始</button></div>
+        <p class="small muted">快捷键：空格或回车看答案，1 / 2 / 3 自评（不会 / 模糊 / 会了），条件联想用 1-4 选择。</p>
+      </section>
+    </div>`;
+    const bind = (id, key, num) => document.getElementById(id).onchange = e => { S.settings[key] = num ? +e.target.value : e.target.value; persist(); };
+    bind('rq', 'qTime', true); bind('rc', 'cTime', true); bind('rn', 'qN', true); bind('rp', 'newP', true);
+    document.getElementById('rs').onchange = e => QOPT.scope = e.target.value;
+    document.getElementById('ro').onchange = e => QOPT.only = e.target.value;
+    document.getElementById('rgo').onclick = () => { Q = buildQueue(); render(); };
+    return;
+  }
+  if (!Q.q.length) { el.innerHTML = `<div class="stack"><div class="empty">这个范围里今天没有到期或新的内容了。</div><div><button class="btn" id="rback">换个范围</button></div></div>`; document.getElementById('rback').onclick = () => { Q = null; render(); }; return; }
+  if (Q.i >= Q.q.length) {
+    el.innerHTML = `<div class="stack"><h2>本轮结束</h2>
+      <div class="kpis"><div class="kpi"><b style="color:var(--ok)">${Q.res[2]}</b><span>会了 / 秒答</span></div><div class="kpi"><b style="color:var(--warn)">${Q.res[1]}</b><span>模糊 / 犹豫</span></div><div class="kpi"><b style="color:var(--bad)">${Q.res[0]}</b><span>不会 / 超时</span></div></div>
+      <div class="row"><button class="btn primary" id="ragain">再来一轮</button><button class="btn" id="rback">调整设置</button></div></div>`;
+    document.getElementById('ragain').onclick = () => { Q = buildQueue(); render(); };
+    document.getElementById('rback').onclick = () => { Q = null; render(); };
+    return;
+  }
+  const it = Q.q[Q.i];
+  const head = `<div class="row between small muted"><span class="mono">${Q.i + 1} / ${Q.q.length}</span><span>${({ p: '题目', c: 'C++ 速答', s: '条件联想' })[it.k]} ${statusChip(it.k, it.id)}</span><button class="btn sm" id="rquit">结束本轮</button></div>`;
+  ({ p: qProblem, c: qCard, s: qSignal })[it.k](el, it, head);
+  document.getElementById('rquit').onclick = () => { Q = null; render(); };
+}
+function nextItem(g) { const it = Q.q[Q.i]; grade(it.k, it.id, g); Q.res[g]++; Q.i++; Q.shown = false; render(); renderTabs('review'); }
+function gradeRow(labels) { return `<div class="row"><button class="btn bad" data-g="0"><span class="kbd">1</span>${labels[0]}</button><button class="btn warn" data-g="1"><span class="kbd">2</span>${labels[1]}</button><button class="btn ok" data-g="2"><span class="kbd">3</span>${labels[2]}</button></div>`; }
+function bindGrades(el, extra) { el.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { extra && extra(+b.dataset.g); nextItem(+b.dataset.g); }); }
+
+function qProblem(el, it, head) {
+  const p = PMAP[it.id];
+  el.innerHTML = `<div class="stack">${head}<div class="qcard">
+    <div class="row between"><h3>${p.lc}. ${esc(p.cn)} <span class="muted small">${esc(p.title)}</span></h3>${lvChip(p.level)}</div>
+    ${problemBody(p)}
+    <div class="timer" id="qbox"><div class="bar" id="qbar"><i style="width:100%"></i></div><span class="tl mono small"></span></div>
+    <label class="f" for="qdraft">写下：用什么模块？关键步骤？复杂度？（会保存到这题的思路记录）<textarea id="qdraft" style="min-height:90px">${esc(Q.draft || '')}</textarea></label>
+    ${Q.shown ? `<div class="stack" style="gap:8px"><div class="row">方法：${modChip(p.module, false)}${(p.also || []).map(a => modChip(a, false)).join('')}</div>
+      <div>${p.signals.map(s => `<span class="sig">${esc(s)}</span>`).join('')}</div>
+      <details class="sec" open><summary>最佳解</summary><div class="body">${md(p.best)}</div></details>
+      <details class="sec"><summary>拆题思路</summary><div class="body">${md(p.think)}</div></details>
+      <details class="sec"><summary>C++ 代码</summary><div class="body">${codeHTML(p.code)}</div></details>
+      ${gradeRow(['不会', '模糊', '会了'])}<a class="small" href="#p-${p.id}">打开完整题目页</a></div>`
+      : `<div><button class="btn primary" id="qshow"><span class="kbd" style="color:inherit;border-color:currentColor">空格</span>看答案</button></div>`}
+  </div></div>`;
+  const ta = document.getElementById('qdraft'); ta.oninput = () => Q.draft = ta.value;
+  if (!Q.shown) {
+    Q.t0 = Q.t0 || Date.now();
+    const left = Math.max(1, S.settings.qTime - (Date.now() - Q.t0) / 1000);
+    startTimerFrom(left, S.settings.qTime, 'qbar', () => toast('时间到，可以看答案了'));
+    document.getElementById('qshow').onclick = () => { Q.shown = true; Q.sec = Math.round((Date.now() - Q.t0) / 1000); render(); };
+  } else document.getElementById('qbox').hidden = true;
+  bindGrades(el, g => {
+    const t = (Q.draft || '').trim();
+    if (t) (S.log[p.id] = S.log[p.id] || []).push({ d: today(), t, g, sec: Q.sec || null });
+    Q.draft = ''; Q.t0 = 0; Q.sec = 0;
+  });
+}
+function startTimerFrom(leftSec, totalSec, barId, onEnd) {
+  stopTimer();
+  const end = Date.now() + leftSec * 1000, total = totalSec * 1000;
+  const tick = () => {
+    const el = document.getElementById(barId); if (!el) { stopTimer(); return; }
+    const left = Math.max(0, end - Date.now());
+    el.querySelector('i').style.width = (left / total * 100) + '%';
+    const lab = el.parentElement.querySelector('.tl'); if (lab) lab.textContent = totalSec >= 10 ? Math.ceil(left / 1000) + ' 秒' : (left / 1000).toFixed(1) + ' 秒';
+    if (left <= 0) { el.parentElement.classList.add('late'); stopTimer(); onEnd && onEnd(); }
+  };
+  TIMER = { h: setInterval(tick, 50) }; tick();
+}
+function qCard(el, it, head) {
+  const c = CMAP[it.id];
+  el.innerHTML = `<div class="stack">${head}<div class="qcard">
+    <span class="small muted">${esc(c.cat)}</span>
+    <p class="flash-q">${esc(c.q)}</p>
+    <div class="timer" id="cbox" ${Q.shown ? 'hidden' : ''}><div class="bar" id="cbar"><i style="width:100%"></i></div><span class="tl mono small"></span></div>
+    ${Q.shown ? `<div class="flash-a">${esc(c.a)}</div>${Q.late ? '<p class="small" style="color:var(--bad)">超时了：这张卡会更早再出现。</p>' : ''}${gradeRow(['不会', '犹豫', '秒答'])}`
+      : `<div><button class="btn primary" id="cshow"><span class="kbd" style="color:inherit;border-color:currentColor">空格</span>看答案</button></div>`}
+  </div></div>`;
+  if (!Q.shown) {
+    Q.late = false;
+    startTimerFrom(S.settings.cTime, S.settings.cTime, 'cbar', () => { Q.shown = true; Q.late = true; render(); });
+    document.getElementById('cshow').onclick = () => { Q.shown = true; render(); };
+  }
+  bindGrades(el, () => { Q.late = false; });
+}
+function qSignal(el, it, head) {
+  const s = SMAP[it.id];
+  if (!Q.opts || Q.optsFor !== it.id) {
+    const wrong = shuffle(MODS.filter(m => !s.m.includes(m.id))).slice(0, 3).map(m => m.id);
+    Q.opts = shuffle([s.m[0], ...wrong]); Q.optsFor = it.id; Q.pick = null;
+  }
+  const done = Q.pick !== null;
+  el.innerHTML = `<div class="stack">${head}<div class="qcard">
+    <span class="small muted">看到这个条件，首先想到哪个方法模块？</span>
+    <p class="flash-q">${esc(s.s)}</p>
+    <div class="timer" id="sbox" ${done ? 'hidden' : ''}><div class="bar" id="sbar"><i style="width:100%"></i></div><span class="tl mono small"></span></div>
+    <div class="opts">${Q.opts.map((id, i) => { let cls = ''; if (done) { if (s.m.includes(id)) cls = 'right'; else if (id === Q.pick) cls = 'wrong'; }
+      return `<button class="opt ${cls}" data-pick="${id}" ${done ? 'disabled' : ''}><span class="kbd">${i + 1}</span><span class="dot" style="--c:${MMAP[id].color}"></span>${esc(MMAP[id].name)}</button>`; }).join('')}</div>
+    ${done ? `<p class="small">${s.m.includes(Q.pick) ? '<b style="color:var(--ok)">对了。</b>' : `<b style="color:var(--bad)">${Q.pick === 'timeout' ? '超时。' : '不对。'}</b>`}${esc(s.why)}</p><div><button class="btn primary" id="snext"><span class="kbd" style="color:inherit;border-color:currentColor">空格</span>下一个</button></div>` : ''}
+  </div></div>`;
+  const finish = pick => { Q.pick = pick; stopTimer(); render(); };
+  if (!done) {
+    startTimerFrom(S.settings.sTime, S.settings.sTime, 'sbar', () => finish('timeout'));
+    el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => finish(b.dataset.pick));
+  } else document.getElementById('snext').onclick = () => { const g = s.m.includes(Q.pick) ? 2 : 0; Q.opts = null; nextItem(g); };
+}
+document.addEventListener('keydown', e => {
+  if (route().v !== 'review' || !Q || Q.i >= Q.q.length) return;
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  const it = Q.q[Q.i];
+  if (e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    const b = document.getElementById('qshow') || document.getElementById('cshow') || document.getElementById('snext');
+    if (b) b.click();
+  } else if (/^[1-4]$/.test(e.key)) {
+    if (it.k === 's' && Q.pick === null) { const b = document.querySelectorAll('[data-pick]')[+e.key - 1]; if (b) b.click(); }
+    else if (Q.shown && e.key !== '4') { const b = document.querySelector(`[data-g="${+e.key - 1}"]`); if (b) b.click(); }
+  }
+});
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href="#review"][data-scope], a[href="#review"][data-only]'); if (!a) return;
+  QOPT = { scope: a.dataset.scope || 'all', only: a.dataset.only || '' }; Q = null;
+});
+
+// ===================== notes =====================
+function vNotes(el) {
+  const ids = PROBS.filter(p => (S.notes[p.id] || '').trim() || (S.log[p.id] || []).length);
+  el.innerHTML = `<div class="stack">
+    <h2>我的笔记</h2>
+    <p class="small muted">每道题的长期笔记和每次的思路记录都在这里汇总。数据只保存在这台设备的浏览器里，请定期备份。</p>
+    <label class="f" for="nq"><input type="search" id="nq" placeholder="搜索笔记内容或题名"></label>
+    <div id="nlist" class="stack" style="gap:10px"></div>
+    <section class="card"><h3>备份与恢复</h3>
+      <div class="row"><button class="btn" id="bexp">生成备份</button><button class="btn" id="bcopy" hidden>复制</button></div>
+      <textarea id="bout" class="mono small" readonly hidden></textarea>
+      <label class="f" for="bin">粘贴备份内容后点“恢复”（会覆盖当前进度）<textarea id="bin" class="mono small" style="min-height:70px"></textarea></label>
+      <div class="row"><button class="btn" id="bimp">恢复</button><span id="bmsg" class="small muted" aria-live="polite"></span></div>
+    </section>
+  </div>`;
+  const draw = q => {
+    q = q.trim().toLowerCase();
+    const list = ids.filter(p => !q || (p.cn + p.title + (S.notes[p.id] || '') + (S.log[p.id] || []).map(x => x.t).join(' ')).toLowerCase().includes(q));
+    document.getElementById('nlist').innerHTML = list.length ? list.map(p => `<section class="card"><div class="row between"><a href="#p-${p.id}"><b>${p.lc}. ${esc(p.cn)}</b></a>${modChip(p.module, false)}</div>
+      ${(S.notes[p.id] || '').trim() ? `<pre class="ex" style="font-family:var(--f-body)">${esc(S.notes[p.id])}</pre>` : ''}
+      ${(S.log[p.id] || []).length ? `<p class="small muted">${S.log[p.id].length} 条思路记录，最近一条（${esc(S.log[p.id].slice(-1)[0].d)}）：${esc(S.log[p.id].slice(-1)[0].t.slice(0, 80))}${S.log[p.id].slice(-1)[0].t.length > 80 ? '…' : ''}</p>` : ''}</section>`).join('')
+      : '<div class="empty">还没有笔记。在题目页的“思路草稿”和“我的笔记”里写下你的想法。</div>';
+  };
+  draw('');
+  document.getElementById('nq').oninput = e => draw(e.target.value);
+  document.getElementById('bexp').onclick = () => { const t = document.getElementById('bout'); t.value = JSON.stringify(S); t.hidden = false; document.getElementById('bcopy').hidden = false; t.select(); };
+  document.getElementById('bcopy').onclick = async () => { const t = document.getElementById('bout'); try { await navigator.clipboard.writeText(t.value); toast('已复制'); } catch (e) { t.select(); toast('已选中，请手动复制'); } };
+  document.getElementById('bimp').onclick = () => {
+    try { const o = JSON.parse(document.getElementById('bin').value); if (!o || typeof o !== 'object' || !o.p) throw 0;
+      for (const k of ['p', 'c', 's', 'notes', 'log', 'draft']) S[k] = o[k] || {}; S.settings = { ...DEF, ...(o.settings || {}) }; persist(); document.getElementById('bmsg').textContent = '已恢复'; render();
+    } catch (e) { document.getElementById('bmsg').textContent = '内容不是有效的备份，请检查是否完整复制。'; }
+  };
+}
+
+render();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</body>
+</html>

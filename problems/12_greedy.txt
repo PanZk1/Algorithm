@@ -1,0 +1,253 @@
+@@ jump-game
+title: Jump Game
+cn: 跳跃游戏
+lc: 55
+level: Medium
+module: greedy
+signals: 每个位置的最大跳跃长度 | 能否到达终点 | 维护最远可达位置
+## statement
+给你一个非负整数数组 nums，你最初位于数组的第一个下标。数组中的每个元素代表你在该位置可以跳跃的最大长度。判断你是否能够到达最后一个下标，如果可以，返回 true；否则，返回 false。
+## examples
+输入：nums = [2,3,1,1,4]
+输出：true（0 跳 1 步到 1，再跳 3 步到最后）
+
+输入：nums = [3,2,1,0,4]
+输出：false（总会到达下标 3，它的跳跃长度是 0）
+## think
+不需要关心具体怎么跳，只关心“最远能到哪”。
+遍历时维护 far = max(far, i + nums[i])；如果某个 i > far，说明 i 到不了，返回 false。
+## hint
+如果能到达位置 i，那 i 之前的位置都能到达吗？
+## best
+贪心维护最远可达，O(n) / O(1)。
+## alt
+DP：reach[i] 表示能否到达 i，O(n²)，会超时。
+## pitfalls
+far ≥ n-1 时可以提前返回 true。
+## code
+class Solution {
+public:
+    bool canJump(vector<int>& nums) {
+        int far = 0;
+        for (int i = 0; i < (int)nums.size(); ++i) {
+            if (i > far) return false;
+            far = max(far, i + nums[i]);
+        }
+        return true;
+    }
+};
+## test
+vector<int> a{2,3,1,1,4}; assert(s.canJump(a)); vector<int> b{3,2,1,0,4}; assert(!s.canJump(b)); vector<int> c{0}; assert(s.canJump(c));
+
+@@ jump-game-ii
+title: Jump Game II
+cn: 跳跃游戏 II
+lc: 45
+level: Medium
+module: greedy
+also: bfs
+signals: 最少跳跃次数 | 保证能到达 | 按“层”扩展最远边界（隐式 BFS）
+## statement
+给定一个长度为 n 的 0 索引整数数组 nums，初始位置为 nums[0]。每个元素 nums[i] 表示从索引 i 向后跳转的最大长度。返回到达 nums[n - 1] 的最小跳跃次数。生成的测试用例可以到达 nums[n - 1]。
+## examples
+输入：nums = [2,3,1,1,4]
+输出：2（先跳到下标 1，再跳 3 步到最后）
+
+输入：nums = [2,3,0,1,4]
+输出：2
+## think
+把“跳 k 次能到达的位置范围”看成 BFS 的第 k 层，每层是一个连续区间。
+遍历当前层 [.., end] 时更新下一层的最远边界 far；走到 end 时必须再跳一次，end = far。
+## hint
+跳一次能到达的位置构成什么形状？跳两次呢？
+## best
+贪心（隐式 BFS），O(n) / O(1)。
+## alt
+DP：dp[i] = min(dp[j] + 1)，O(n²)。
+## pitfalls
+循环到 n-2 即可（到达最后一个位置不需要再跳）。
+## code
+class Solution {
+public:
+    int jump(vector<int>& nums) {
+        int jumps = 0, end = 0, far = 0;
+        for (int i = 0; i < (int)nums.size() - 1; ++i) {
+            far = max(far, i + nums[i]);
+            if (i == end) { ++jumps; end = far; }
+        }
+        return jumps;
+    }
+};
+## test
+vector<int> a{2,3,1,1,4}; assert(s.jump(a) == 2); vector<int> b{2,3,0,1,4}; assert(s.jump(b) == 2); vector<int> c{0}; assert(s.jump(c) == 0);
+
+@@ best-time-to-buy-and-sell-stock
+title: Best Time to Buy and Sell Stock
+cn: 买卖股票的最佳时机
+lc: 121
+level: Easy
+module: greedy
+also: dp
+signals: 只能买卖一次 | 最大利润 | 维护历史最低价
+## statement
+给定一个数组 prices，它的第 i 个元素 prices[i] 表示一支给定股票第 i 天的价格。你只能选择某一天买入这只股票，并选择在未来的某一个不同的日子卖出该股票。设计一个算法来计算你所能获取的最大利润。如果你不能获取任何利润，返回 0。
+## examples
+输入：prices = [7,1,5,3,6,4]
+输出：5（第 2 天买入价格 1，第 5 天卖出价格 6）
+
+输入：prices = [7,6,4,3,1]
+输出：0
+## think
+如果今天卖出，最好的买入价是之前的最低价。遍历时维护 minPrice，用 price - minPrice 更新答案。
+## hint
+固定卖出日，最优的买入日是哪天？
+## best
+一次遍历 O(n) / O(1)。
+## alt
+转化为差分数组的最大子数组和（Kadane）。
+## pitfalls
+先用旧的 minPrice 计算利润，再更新 minPrice（或顺序反过来也行，同一天买卖利润为 0）。
+## code
+class Solution {
+public:
+    int maxProfit(vector<int>& prices) {
+        int minPrice = INT_MAX, best = 0;
+        for (int p : prices) {
+            minPrice = min(minPrice, p);
+            best = max(best, p - minPrice);
+        }
+        return best;
+    }
+};
+## test
+vector<int> a{7,1,5,3,6,4}; assert(s.maxProfit(a) == 5); vector<int> b{7,6,4,3,1}; assert(s.maxProfit(b) == 0);
+
+@@ best-time-to-buy-and-sell-stock-ii
+title: Best Time to Buy and Sell Stock II
+cn: 买卖股票的最佳时机 II
+lc: 122
+level: Medium
+module: greedy
+also: dp
+signals: 可以多次买卖 | 任何时候最多持有一股 | 吃到所有上涨
+## statement
+给你一个整数数组 prices，其中 prices[i] 表示某支股票第 i 天的价格。在每一天，你可以决定是否购买和/或出售股票。你在任何时候最多只能持有一股股票。你也可以先购买，然后在同一天出售。返回你能获得的最大利润。
+## examples
+输入：prices = [7,1,5,3,6,4]
+输出：7（1 买 5 卖赚 4，3 买 6 卖赚 3）
+
+输入：prices = [1,2,3,4,5]
+输出：4
+
+输入：prices = [7,6,4,3,1]
+输出：0
+## think
+任意一段上涨都可以拆成每天的小涨幅之和：p[j] - p[i] = Σ(p[k+1] - p[k])。
+所以把所有正的相邻差加起来就是最大利润。
+## hint
+连续上涨 1→2→3→4，一次买卖和每天买卖，利润一样吗？
+## best
+贪心累加正差，O(n) / O(1)。
+## alt
+状态 DP：hold / cash 两个状态，cash = max(cash, hold + p)，hold = max(hold, cash - p)。
+## pitfalls
+贪心得到的是最大利润，但不代表真实的交易次数。
+## code
+class Solution {
+public:
+    int maxProfit(vector<int>& prices) {
+        int profit = 0;
+        for (size_t i = 1; i < prices.size(); ++i)
+            profit += max(0, prices[i] - prices[i - 1]);
+        return profit;
+    }
+};
+## test
+vector<int> a{7,1,5,3,6,4}; assert(s.maxProfit(a) == 7); vector<int> b{1,2,3,4,5}; assert(s.maxProfit(b) == 4);
+
+@@ gas-station
+title: Gas Station
+cn: 加油站
+lc: 134
+level: Medium
+module: greedy
+signals: 环形路线 | 总油量 ≥ 总消耗才可能 | 油量为负时起点换到下一站
+## statement
+在一条环路上有 n 个加油站，其中第 i 个加油站有汽油 gas[i] 升。你有一辆油箱容量无限的汽车，从第 i 个加油站开往第 i+1 个加油站需要消耗汽油 cost[i] 升。你从其中的一个加油站出发，开始时油箱为空。
+给定两个整数数组 gas 和 cost，如果你可以按顺序绕环路行驶一周，则返回出发时加油站的编号，否则返回 -1。如果存在解，则保证它是唯一的。
+## examples
+输入：gas = [1,2,3,4,5], cost = [3,4,5,1,2]
+输出：3
+
+输入：gas = [2,3,4], cost = [3,4,3]
+输出：-1
+## think
+两个结论：
+1. 总油量 < 总消耗 → 无解；否则一定有解。
+2. 从起点 s 出发，第一次在 i 处油量变负，那么 s 到 i 之间任何站作为起点都会在 i 之前或 i 处断油 → 新起点直接设为 i+1。
+## hint
+如果从 A 出发到不了 B，那么从 A 和 B 之间的某站出发能到 B 吗？
+## best
+一次遍历 O(n) / O(1)。
+## alt
+枚举每个起点模拟一圈，O(n²)。
+## pitfalls
+total 累计全程，tank 是当前起点以来的油量，变负时清零并换起点。
+## code
+class Solution {
+public:
+    int canCompleteCircuit(vector<int>& gas, vector<int>& cost) {
+        int total = 0, tank = 0, start = 0;
+        for (int i = 0; i < (int)gas.size(); ++i) {
+            int d = gas[i] - cost[i];
+            total += d; tank += d;
+            if (tank < 0) { start = i + 1; tank = 0; }
+        }
+        return total < 0 ? -1 : start;
+    }
+};
+## test
+vector<int> g{1,2,3,4,5}, c{3,4,5,1,2}; assert(s.canCompleteCircuit(g, c) == 3);
+vector<int> g2{2,3,4}, c2{3,4,3}; assert(s.canCompleteCircuit(g2, c2) == -1);
+
+@@ candy
+title: Candy
+cn: 分发糖果
+lc: 135
+level: Hard
+module: greedy
+signals: 评分高的比相邻的多拿糖 | 左右两个方向的约束 | 两次遍历取最大
+## statement
+n 个孩子站成一排。给你一个整数数组 ratings 表示每个孩子的评分。你需要按照以下要求，给这些孩子分发糖果：每个孩子至少分配到 1 个糖果；相邻两个孩子评分更高的孩子会获得更多的糖果。请你给每个孩子分发糖果，计算并返回需要准备的最少糖果数目。
+## examples
+输入：ratings = [1,0,2]
+输出：5（分别给 2、1、2 颗）
+
+输入：ratings = [1,2,2]
+输出：4（分别给 1、2、1 颗；相等评分不要求相同）
+## think
+约束分两部分：比左边高 → 比左边多；比右边高 → 比右边多。
+从左往右扫一遍满足左约束，从右往左扫一遍满足右约束，同一个孩子取两者最大值，同时满足且最少。
+## hint
+一次遍历只能满足一侧的约束，怎么办？
+## best
+两次遍历 O(n) / O(n)。
+## alt
+O(1) 空间的“上坡/下坡计数”解法，更难写。
+## pitfalls
+相等评分没有约束，可以给 1 颗。
+## code
+class Solution {
+public:
+    int candy(vector<int>& ratings) {
+        int n = ratings.size();
+        vector<int> c(n, 1);
+        for (int i = 1; i < n; ++i)
+            if (ratings[i] > ratings[i - 1]) c[i] = c[i - 1] + 1;
+        for (int i = n - 2; i >= 0; --i)
+            if (ratings[i] > ratings[i + 1]) c[i] = max(c[i], c[i + 1] + 1);
+        return accumulate(c.begin(), c.end(), 0);
+    }
+};
+## test
+vector<int> a{1,0,2}; assert(s.candy(a) == 5); vector<int> b{1,2,2}; assert(s.candy(b) == 4); vector<int> c{1,3,4,5,2}; assert(s.candy(c) == 11);

@@ -1,0 +1,320 @@
+@@ valid-parentheses
+title: Valid Parentheses
+cn: 有效的括号
+lc: 20
+level: Easy
+module: stack
+signals: 括号匹配 | 后出现的左括号先被闭合 | 栈
+## statement
+给定一个只包括 '('，')'，'{'，'}'，'['，']' 的字符串 s，判断字符串是否有效。
+有效字符串需满足：左括号必须用相同类型的右括号闭合；左括号必须以正确的顺序闭合；每个右括号都有一个对应的相同类型的左括号。
+## examples
+输入：s = "()[]{}"
+输出：true
+
+输入：s = "(]"
+输出：false
+
+输入：s = "([)]"
+输出：false
+
+输入：s = "{[]}"
+输出：true
+## think
+遇到右括号时，它必须和“最近一个还没闭合的左括号”配对 → 最近 = 栈顶。
+左括号入栈；右括号检查栈顶是否是对应的左括号。结束时栈必须为空。
+## hint
+右括号要和哪个左括号配对？
+## best
+栈，O(n) / O(n)。小技巧：遇到左括号时压入“期待的右括号”，比较时直接判相等。
+## alt
+反复删除 "()"、"[]"、"{}" 直到不能再删，O(n²)，不推荐。
+## pitfalls
+右括号来时栈为空 → 无效；结束时栈不空 → 无效。
+## code
+class Solution {
+public:
+    bool isValid(string s) {
+        stack<char> st;
+        for (char c : s) {
+            if (c == '(') st.push(')');
+            else if (c == '[') st.push(']');
+            else if (c == '{') st.push('}');
+            else {
+                if (st.empty() || st.top() != c) return false;
+                st.pop();
+            }
+        }
+        return st.empty();
+    }
+};
+## test
+assert(s.isValid("()[]{}")); assert(!s.isValid("(]")); assert(!s.isValid("([)]")); assert(s.isValid("{[]}")); assert(!s.isValid("(("));
+
+@@ longest-valid-parentheses
+title: Longest Valid Parentheses
+cn: 最长有效括号
+lc: 32
+level: Hard
+module: stack
+also: dp
+signals: 最长的合法括号子串 | 栈存下标 | 栈底放“最后一个不能匹配的位置”
+## statement
+给你一个只包含 '(' 和 ')' 的字符串，找出最长有效（格式正确且连续）括号子串的长度。
+## examples
+输入：s = "(()"
+输出：2（"()"）
+
+输入：s = ")()())"
+输出：4（"()()"）
+
+输入：s = ""
+输出：0
+## think
+匹配问题 → 栈。但要算长度，所以栈里存下标。
+关键技巧：栈底始终放“最后一个无法匹配的右括号的下标”（初始放 -1）作为分界。
+匹配成功出栈后，当前合法串长度 = i - 栈顶。
+## hint
+算长度需要知道合法串的起点前一个位置，这个位置存在哪？
+## best
+栈存下标 + 哨兵 -1，O(n) / O(n)。
+## alt
+- 两次扫描计数：从左往右数 left/right，相等时更新答案，right > left 清零；再从右往左做一遍。O(n) / O(1)
+- DP：dp[i] 表示以 i 结尾的最长合法长度
+## pitfalls
+出栈后栈空，说明当前 ')' 无法匹配，把它的下标压入作为新的分界。
+## code
+class Solution {
+public:
+    int longestValidParentheses(string s) {
+        stack<int> st;
+        st.push(-1);
+        int best = 0;
+        for (int i = 0; i < (int)s.size(); ++i) {
+            if (s[i] == '(') st.push(i);
+            else {
+                st.pop();
+                if (st.empty()) st.push(i);              // 新的分界
+                else best = max(best, i - st.top());
+            }
+        }
+        return best;
+    }
+};
+## test
+assert(s.longestValidParentheses("(()") == 2); assert(s.longestValidParentheses(")()())") == 4);
+assert(s.longestValidParentheses("") == 0); assert(s.longestValidParentheses("()(())") == 6);
+
+@@ largest-rectangle-in-histogram
+title: Largest Rectangle in Histogram
+cn: 柱状图中最大的矩形
+lc: 84
+level: Hard
+module: stack
+signals: 以每根柱子为高的最大矩形 | 左右第一个更矮的柱子 | 单调递增栈
+## statement
+给定 n 个非负整数，用来表示柱状图中各个柱子的高度。每个柱子彼此相邻，且宽度为 1。求在该柱状图中，能够勾勒出来的矩形的最大面积。
+## examples
+输入：heights = [2,1,5,6,2,3]
+输出：10（高为 5 和 6 的两根柱子，取高 5，宽 2）
+
+输入：heights = [2,4]
+输出：4
+## think
+枚举每根柱子 i 作为矩形的高：它能向左、向右延伸到第一个比它矮的柱子为止。
+“每个元素左右第一个更小的元素” → 单调递增栈。
+柱子 i 被弹出时：右边界是当前 j，左边界是新的栈顶。
+## hint
+以 heights[i] 为高的矩形，宽度由什么决定？
+## best
+单调递增栈（存下标）+ 末尾哨兵高度 0，一趟 O(n) / O(n)。
+## alt
+对每根柱子分别向左右扩展，O(n²)，n = 10^5 会超时。
+## pitfalls
+- 宽度 = j - stack.top() - 1；栈空时宽度 = j
+- 末尾加哨兵 0，保证所有柱子都被结算
+## code
+class Solution {
+public:
+    int largestRectangleArea(vector<int>& heights) {
+        stack<int> st;
+        int best = 0, n = heights.size();
+        for (int j = 0; j <= n; ++j) {
+            int h = j == n ? 0 : heights[j];              // 哨兵
+            while (!st.empty() && heights[st.top()] >= h) {
+                int height = heights[st.top()]; st.pop();
+                int width = st.empty() ? j : j - st.top() - 1;
+                best = max(best, height * width);
+            }
+            st.push(j);
+        }
+        return best;
+    }
+};
+## test
+vector<int> a{2,1,5,6,2,3}; assert(s.largestRectangleArea(a) == 10);
+vector<int> b{2,4}; assert(s.largestRectangleArea(b) == 4);
+
+@@ maximal-rectangle
+title: Maximal Rectangle
+cn: 最大矩形
+lc: 85
+level: Hard
+module: stack
+also: dp
+signals: 01 矩阵里全是 1 的最大矩形 | 逐行转化为柱状图
+## statement
+给定一个仅包含 0 和 1、大小为 rows × cols 的二维二进制矩阵，找出只包含 1 的最大矩形，并返回其面积。
+## examples
+输入：matrix = [["1","0","1","0","0"],["1","0","1","1","1"],["1","1","1","1","1"],["1","0","0","1","0"]]
+输出：6
+
+输入：matrix = [["0"]]
+输出：0
+## think
+把每一行当作“地面”：heights[j] = 从这一行往上连续 1 的个数。
+每一行都得到一个柱状图，对它求最大矩形（上一题）。所有行取最大。
+## hint
+能把二维问题转化成你会做的一维问题吗？
+## best
+逐行更新 heights + 单调栈，O(rows × cols)。
+## alt
+DP：维护 height、left、right 三个数组（书中解法），同样 O(rows × cols)。
+## pitfalls
+当前格是 '0' 时 heights[j] 归零。
+## code
+class Solution {
+    int largest(const vector<int>& h) {
+        stack<int> st; int best = 0, n = h.size();
+        for (int j = 0; j <= n; ++j) {
+            int cur = j == n ? 0 : h[j];
+            while (!st.empty() && h[st.top()] >= cur) {
+                int height = h[st.top()]; st.pop();
+                best = max(best, height * (st.empty() ? j : j - st.top() - 1));
+            }
+            st.push(j);
+        }
+        return best;
+    }
+public:
+    int maximalRectangle(vector<vector<char>>& matrix) {
+        if (matrix.empty()) return 0;
+        vector<int> h(matrix[0].size(), 0);
+        int best = 0;
+        for (auto& row : matrix) {
+            for (size_t j = 0; j < row.size(); ++j) h[j] = row[j] == '1' ? h[j] + 1 : 0;
+            best = max(best, largest(h));
+        }
+        return best;
+    }
+};
+## test
+vector<string> r{"10100","10111","11111","10010"}; vector<vector<char>> m;
+for (auto& x : r) m.push_back(vector<char>(x.begin(), x.end())); assert(s.maximalRectangle(m) == 6);
+vector<vector<char>> z{{'0'}}; assert(s.maximalRectangle(z) == 0);
+
+@@ evaluate-reverse-polish-notation
+title: Evaluate Reverse Polish Notation
+cn: 逆波兰表达式求值
+lc: 150
+level: Medium
+module: stack
+signals: 后缀表达式 | 数字入栈 | 运算符弹出两个
+## statement
+给你一个字符串数组 tokens，表示一个根据逆波兰表示法表示的算术表达式。请你计算该表达式，返回表示表达式值的整数。
+有效的算符为 '+'、'-'、'*' 和 '/'。两个整数之间的除法总是向零截断。表达式中不含除零运算，答案及所有中间结果可以用 32 位整数表示。
+## examples
+输入：tokens = ["2","1","+","3","*"]
+输出：9（((2 + 1) * 3)）
+
+输入：tokens = ["4","13","5","/","+"]
+输出：6（(4 + (13 / 5))）
+## think
+逆波兰表达式天生适合栈：数字入栈，遇到运算符弹出两个数计算再入栈。
+注意顺序：先弹出的是右操作数。
+## hint
+弹出的两个数，谁是被减数/被除数？
+## best
+栈，O(n) / O(n)。
+## alt
+递归从尾部解析，本质相同。
+## pitfalls
+"-11" 是负数不是运算符：判断运算符时要求长度为 1。
+## code
+class Solution {
+public:
+    int evalRPN(vector<string>& tokens) {
+        stack<long long> st;
+        for (auto& t : tokens) {
+            if (t.size() == 1 && string("+-*/").find(t[0]) != string::npos) {
+                long long b = st.top(); st.pop();
+                long long a = st.top(); st.pop();
+                if (t[0] == '+') st.push(a + b);
+                else if (t[0] == '-') st.push(a - b);
+                else if (t[0] == '*') st.push(a * b);
+                else st.push(a / b);
+            } else st.push(stoll(t));
+        }
+        return (int)st.top();
+    }
+};
+## test
+vector<string> a{"2","1","+","3","*"}; assert(s.evalRPN(a) == 9);
+vector<string> b{"4","13","5","/","+"}; assert(s.evalRPN(b) == 6);
+vector<string> c{"10","6","9","3","+","-11","*","/","*","17","+","5","+"}; assert(s.evalRPN(c) == 22);
+
+@@ simplify-path
+title: Simplify Path
+cn: 简化路径
+lc: 71
+level: Medium
+module: stack
+also: string
+signals: Unix 路径 | "." 当前目录 | ".." 返回上一级 | 按 / 切分 + 栈
+## statement
+给你一个字符串 path，表示指向某一文件或目录的 Unix 风格绝对路径（以 '/' 开头），请你将其转化为更加简洁的规范路径。
+规则：'.' 表示当前目录；'..' 表示上一级目录；连续多个斜杠视为一个；其他格式的点（如 '...'）均视为文件/目录名。
+规范路径以单个 '/' 开头，目录之间只有一个 '/'，不以 '/' 结尾（除非是根目录），且不含 '.' 或 '..'。
+## examples
+输入：path = "/home/"
+输出："/home"
+
+输入：path = "/../"
+输出："/"（根目录的上一级还是根目录）
+
+输入：path = "/home//foo/"
+输出："/home/foo"
+
+输入：path = "/a/./b/../../c/"
+输出："/c"
+## think
+按 '/' 切分得到各段：空串和 "." 忽略；".." 弹出上一段（如果有）；其他名字入栈。
+最后把栈里的段用 '/' 连起来。用 vector 当栈方便正序拼接。
+## hint
+".." 对应的是哪个操作？
+## best
+getline 按 '/' 切分 + vector 当栈，O(n)。
+## alt
+手动用下标扫描切分，逻辑一样。
+## pitfalls
+结果为空时返回 "/"。
+## code
+class Solution {
+public:
+    string simplifyPath(string path) {
+        vector<string> st;
+        stringstream ss(path);
+        string part;
+        while (getline(ss, part, '/')) {
+            if (part.empty() || part == ".") continue;
+            if (part == "..") { if (!st.empty()) st.pop_back(); }
+            else st.push_back(part);
+        }
+        string res;
+        for (auto& p : st) res += "/" + p;
+        return res.empty() ? "/" : res;
+    }
+};
+## test
+assert(s.simplifyPath("/home/") == "/home"); assert(s.simplifyPath("/../") == "/");
+assert(s.simplifyPath("/home//foo/") == "/home/foo"); assert(s.simplifyPath("/a/./b/../../c/") == "/c"); assert(s.simplifyPath("/.../a") == "/.../a");

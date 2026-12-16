@@ -1,0 +1,925 @@
+@@ binary-tree-preorder-traversal
+title: Binary Tree Preorder Traversal
+cn: 二叉树的前序遍历
+lc: 144
+level: Easy
+module: tree
+signals: 根 → 左 → 右 | 迭代写法用栈 | 先压右再压左
+## statement
+给你二叉树的根节点 root，返回它节点值的前序遍历（根-左-右）。进阶：递归算法很简单，你可以通过迭代算法完成吗？
+## examples
+输入：root = [1,null,2,3]
+输出：[1,2,3]
+
+输入：root = [1,2,3,4,5,null,8,null,null,6,7,9]
+输出：[1,2,4,5,6,7,3,8,9]
+
+输入：root = []
+输出：[]
+## think
+递归三行。迭代：用栈模拟递归调用。弹出一个结点就访问，然后先压右孩子再压左孩子（栈后进先出，左边先出来）。
+## hint
+为什么要先压右孩子？
+## best
+迭代栈 O(n) / O(h)。面试常要求迭代写法。
+## alt
+- 递归：最简单
+- Morris 遍历：O(1) 空间，利用空闲的右指针建立线索
+## pitfalls
+空树直接返回空数组，不要把 nullptr 压栈。
+## code
+class Solution {
+public:
+    vector<int> preorderTraversal(TreeNode* root) {
+        vector<int> res;
+        stack<TreeNode*> st;
+        if (root) st.push(root);
+        while (!st.empty()) {
+            TreeNode* n = st.top(); st.pop();
+            res.push_back(n->val);
+            if (n->right) st.push(n->right);
+            if (n->left) st.push(n->left);
+        }
+        return res;
+    }
+};
+## test
+assert((s.preorderTraversal(mkTree({1,NUL,2,3})) == vector<int>{1,2,3}));
+assert((s.preorderTraversal(mkTree({1,2,3,4,5,NUL,8,NUL,NUL,6,7,9})) == vector<int>{1,2,4,5,6,7,3,8,9}));
+
+@@ binary-tree-inorder-traversal
+title: Binary Tree Inorder Traversal
+cn: 二叉树的中序遍历
+lc: 94
+level: Easy
+module: tree
+signals: 左 → 根 → 右 | 迭代模板：一路向左压栈 | BST 的中序是有序的
+## statement
+给定一个二叉树的根节点 root，返回它的中序遍历（左-根-右）。进阶：递归算法很简单，你可以通过迭代算法完成吗？
+## examples
+输入：root = [1,null,2,3]
+输出：[1,3,2]
+
+输入：root = []
+输出：[]
+
+输入：root = [1]
+输出：[1]
+## think
+迭代模板（必背）：cur 一路向左，沿途压栈；走到空时弹出栈顶访问，然后转向它的右子树，重复。
+## hint
+访问一个结点之前，必须先把谁访问完？
+## best
+迭代栈 O(n) / O(h)，这个模板是很多 BST 题的基础（验证 BST、第 k 小、恢复 BST）。
+## alt
+递归；Morris 遍历 O(1) 空间。
+## pitfalls
+外层循环条件是 cur || !st.empty()。
+## code
+class Solution {
+public:
+    vector<int> inorderTraversal(TreeNode* root) {
+        vector<int> res;
+        stack<TreeNode*> st;
+        TreeNode* cur = root;
+        while (cur || !st.empty()) {
+            while (cur) { st.push(cur); cur = cur->left; }
+            cur = st.top(); st.pop();
+            res.push_back(cur->val);
+            cur = cur->right;
+        }
+        return res;
+    }
+};
+## test
+assert((s.inorderTraversal(mkTree({1,NUL,2,3})) == vector<int>{1,3,2}));
+assert((s.inorderTraversal(mkTree({4,2,6,1,3,5,7})) == vector<int>{1,2,3,4,5,6,7}));
+
+@@ binary-tree-postorder-traversal
+title: Binary Tree Postorder Traversal
+cn: 二叉树的后序遍历
+lc: 145
+level: Easy
+module: tree
+signals: 左 → 右 → 根 | 迭代：根右左 再反转 | 或记录上一个访问结点
+## statement
+给你一棵二叉树的根节点 root，返回其节点值的后序遍历（左-右-根）。进阶：你可以通过迭代算法完成吗？
+## examples
+输入：root = [1,null,2,3]
+输出：[3,2,1]
+
+输入：root = []
+输出：[]
+
+输入：root = [1]
+输出：[1]
+## think
+技巧一：后序（左右根）的反转是“根右左”，而“根右左”只要把前序迭代里压栈顺序换一下。最后整体 reverse。
+技巧二（真正的后序迭代）：记录上一个访问的结点 prev，栈顶的右子树为空或刚访问过时才访问栈顶。
+## hint
+左右根倒过来是什么顺序？它和前序有什么关系？
+## best
+真正的后序迭代（prev 指针），O(n) / O(h)，在需要“访问时子树已处理完”的场景更通用。
+## alt
+根右左 + reverse，最好记；递归最简单。
+## pitfalls
+prev 判断：cur->right == nullptr || cur->right == prev 才访问。
+## code
+class Solution {
+public:
+    vector<int> postorderTraversal(TreeNode* root) {
+        vector<int> res;
+        stack<TreeNode*> st;
+        TreeNode *cur = root, *prev = nullptr;
+        while (cur || !st.empty()) {
+            while (cur) { st.push(cur); cur = cur->left; }
+            cur = st.top();
+            if (!cur->right || cur->right == prev) {
+                res.push_back(cur->val);
+                st.pop();
+                prev = cur;
+                cur = nullptr;
+            } else cur = cur->right;
+        }
+        return res;
+    }
+};
+## test
+assert((s.postorderTraversal(mkTree({1,NUL,2,3})) == vector<int>{3,2,1}));
+assert((s.postorderTraversal(mkTree({4,2,6,1,3,5,7})) == vector<int>{1,3,2,5,7,6,4}));
+
+@@ binary-tree-level-order-traversal
+title: Binary Tree Level Order Traversal
+cn: 二叉树的层序遍历
+lc: 102
+level: Medium
+module: tree
+also: bfs
+signals: 按层输出 | 队列 | 每层开始时记录 size
+## statement
+给你二叉树的根节点 root，返回其节点值的层序遍历（即逐层地，从左到右访问所有节点）。
+## examples
+输入：root = [3,9,20,null,null,15,7]
+输出：[[3],[9,20],[15,7]]
+
+输入：root = [1]
+输出：[[1]]
+
+输入：root = []
+输出：[]
+## think
+BFS 用队列。为了分层：每一轮开始时队列里恰好是这一层的所有结点，记下 size，只弹出这么多个。
+## hint
+怎样知道一层什么时候结束？
+## best
+队列 BFS + 每层 size，O(n) / O(宽度)。
+## alt
+DFS 带 depth 参数：res[depth].push_back(val)，同样 O(n)。
+## pitfalls
+size 要在内层循环开始前取，循环中队列大小会变化。
+## code
+class Solution {
+public:
+    vector<vector<int>> levelOrder(TreeNode* root) {
+        vector<vector<int>> res;
+        queue<TreeNode*> q;
+        if (root) q.push(root);
+        while (!q.empty()) {
+            res.emplace_back();
+            for (int k = q.size(); k > 0; --k) {
+                TreeNode* n = q.front(); q.pop();
+                res.back().push_back(n->val);
+                if (n->left) q.push(n->left);
+                if (n->right) q.push(n->right);
+            }
+        }
+        return res;
+    }
+};
+## test
+assert((s.levelOrder(mkTree({3,9,20,NUL,NUL,15,7})) == vector<vector<int>>{{3},{9,20},{15,7}}));
+assert(s.levelOrder(nullptr).empty());
+
+@@ binary-tree-level-order-traversal-ii
+title: Binary Tree Level Order Traversal II
+cn: 二叉树的层序遍历 II
+lc: 107
+level: Medium
+module: tree
+also: bfs
+signals: 自底向上的层序 | 正常层序后反转
+## statement
+给你二叉树的根节点 root，返回其节点值自底向上的层序遍历（即按从叶子节点所在层到根节点所在的层，逐层从左向右遍历）。
+## examples
+输入：root = [3,9,20,null,null,15,7]
+输出：[[15,7],[9,20],[3]]
+
+输入：root = [1]
+输出：[[1]]
+## think
+和上一题一样做层序，最后把结果 reverse。每层内部仍是从左到右。
+## hint
+有没有比“往结果头部插入”更高效的做法？
+## best
+层序 + 整体 reverse，O(n)。
+## alt
+每层插入到 res.begin()，vector 头插是 O(层数)，总体 O(层数²)，不推荐。
+## pitfalls
+只反转层的顺序，不反转层内顺序。
+## code
+class Solution {
+public:
+    vector<vector<int>> levelOrderBottom(TreeNode* root) {
+        vector<vector<int>> res;
+        queue<TreeNode*> q;
+        if (root) q.push(root);
+        while (!q.empty()) {
+            res.emplace_back();
+            for (int k = q.size(); k > 0; --k) {
+                TreeNode* n = q.front(); q.pop();
+                res.back().push_back(n->val);
+                if (n->left) q.push(n->left);
+                if (n->right) q.push(n->right);
+            }
+        }
+        reverse(res.begin(), res.end());
+        return res;
+    }
+};
+## test
+assert((s.levelOrderBottom(mkTree({3,9,20,NUL,NUL,15,7})) == vector<vector<int>>{{15,7},{9,20},{3}}));
+
+@@ binary-tree-zigzag-level-order-traversal
+title: Binary Tree Zigzag Level Order Traversal
+cn: 二叉树的锯齿形层序遍历
+lc: 103
+level: Medium
+module: tree
+also: bfs
+signals: 层序 | 奇偶层方向交替
+## statement
+给你二叉树的根节点 root，返回其节点值的锯齿形层序遍历（即先从左往右，再从右往左进行下一层遍历，以此类推，层与层之间交替进行）。
+## examples
+输入：root = [3,9,20,null,null,15,7]
+输出：[[3],[20,9],[15,7]]
+
+输入：root = [1]
+输出：[[1]]
+## think
+正常层序，入队顺序不变；只在写入当前层结果时，根据层号决定放到第 i 个还是倒数第 i 个位置。
+## hint
+需要改变入队顺序吗？还是只改变写入位置？
+## best
+层序 + 按下标写入（预先开好 size 大小的数组），O(n)。
+## alt
+每层收集完后，奇数层 reverse，同样 O(n)。
+## pitfalls
+不要试图交替改变左右孩子的入队顺序，容易乱。
+## code
+class Solution {
+public:
+    vector<vector<int>> zigzagLevelOrder(TreeNode* root) {
+        vector<vector<int>> res;
+        queue<TreeNode*> q;
+        if (root) q.push(root);
+        bool leftToRight = true;
+        while (!q.empty()) {
+            int sz = q.size();
+            vector<int> level(sz);
+            for (int i = 0; i < sz; ++i) {
+                TreeNode* n = q.front(); q.pop();
+                level[leftToRight ? i : sz - 1 - i] = n->val;
+                if (n->left) q.push(n->left);
+                if (n->right) q.push(n->right);
+            }
+            res.push_back(move(level));
+            leftToRight = !leftToRight;
+        }
+        return res;
+    }
+};
+## test
+assert((s.zigzagLevelOrder(mkTree({3,9,20,NUL,NUL,15,7})) == vector<vector<int>>{{3},{20,9},{15,7}}));
+assert((s.zigzagLevelOrder(mkTree({1,2,3,4,NUL,NUL,5})) == vector<vector<int>>{{1},{3,2},{4,5}}));
+
+@@ same-tree
+title: Same Tree
+cn: 相同的树
+lc: 100
+level: Easy
+module: tree
+signals: 两棵树同步递归 | 结构相同且值相同
+## statement
+给你两棵二叉树的根节点 p 和 q，编写一个函数来检验这两棵树是否相同。如果两个树在结构上相同，并且节点具有相同的值，则认为它们是相同的。
+## examples
+输入：p = [1,2,3], q = [1,2,3]
+输出：true
+
+输入：p = [1,2], q = [1,null,2]
+输出：false
+
+输入：p = [1,2,1], q = [1,1,2]
+输出：false
+## think
+同步递归：两个都空 → 相同；一个空 → 不同；值不同 → 不同；否则比较左左、右右。
+## hint
+base case 有哪几种？
+## best
+递归 O(n) / O(h)。
+## alt
+用队列成对 BFS 比较，适合需要避免递归的场景。
+## pitfalls
+先判空再访问 val。
+## code
+class Solution {
+public:
+    bool isSameTree(TreeNode* p, TreeNode* q) {
+        if (!p || !q) return p == q;
+        return p->val == q->val && isSameTree(p->left, q->left) && isSameTree(p->right, q->right);
+    }
+};
+## test
+assert(s.isSameTree(mkTree({1,2,3}), mkTree({1,2,3}))); assert(!s.isSameTree(mkTree({1,2}), mkTree({1,NUL,2})));
+
+@@ symmetric-tree
+title: Symmetric Tree
+cn: 对称二叉树
+lc: 101
+level: Easy
+module: tree
+signals: 镜像 | 左子树的左 对 右子树的右
+## statement
+给你一个二叉树的根节点 root，检查它是否轴对称。进阶：你可以运用递归和迭代两种方法解决这个问题吗？
+## examples
+输入：root = [1,2,2,3,4,4,3]
+输出：true
+
+输入：root = [1,2,2,null,3,null,3]
+输出：false
+## think
+对称 = 左子树和右子树互为镜像。镜像判断和“相同的树”几乎一样，只是比较的配对变成 (a.left, b.right) 和 (a.right, b.left)。
+## hint
+和“相同的树”相比，要交换哪些配对？
+## best
+递归 mirror(a, b)，O(n) / O(h)。
+## alt
+迭代：队列里成对放入需要比较的结点，按镜像顺序入队。
+## pitfalls
+外层调用是 mirror(root->left, root->right)，空树对称。
+## code
+class Solution {
+    bool mirror(TreeNode* a, TreeNode* b) {
+        if (!a || !b) return a == b;
+        return a->val == b->val && mirror(a->left, b->right) && mirror(a->right, b->left);
+    }
+public:
+    bool isSymmetric(TreeNode* root) { return !root || mirror(root->left, root->right); }
+};
+## test
+assert(s.isSymmetric(mkTree({1,2,2,3,4,4,3}))); assert(!s.isSymmetric(mkTree({1,2,2,NUL,3,NUL,3})));
+
+@@ balanced-binary-tree
+title: Balanced Binary Tree
+cn: 平衡二叉树
+lc: 110
+level: Easy
+module: tree
+signals: 每个结点左右子树高度差 ≤ 1 | 后序同时返回高度和是否平衡 | 用 -1 表示不平衡
+## statement
+给定一个二叉树，判断它是否是高度平衡的二叉树。高度平衡二叉树定义为：一个二叉树每个节点的左右两个子树的高度差的绝对值不超过 1。
+## examples
+输入：root = [3,9,20,null,null,15,7]
+输出：true
+
+输入：root = [1,2,2,3,3,null,null,4,4]
+输出：false
+
+输入：root = []
+输出：true
+## think
+朴素：对每个结点求左右高度，O(n²)。
+后序：一次递归同时得到高度和是否平衡——不平衡时返回 -1 向上传递，提前剪枝。O(n)。
+## hint
+能否让“求高度”的函数顺便告诉你“不平衡”？
+## best
+后序 + 哨兵 -1，O(n) / O(h)。
+## alt
+自顶向下：每个结点调用 height()，O(n²)（平衡时 O(n log n)）。
+## pitfalls
+任何一侧返回 -1 都要立刻返回 -1。
+## code
+class Solution {
+    int height(TreeNode* r) {                     // -1 表示不平衡
+        if (!r) return 0;
+        int l = height(r->left);
+        if (l < 0) return -1;
+        int rr = height(r->right);
+        if (rr < 0 || abs(l - rr) > 1) return -1;
+        return max(l, rr) + 1;
+    }
+public:
+    bool isBalanced(TreeNode* root) { return height(root) >= 0; }
+};
+## test
+assert(s.isBalanced(mkTree({3,9,20,NUL,NUL,15,7}))); assert(!s.isBalanced(mkTree({1,2,2,3,3,NUL,NUL,4,4}))); assert(s.isBalanced(nullptr));
+
+@@ minimum-depth-of-binary-tree
+title: Minimum Depth of Binary Tree
+cn: 二叉树的最小深度
+lc: 111
+level: Easy
+module: tree
+also: bfs
+signals: 根到最近叶子的结点数 | 叶子 = 左右都空 | BFS 第一次碰到叶子就返回
+## statement
+给定一个二叉树，找出其最小深度。最小深度是从根节点到最近叶子节点的最短路径上的节点数量。叶子节点是指没有子节点的节点。
+## examples
+输入：root = [3,9,20,null,null,15,7]
+输出：2
+
+输入：root = [2,null,3,null,4,null,5,null,6]
+输出：5
+## think
+陷阱：只有一个孩子的结点不是叶子，不能直接 min(左深, 右深) + 1（空孩子深度 0 会被误取）。
+BFS 更自然：按层扩展，第一个遇到的叶子所在层就是答案，还能提前结束。
+## hint
+[1, 2] 这棵树的最小深度是 1 还是 2？
+## best
+BFS 遇到第一个叶子即返回，最好情况远小于 O(n)。
+## alt
+DFS：某一侧为空时只取另一侧，O(n)。
+## pitfalls
+DFS 写法中左右有一个为空时要返回另一侧深度 + 1。
+## code
+class Solution {
+public:
+    int minDepth(TreeNode* root) {
+        if (!root) return 0;
+        queue<TreeNode*> q; q.push(root);
+        for (int depth = 1; ; ++depth) {
+            for (int k = q.size(); k > 0; --k) {
+                TreeNode* n = q.front(); q.pop();
+                if (!n->left && !n->right) return depth;
+                if (n->left) q.push(n->left);
+                if (n->right) q.push(n->right);
+            }
+        }
+    }
+};
+## test
+assert(s.minDepth(mkTree({3,9,20,NUL,NUL,15,7})) == 2); assert(s.minDepth(mkTree({2,NUL,3,NUL,4,NUL,5,NUL,6})) == 5); assert(s.minDepth(mkTree({1,2})) == 2);
+
+@@ maximum-depth-of-binary-tree
+title: Maximum Depth of Binary Tree
+cn: 二叉树的最大深度
+lc: 104
+level: Easy
+module: tree
+signals: 根到最远叶子的结点数 | 1 + max(左, 右)
+## statement
+给定一个二叉树 root，返回其最大深度。二叉树的最大深度是指从根节点到最远叶子节点的最长路径上的节点数。
+## examples
+输入：root = [3,9,20,null,null,15,7]
+输出：3
+
+输入：root = [1,null,2]
+输出：2
+## think
+树形递归的入门题：深度 = 1 + 左右子树深度的最大值；空树深度 0。
+## hint
+写出 base case 和一行递推。
+## best
+递归后序 O(n) / O(h)。
+## alt
+BFS 数层数，O(n) / O(宽度)。
+## pitfalls
+链状树递归深度为 n，极端情况下可能栈溢出，可改 BFS。
+## code
+class Solution {
+public:
+    int maxDepth(TreeNode* root) {
+        return root ? 1 + max(maxDepth(root->left), maxDepth(root->right)) : 0;
+    }
+};
+## test
+assert(s.maxDepth(mkTree({3,9,20,NUL,NUL,15,7})) == 3); assert(s.maxDepth(mkTree({1,NUL,2})) == 2); assert(s.maxDepth(nullptr) == 0);
+
+@@ path-sum
+title: Path Sum
+cn: 路径总和
+lc: 112
+level: Easy
+module: tree
+signals: 根到叶子 | 路径和是否等于 target | 递归时减去当前值
+## statement
+给你二叉树的根节点 root 和一个表示目标和的整数 targetSum。判断该树中是否存在根节点到叶子节点的路径，这条路径上所有节点值相加等于目标和 targetSum。
+## examples
+输入：root = [5,4,8,11,null,13,4,7,2,null,null,null,1], targetSum = 22
+输出：true（5→4→11→2）
+
+输入：root = [1,2,3], targetSum = 5
+输出：false
+
+输入：root = [], targetSum = 0
+输出：false（空树没有路径）
+## think
+往下走时把 target 减去当前结点值；到达叶子时检查剩余是否等于叶子值。
+## hint
+判断“到达叶子”的条件是什么？
+## best
+递归 O(n) / O(h)。
+## alt
+BFS 队列里同时存 (结点, 当前和)。
+## pitfalls
+必须在叶子处判断，不能在空结点处判断（否则只有一个孩子的结点会被误判）。
+## code
+class Solution {
+public:
+    bool hasPathSum(TreeNode* root, int targetSum) {
+        if (!root) return false;
+        if (!root->left && !root->right) return root->val == targetSum;
+        int rest = targetSum - root->val;
+        return hasPathSum(root->left, rest) || hasPathSum(root->right, rest);
+    }
+};
+## test
+assert(s.hasPathSum(mkTree({5,4,8,11,NUL,13,4,7,2,NUL,NUL,NUL,1}), 22)); assert(!s.hasPathSum(mkTree({1,2,3}), 5)); assert(!s.hasPathSum(nullptr, 0));
+
+@@ path-sum-ii
+title: Path Sum II
+cn: 路径总和 II
+lc: 113
+level: Medium
+module: tree
+also: backtrack
+signals: 找出所有根到叶子且和为 target 的路径 | DFS + 回溯 path
+## statement
+给你二叉树的根节点 root 和一个整数目标和 targetSum，找出所有从根节点到叶子节点路径总和等于给定目标和的路径。
+## examples
+输入：root = [5,4,8,11,null,13,4,7,2,null,null,5,1], targetSum = 22
+输出：[[5,4,11,2],[5,8,4,5]]
+
+输入：root = [1,2,3], targetSum = 5
+输出：[]
+## think
+要输出所有路径 → 在 DFS 过程中维护当前路径 path，进入结点时 push，离开时 pop（回溯）。
+到叶子且和正好时，把 path 拷贝进结果。
+## hint
+path 在递归返回时要做什么？
+## best
+DFS + 回溯，O(n·h)（拷贝路径的代价）。
+## alt
+BFS 存 (结点, 路径副本)，空间更大。
+## pitfalls
+找到答案后不要直接 return，pop 必须执行（或者在 push 后统一 pop）。
+## code
+class Solution {
+    vector<vector<int>> res;
+    vector<int> path;
+    void dfs(TreeNode* r, int rest) {
+        if (!r) return;
+        path.push_back(r->val);
+        rest -= r->val;
+        if (!r->left && !r->right && rest == 0) res.push_back(path);
+        dfs(r->left, rest);
+        dfs(r->right, rest);
+        path.pop_back();
+    }
+public:
+    vector<vector<int>> pathSum(TreeNode* root, int targetSum) {
+        res.clear(); path.clear();
+        dfs(root, targetSum);
+        return res;
+    }
+};
+## test
+assert((s.pathSum(mkTree({5,4,8,11,NUL,13,4,7,2,NUL,NUL,5,1}), 22) == vector<vector<int>>{{5,4,11,2},{5,8,4,5}}));
+assert(s.pathSum(mkTree({1,2,3}), 5).empty());
+
+@@ binary-tree-maximum-path-sum
+title: Binary Tree Maximum Path Sum
+cn: 二叉树中的最大路径和
+lc: 124
+level: Hard
+module: tree
+also: dp
+signals: 路径可以从任意结点开始和结束 | 返回值 ≠ 全局答案 | 负贡献直接舍弃
+## statement
+二叉树中的路径被定义为一条节点序列，序列中每对相邻节点之间都存在一条边。同一个节点在一条路径序列中至多出现一次。该路径至少包含一个节点，且不一定经过根节点。
+路径和是路径中各节点值的总和。给你一个二叉树的根节点 root，返回其最大路径和。
+## examples
+输入：root = [1,2,3]
+输出：6（2→1→3）
+
+输入：root = [-10,9,20,null,null,15,7]
+输出：42（15→20→7）
+## think
+每条路径都有一个“最高点”。以结点 x 为最高点的最大路径 = x + max(0, 左边向下的最大单链) + max(0, 右边向下的最大单链)。
+递归函数返回“从 x 向下的最大单链和”（只能选一边），同时用全局变量更新“以 x 为最高点的路径”。
+## hint
+递归函数应该返回什么？它和最终答案有什么区别？
+## best
+后序 DFS，O(n) / O(h)。
+## alt
+没有本质不同的次优解；暴力枚举所有路径 O(n²)。
+## pitfalls
+- 全部为负数时答案是最大的那个结点值，所以全局初值用 INT_MIN
+- 子链为负就取 0（不选）
+## code
+class Solution {
+    int best;
+    int down(TreeNode* r) {                       // 从 r 向下的最大单链和
+        if (!r) return 0;
+        int l = max(0, down(r->left));
+        int rr = max(0, down(r->right));
+        best = max(best, r->val + l + rr);        // 以 r 为最高点
+        return r->val + max(l, rr);
+    }
+public:
+    int maxPathSum(TreeNode* root) {
+        best = INT_MIN;
+        down(root);
+        return best;
+    }
+};
+## test
+assert(s.maxPathSum(mkTree({1,2,3})) == 6); assert(s.maxPathSum(mkTree({-10,9,20,NUL,NUL,15,7})) == 42); assert(s.maxPathSum(mkTree({-3})) == -3);
+
+@@ sum-root-to-leaf-numbers
+title: Sum Root to Leaf Numbers
+cn: 求根节点到叶节点数字之和
+lc: 129
+level: Medium
+module: tree
+signals: 每条根到叶路径组成一个数字 | 向下传递 cur*10+val
+## statement
+给你一个二叉树的根节点 root，树中每个节点都存放有一个 0 到 9 之间的数字。每条从根节点到叶节点的路径都代表一个数字，例如路径 1 → 2 → 3 表示数字 123。
+计算从根节点到叶节点生成的所有数字之和。
+## examples
+输入：root = [1,2,3]
+输出：25（12 + 13）
+
+输入：root = [4,9,0,5,1]
+输出：1026（495 + 491 + 40）
+## think
+自顶向下传参：到达结点时当前数字 = 父数字 × 10 + val；到叶子时把它加进总和。
+## hint
+父结点要把什么信息传给孩子？
+## best
+DFS 传参，O(n) / O(h)。
+## alt
+BFS 队列存 (结点, 当前数字)。
+## pitfalls
+在叶子处累加，而不是在空结点处（否则一个孩子的结点会被加两次或错加）。
+## code
+class Solution {
+    int dfs(TreeNode* r, int cur) {
+        if (!r) return 0;
+        cur = cur * 10 + r->val;
+        if (!r->left && !r->right) return cur;
+        return dfs(r->left, cur) + dfs(r->right, cur);
+    }
+public:
+    int sumNumbers(TreeNode* root) { return dfs(root, 0); }
+};
+## test
+assert(s.sumNumbers(mkTree({1,2,3})) == 25); assert(s.sumNumbers(mkTree({4,9,0,5,1})) == 1026);
+
+@@ flatten-binary-tree-to-linked-list
+title: Flatten Binary Tree to Linked List
+cn: 二叉树展开为链表
+lc: 114
+level: Medium
+module: tree
+signals: 按前序顺序展开 | 用 right 指针串起来 | 原地 O(1)
+## statement
+给你二叉树的根结点 root，请你将它展开为一个单链表：展开后的单链表应该同样使用 TreeNode，其中 right 子指针指向链表中下一个结点，而左子指针始终为 null；展开后的顺序应与二叉树的先序遍历顺序相同。
+进阶：你可以使用原地算法（O(1) 额外空间）展开这棵树吗？
+## examples
+输入：root = [1,2,5,3,4,null,6]
+输出：[1,null,2,null,3,null,4,null,5,null,6]
+
+输入：root = []
+输出：[]
+## think
+对结点 cur：如果有左子树，找到左子树的最右结点 pre（前序中左子树最后访问的结点），让 pre->right = cur->right，然后把左子树整体挪到右边，左指针置空。cur 再往右走。
+这是 Morris 思想的应用。
+## hint
+左子树在前序中最后一个被访问的是哪个结点？它的“下一个”应该是谁？
+## best
+原地“找前驱”迭代，O(n) 时间，O(1) 空间。
+## alt
+- 前序遍历存进 vector，再串起来：O(n) 空间
+- 反后序（右左根）递归 + prev 指针：代码很短
+## pitfalls
+挪完后一定要 cur->left = nullptr。
+## code
+class Solution {
+public:
+    void flatten(TreeNode* root) {
+        for (TreeNode* cur = root; cur; cur = cur->right) {
+            if (!cur->left) continue;
+            TreeNode* pre = cur->left;
+            while (pre->right) pre = pre->right;
+            pre->right = cur->right;
+            cur->right = cur->left;
+            cur->left = nullptr;
+        }
+    }
+};
+## test
+TreeNode* t = mkTree({1,2,5,3,4,NUL,6}); s.flatten(t);
+vector<int> v; for (TreeNode* p = t; p; p = p->right) { assert(!p->left); v.push_back(p->val); }
+assert((v == vector<int>{1,2,3,4,5,6}));
+
+@@ populating-next-right-pointers-in-each-node
+title: Populating Next Right Pointers in Each Node
+cn: 填充每个节点的下一个右侧节点指针
+lc: 116
+level: Medium
+module: tree
+also: bfs
+node: next
+signals: 完美二叉树 | 同层结点用 next 串起来 | 用上一层的 next 遍历下一层，O(1) 空间
+## statement
+给定一个完美二叉树，其所有叶子节点都在同一层，每个父节点都有两个子节点。填充它的每个 next 指针，让这个指针指向其下一个右侧节点。如果找不到下一个右侧节点，则将 next 指针设置为 NULL。初始状态下，所有 next 指针都被设置为 NULL。
+进阶：你只能使用常量级额外空间（递归栈空间不计）。
+## examples
+输入：root = [1,2,3,4,5,6,7]
+输出：[1,#,2,3,#,4,5,6,7,#]（# 表示每层的结尾）
+
+输入：root = []
+输出：[]
+## think
+BFS 层序很直接，但要 O(宽度) 空间。
+O(1) 做法：上一层已经连好了 next，就能像链表一样横向遍历上一层，顺手给下一层连线：
+cur->left->next = cur->right；cur->right->next = cur->next->left（如果 cur->next 存在）。
+## hint
+上一层连好之后，它就变成了什么数据结构？
+## best
+逐层利用 next 遍历，O(n) / O(1)。
+## alt
+BFS 队列，每层把相邻结点连起来，O(n) / O(n)。
+## pitfalls
+完美二叉树保证有左孩子就有右孩子，可以放心访问。
+## code
+class Solution {
+public:
+    Node* connect(Node* root) {
+        for (Node* leftmost = root; leftmost && leftmost->left; leftmost = leftmost->left)
+            for (Node* cur = leftmost; cur; cur = cur->next) {
+                cur->left->next = cur->right;
+                if (cur->next) cur->right->next = cur->next->left;
+            }
+        return root;
+    }
+};
+## test
+vector<Node*> v(8); for (int i = 1; i <= 7; ++i) v[i] = new Node(i);
+for (int i = 1; i <= 3; ++i) { v[i]->left = v[2*i]; v[i]->right = v[2*i+1]; }
+s.connect(v[1]); assert(v[2]->next == v[3] && v[5]->next == v[6] && v[7]->next == nullptr && v[1]->next == nullptr);
+
+@@ populating-next-right-pointers-in-each-node-ii
+title: Populating Next Right Pointers in Each Node II
+cn: 填充每个节点的下一个右侧节点指针 II
+lc: 117
+level: Medium
+module: tree
+also: bfs
+node: next
+signals: 任意二叉树 | 同层串联 | 哑结点逐层构建下一层链表
+## statement
+给定一个二叉树（不一定是完美二叉树），填充它的每个 next 指针，让这个指针指向其下一个右侧节点。如果找不到下一个右侧节点，则将 next 指针设置为 NULL。
+进阶：你只能使用常量级额外空间。
+## examples
+输入：root = [1,2,3,4,5,null,7]
+输出：[1,#,2,3,#,4,5,7,#]
+
+输入：root = []
+输出：[]
+## think
+上一题的推广：孩子可能缺失，不能直接用 cur->next->left。
+技巧：用一个哑结点 dummy 作为“下一层链表”的头，tail 指向下一层当前末尾；横向遍历本层时，把存在的孩子依次接到 tail 后面。本层遍历完，下一层就是 dummy.next。
+## hint
+把“下一层”看作一条正在构建的链表，用什么技巧处理它的头？
+## best
+哑结点逐层构建，O(n) / O(1)。
+## alt
+BFS 队列，O(n) / O(n)。
+## pitfalls
+每层开始前要重置 dummy.next = nullptr 和 tail = &dummy。
+## code
+class Solution {
+public:
+    Node* connect(Node* root) {
+        Node* cur = root;
+        while (cur) {
+            Node dummy, *tail = &dummy;
+            for (; cur; cur = cur->next) {
+                if (cur->left) tail = tail->next = cur->left;
+                if (cur->right) tail = tail->next = cur->right;
+            }
+            cur = dummy.next;                         // 下一层的第一个结点
+        }
+        return root;
+    }
+};
+## test
+Node *n1 = new Node(1), *n2 = new Node(2), *n3 = new Node(3), *n4 = new Node(4), *n5 = new Node(5), *n7 = new Node(7);
+n1->left = n2; n1->right = n3; n2->left = n4; n2->right = n5; n3->right = n7;
+s.connect(n1); assert(n2->next == n3 && n4->next == n5 && n5->next == n7 && n7->next == nullptr);
+
+@@ validate-binary-search-tree
+title: Validate Binary Search Tree
+cn: 验证二叉搜索树
+lc: 98
+level: Medium
+module: tree
+signals: BST 定义：左子树全部小于根，右子树全部大于根 | 中序严格递增 | 或传递上下界
+## statement
+给你一个二叉树的根节点 root，判断其是否是一个有效的二叉搜索树。
+有效二叉搜索树定义：节点的左子树只包含小于当前节点的数；节点的右子树只包含大于当前节点的数；所有左子树和右子树自身必须也是二叉搜索树。
+## examples
+输入：root = [2,1,3]
+输出：true
+
+输入：root = [5,1,4,null,null,3,6]
+输出：false（根是 5，但右子树中的 3 小于 5）
+## think
+常见错误：只比较结点和它的直接孩子。正确的约束是“整棵子树”的范围。
+方法一：递归传递 (lo, hi) 开区间，每个结点必须落在区间内。
+方法二：BST 的中序遍历严格递增，中序时与前一个值比较。
+## hint
+[5,4,6,null,null,3,7] 中的 3 违反了哪条规则？只看父子关系能发现吗？
+## best
+上下界递归，O(n) / O(h)；用 long long 或指针作边界，避免 INT_MIN/INT_MAX 结点值出问题。
+## alt
+迭代中序 + prev 比较，同样 O(n)。
+## pitfalls
+结点值可能等于 INT_MIN / INT_MAX，边界用 long long 或用 nullptr 表示无界。
+## code
+class Solution {
+    bool check(TreeNode* r, long long lo, long long hi) {
+        if (!r) return true;
+        if (r->val <= lo || r->val >= hi) return false;
+        return check(r->left, lo, r->val) && check(r->right, r->val, hi);
+    }
+public:
+    bool isValidBST(TreeNode* root) { return check(root, LLONG_MIN, LLONG_MAX); }
+};
+## test
+assert(s.isValidBST(mkTree({2,1,3}))); assert(!s.isValidBST(mkTree({5,1,4,NUL,NUL,3,6}))); assert(!s.isValidBST(mkTree({5,4,6,NUL,NUL,3,7})));
+assert(s.isValidBST(mkTree({2147483647}))); assert(!s.isValidBST(mkTree({2,2,2})));
+
+@@ recover-binary-search-tree
+title: Recover Binary Search Tree
+cn: 恢复二叉搜索树
+lc: 99
+level: Medium
+module: tree
+signals: BST 中恰好两个结点被交换 | 中序序列中找逆序对 | 不改变结构
+## statement
+给你二叉搜索树的根节点 root，该树中的恰好两个节点的值被错误地交换。请在不改变其结构的情况下，恢复这棵树。
+进阶：使用 O(n) 空间复杂度的解法很容易实现。你能想出一个只使用 O(1) 空间的解决方案吗？
+## examples
+输入：root = [1,3,null,null,2]
+输出：[3,1,null,null,2]
+
+输入：root = [3,1,4,null,null,2]
+输出：[2,1,4,null,null,3]
+## think
+正确的中序序列递增。交换两个元素后会出现逆序：
+- 不相邻的两个被交换：出现两处逆序，第一个错误结点是第一处的前一个，第二个是第二处的后一个；
+- 相邻的被交换：只有一处逆序，前后两个就是答案。
+中序遍历时维护 prev，记录 first 和 second，最后交换值。
+## hint
+[1,2,3,4,5] 交换 2 和 4 后变成 [1,4,3,2,5]，逆序出现在哪里？
+## best
+中序遍历 + prev，O(n) 时间，O(h) 栈空间；用 Morris 中序可做到 O(1)。
+## alt
+中序得到数组，排序后再写回，O(n log n) / O(n)。
+## pitfalls
+first 只在第一次发现逆序时赋值，second 每次发现逆序都更新。
+## code
+class Solution {
+    TreeNode *first = nullptr, *second = nullptr, *prev = nullptr;
+    void inorder(TreeNode* r) {
+        if (!r) return;
+        inorder(r->left);
+        if (prev && prev->val > r->val) {
+            if (!first) first = prev;
+            second = r;
+        }
+        prev = r;
+        inorder(r->right);
+    }
+public:
+    void recoverTree(TreeNode* root) {
+        first = second = prev = nullptr;
+        inorder(root);
+        swap(first->val, second->val);
+    }
+};
+## test
+TreeNode* a = mkTree({1,3,NUL,NUL,2}); s.recoverTree(a); assert((inorderVec(a) == vector<int>{1,2,3}));
+TreeNode* b = mkTree({3,1,4,NUL,NUL,2}); s.recoverTree(b); assert((inorderVec(b) == vector<int>{1,2,3,4}));

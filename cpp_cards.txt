@@ -1,0 +1,161 @@
+// "@ 分类" 后每行一张卡： 问题 || 答案
+@ 容器选择
+需要按下标随机访问、尾部增删 || vector
+需要 O(1) 平均查找某个 key 是否存在 || unordered_set
+key → value，且要按 key 有序遍历 || map（红黑树，O(log n)）
+key → value，不需要有序，追求快 || unordered_map
+两端都要 O(1) 插入删除 || deque
+后进先出 || stack
+先进先出 || queue
+每次取最大值 || priority_queue（默认大根堆）
+每次取最小值的堆怎么声明 || priority_queue<int, vector<int>, greater<int>>
+需要在中间 O(1) 插入删除（已有迭代器） || list（双向链表）
+有序且可重复的集合 || multiset
+固定大小、编译期已知的数组 || array<int, N>
+存两个值的组合 || pair<A,B> 或 tuple
+LRU 缓存用哪两个容器组合 || list + unordered_map<key, list::iterator>
+
+@ vector
+vector 尾部追加 || push_back(x) 或 emplace_back(args)
+vector 删除最后一个元素 || pop_back()
+vector 当前元素个数 || size()
+vector 预留容量但不改变 size || reserve(n)
+vector 改变元素个数 || resize(n)（新元素值初始化）
+创建 m×n 全 0 的二维 vector || vector<vector<int>> g(m, vector<int>(n, 0))
+vector 取最后一个元素 || back()
+vector 是否为空 || empty()
+vector 在位置 it 插入 || insert(it, x)，O(n)
+vector 删除 [first,last) || erase(first, last)
+size() 的返回类型 || size_t（无符号），和 -1 比较会出错
+for (int i = 0; i < v.size() - 1; ++i) 在 v 为空时 || size()-1 下溢成巨大的数，越界
+vector 的 push_back 均摊复杂度 || O(1)
+vector 扩容后原来的迭代器/引用 || 全部失效
+用 v[i] 访问越界会 || 未定义行为（不检查）；at(i) 会抛异常
+两个 vector 能否用 == 比较 || 能，逐元素比较
+
+@ string
+string 取子串 || substr(pos, len)，返回拷贝
+string 查找子串 || find(t)，找不到返回 string::npos
+string 追加一个字符 || push_back(c) 或 += c
+int 转 string || to_string(x)
+string 转 int || stoi(s)（stoll 转 long long）
+字符 c 转数字 || c - '0'
+数字 d 转字符 || char('0' + d)
+判断字符是数字 || isdigit((unsigned char)c)
+判断字母或数字 || isalnum((unsigned char)c)
+转小写 || tolower((unsigned char)c)
+反转字符串 || reverse(s.begin(), s.end())
+按空格切分字符串 || stringstream ss(s); while (ss >> w)
+按 '/' 切分 || getline(ss, part, '/')
+string 的 size() 与 length() || 完全相同
+比较两个 string 字典序 || 直接用 < 或 compare()
+'a' 的 ASCII 码 || 97
+'A' 的 ASCII 码 || 65
+'0' 的 ASCII 码 || 48
+
+@ 哈希表与有序表
+unordered_map 查 key 是否存在（不插入） || count(k) 或 find(k) != end()
+m[k] 当 k 不存在时 || 插入默认值并返回引用
+unordered_map 遍历得到的元素 || pair<const K, V>，用 auto& [k, v]
+unordered_set 插入并判断是否新元素 || insert(x).second
+map 中第一个 ≥ k 的元素 || lower_bound(k)
+map 中第一个 > k 的元素 || upper_bound(k)
+map 最小的 key || begin()->first
+map 最大的 key || rbegin()->first
+unordered_map 平均查找复杂度 || O(1)
+map 查找复杂度 || O(log n)
+unordered_map 不能直接用 pair 做 key 的原因 || 标准库没有 pair 的 hash
+删除 map 中某个 key || erase(k)
+multiset 只删除一个值为 x 的元素 || erase(s.find(x))
+
+@ 栈队列堆
+stack 查看栈顶 || top()
+queue 查看队首 || front()
+priority_queue 查看堆顶 || top()
+三者删除元素的方法 || pop()（不返回值）
+priority_queue 插入复杂度 || O(log n)
+priority_queue 按 pair 排序时比较 || 先 first 再 second
+自定义小根堆比较器（lambda） || auto cmp = [](A a, A b){ return a.x > b.x; }; priority_queue<A, vector<A>, decltype(cmp)> pq(cmp);
+deque 两端操作 || push_front / push_back / pop_front / pop_back
+BFS 用什么容器 || queue
+DFS 非递归用什么容器 || stack
+
+@ algorithm 常用函数
+升序排序 || sort(v.begin(), v.end())
+降序排序 || sort(v.rbegin(), v.rend()) 或传 greater<int>()
+按自定义规则排序 || sort(b, e, [](auto& a, auto& b){ return ...; })
+sort 的比较器必须满足 || 严格弱序：相等时返回 false
+保持相等元素相对顺序的排序 || stable_sort
+有序数组中第一个 ≥ x 的位置 || lower_bound(b, e, x)
+有序数组中第一个 > x 的位置 || upper_bound(b, e, x)
+有序数组中是否存在 x || binary_search(b, e, x)
+求和 || accumulate(b, e, 0LL)（初值类型决定结果类型）
+最大元素的迭代器 || max_element(b, e)
+去除相邻重复元素 || v.erase(unique(b, e), e)（先排序）
+生成下一个字典序排列 || next_permutation(b, e)
+填充 || fill(b, e, x)
+数 x 出现次数 || count(b, e, x)
+交换两个变量 || swap(a, b)
+三个数的最大值 || max({a, b, c})
+第 k 小的元素（平均 O(n)） || nth_element(b, b + k, e)
+反转区间 || reverse(b, e)
+前缀和 || partial_sum(b, e, out)
+
+@ 语法与类型
+int 的范围大约 || ±2.1×10^9（2^31 - 1）
+long long 的范围大约 || ±9.2×10^18
+INT_MAX + 1 || 有符号溢出，未定义行为
+abs(INT_MIN) || 溢出，先转 long long
+整数除法 7 / 2 || 3（向零截断）
+-7 / 2 || -3（向零截断）
+-7 % 2 || -1（符号跟被除数）
+判断奇数的安全写法 || x % 2 != 0（负数时 x % 2 == -1）
+比较浮点数相等 || fabs(a - b) < 1e-9
+auto 推导时会丢掉 || 引用和顶层 const（用 auto& 保留引用）
+范围 for 修改元素 || for (auto& x : v)
+范围 for 只读大对象 || for (const auto& x : v)
+结构化绑定 || auto [a, b] = pair; for (auto& [k, v] : m)
+三目运算符 || cond ? a : b
+位运算：取最低位的 1 || x & -x
+位运算：去掉最低位的 1 || x & (x - 1)
+判断 x 的第 k 位 || (x >> k) & 1
+左移一位相当于 || 乘 2
+1 << 31 的问题 || 有符号溢出，用 1u << 31 或 1LL << 31
+nullptr 和 NULL || 用 nullptr（类型安全的空指针）
+
+@ 指针引用与内存
+函数参数传大 vector 不复制 || const vector<int>& v
+函数内要修改实参 || 传引用 T&
+-> 和 . 的区别 || 指针用 ->，对象用 .
+new 出来的对象需要 || delete（数组用 delete[]）
+返回局部变量的引用 || 悬空引用，未定义行为
+迭代器失效的典型场景 || 遍历 vector 时 push_back / erase
+链表结点的成员访问 || node->next
+二级指针修改链表头的替代方案 || 用哑结点 dummy
+lambda 捕获所有外部变量的引用 || [&]
+lambda 按值捕获 || [=]
+递归 lambda 怎么写 || function<int(int)> f = [&](int x){ ... f(x-1) ... };
+栈溢出的常见原因 || 递归太深（如 10^5 层的链状树）
+
+@ 复杂度直觉
+n ≤ 10 可以接受 || O(n!)
+n ≤ 20 可以接受 || O(2^n)
+n ≤ 500 可以接受 || O(n^3)
+n ≤ 5000 可以接受 || O(n^2)
+n ≤ 10^6 可以接受 || O(n log n) 或 O(n)
+一秒大约能跑多少次简单运算 || 10^8 左右
+递归 + 记忆化的复杂度 || 状态数 × 每个状态的转移代价
+哈希表最坏复杂度 || O(n)（大量冲突）
+排序的下界（比较排序） || O(n log n)
+
+@ 现代 C++
+emplace_back 与 push_back || emplace_back 原地构造，少一次拷贝/移动
+std::move 的作用 || 把对象转成右值，允许“偷”资源
+unique_ptr || 独占所有权的智能指针，不可复制
+shared_ptr || 引用计数的智能指针
+if 初始化语句（C++17） || if (auto it = m.find(k); it != m.end())
+constexpr || 编译期常量
+using 定义别名 || using ll = long long;
+初始化列表构造 vector || vector<int> v{1, 2, 3};
+string_view 的作用 || 不拷贝地引用字符串的一段
+optional<T> || 表示“可能没有值”

@@ -1,0 +1,404 @@
+@@ string-to-integer-atoi
+title: String to Integer (atoi)
+cn: 字符串转换整数 (atoi)
+lc: 8
+level: Medium
+module: string
+signals: 跳过前导空格 | 可选正负号 | 读数字直到非数字 | 溢出截断到 INT 范围
+## statement
+请你来实现一个 myAtoi(string s) 函数，使其能将字符串转换成一个 32 位有符号整数。算法如下：
+1. 读入字符串并丢弃无用的前导空格；
+2. 检查下一个字符是 '-' 还是 '+'，确定最终结果的正负，没有则默认为正；
+3. 读入下一个字符，直到到达下一个非数字字符或输入的结尾，字符串的其余部分将被忽略；
+4. 将读入的数字转换为整数（"0032" → 32），如果没有读入数字，则整数为 0；
+5. 如果整数超过 32 位有符号整数范围 [−2^31, 2^31 − 1]，需要截断：小于 −2^31 的变为 −2^31，大于 2^31 − 1 的变为 2^31 − 1。
+## examples
+输入：s = "42"
+输出：42
+
+输入：s = "   -042"
+输出：-42
+
+输入：s = "1337c0d3"
+输出：1337
+
+输入：s = "0-1"
+输出：0
+
+输入：s = "words and 987"
+输出：0
+## think
+规则题：按顺序三段推进（空格 → 符号 → 数字），每段一个 while。
+溢出在累加过程中判断：用 long long 累加，一旦超过 INT_MAX 立即按符号截断返回。
+## hint
+把规则拆成几个阶段？溢出要在什么时候判断？
+## best
+分段扫描 O(n)。
+## alt
+有限状态机（start / signed / in_number / end），更系统，适合规则更复杂的变体。
+## pitfalls
+- 符号只能出现一次，且必须紧跟在空格之后
+- 不能等数字读完再判断溢出（会溢出 long long）
+## code
+class Solution {
+public:
+    int myAtoi(string s) {
+        int i = 0, n = s.size(), sign = 1;
+        long long v = 0;
+        while (i < n && s[i] == ' ') ++i;
+        if (i < n && (s[i] == '+' || s[i] == '-')) sign = s[i++] == '-' ? -1 : 1;
+        while (i < n && isdigit((unsigned char)s[i])) {
+            v = v * 10 + (s[i++] - '0');
+            if (sign * v > INT_MAX) return INT_MAX;
+            if (sign * v < INT_MIN) return INT_MIN;
+        }
+        return (int)(sign * v);
+    }
+};
+## test
+assert(s.myAtoi("42") == 42); assert(s.myAtoi("   -042") == -42); assert(s.myAtoi("1337c0d3") == 1337); assert(s.myAtoi("0-1") == 0);
+assert(s.myAtoi("words and 987") == 0); assert(s.myAtoi("-91283472332") == INT_MIN); assert(s.myAtoi("+-12") == 0);
+
+@@ valid-number
+title: Valid Number
+cn: 有效数字
+lc: 65
+level: Hard
+module: string
+signals: 判断字符串是否为有效数字 | 小数、指数、符号 | 标记位或有限状态机
+## statement
+给定一个字符串 s，返回 s 是否是一个有效数字。有效数字可以分成以下几个部分：
+1. 一个小数或者整数；2.（可选）一个 'e' 或 'E'，后面跟着一个整数。
+小数：（可选）符号 '+'/'-'，后接以下格式之一：至少一位数字后跟一个点 '.'；至少一位数字后跟一个点 '.'，后跟至少一位数字；一个点 '.' 后跟至少一位数字。
+整数：（可选）符号，后接至少一位数字。
+## examples
+输入：s = "0"
+输出：true
+
+输入：s = "e"
+输出：false
+
+输入：s = "."
+输出：false
+
+有效："2", "0089", "-0.1", "+3.14", "4.", "-.9", "2e10", "-90E3", "3e+7", "+6e-1", "53.5e93", "-123.456e789"
+无效："abc", "1a", "1e", "e3", "99e2.5", "--6", "-+3", "95a54e53"
+## think
+用三个标记一次扫描：seenDigit（见过数字）、seenDot（见过小数点）、seenE（见过 e）。
+- 数字：seenDigit = true
+- 符号：只能在开头或紧跟 e 之后
+- 小数点：之前不能有点，也不能有 e
+- e：之前不能有 e，且之前必须有数字；遇到 e 后把 seenDigit 置 false（e 后面必须再有数字）
+- 其他字符：无效
+最后返回 seenDigit。
+## hint
+'e' 出现之后，哪些标记要重置？
+## best
+标记位一次扫描 O(n)。
+## alt
+有限状态机（书中解法）：定义状态与转移表，更系统但更长；正则表达式也可以但面试不推荐。
+## pitfalls
+"4." 和 ".9" 合法，"." 不合法；"1e" 不合法。
+## code
+class Solution {
+public:
+    bool isNumber(string s) {
+        bool digit = false, dot = false, exp = false;
+        for (size_t i = 0; i < s.size(); ++i) {
+            char c = s[i];
+            if (isdigit((unsigned char)c)) digit = true;
+            else if (c == '+' || c == '-') {
+                if (i > 0 && s[i - 1] != 'e' && s[i - 1] != 'E') return false;
+            } else if (c == '.') {
+                if (dot || exp) return false;
+                dot = true;
+            } else if (c == 'e' || c == 'E') {
+                if (exp || !digit) return false;
+                exp = true; digit = false;
+            } else return false;
+        }
+        return digit;
+    }
+};
+## test
+for (string t : {"2","0089","-0.1","+3.14","4.","-.9","2e10","-90E3","3e+7","+6e-1","53.5e93","-123.456e789"}) assert(s.isNumber(t));
+for (string t : {"abc","1a","1e","e3","99e2.5","--6","-+3","95a54e53",".","e"}) assert(!s.isNumber(t));
+
+@@ integer-to-roman
+title: Integer to Roman
+cn: 整数转罗马数字
+lc: 12
+level: Medium
+module: string
+also: greedy
+signals: 从大到小贪心减 | 把 900、400、90、40、9、4 也当作单独符号
+## statement
+罗马数字包含以下七种字符：I(1)、V(5)、X(10)、L(50)、C(100)、D(500)、M(1000)。
+通常小的数字在大的数字的右边，但存在特例：4 写作 IV，9 写作 IX，40 写作 XL，90 写作 XC，400 写作 CD，900 写作 CM。
+给你一个整数（1 ≤ num ≤ 3999），将其转为罗马数字。
+## examples
+输入：num = 3749
+输出："MMMDCCXLIX"
+
+输入：num = 58
+输出："LVIII"（L = 50，V = 5，III = 3）
+
+输入：num = 1994
+输出："MCMXCIV"（M = 1000，CM = 900，XC = 90，IV = 4）
+## think
+把 6 个特例也放进符号表，共 13 个符号从大到小排列。
+贪心：能减最大的就减，并追加对应符号，直到 num 为 0。
+## hint
+如果把 "CM" 当作一个值为 900 的符号，还需要特殊处理吗？
+## best
+13 个符号的贪心表，O(1)（num ≤ 3999）。
+## alt
+按千位、百位、十位、个位分别查表拼接：thousands[num/1000] + hundreds[num%1000/100] + …
+## pitfalls
+符号表一定要从大到小。
+## code
+class Solution {
+public:
+    string intToRoman(int num) {
+        static const int val[] = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+        static const char* sym[] = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
+        string res;
+        for (int i = 0; i < 13; ++i)
+            while (num >= val[i]) { num -= val[i]; res += sym[i]; }
+        return res;
+    }
+};
+## test
+assert(s.intToRoman(3749) == "MMMDCCXLIX"); assert(s.intToRoman(58) == "LVIII"); assert(s.intToRoman(1994) == "MCMXCIV");
+
+@@ roman-to-integer
+title: Roman to Integer
+cn: 罗马数字转整数
+lc: 13
+level: Easy
+module: string
+signals: 小的在大的左边表示减法 | 比较当前与下一个符号的值
+## statement
+罗马数字包含以下七种字符：I(1)、V(5)、X(10)、L(50)、C(100)、D(500)、M(1000)。通常情况下小的数字在大的数字的右边；特例中小的数字在大的数字左边表示减法（IV = 4，IX = 9，XL = 40，XC = 90，CD = 400，CM = 900）。给定一个罗马数字，将其转换成整数。
+## examples
+输入：s = "III"
+输出：3
+
+输入：s = "LVIII"
+输出：58
+
+输入：s = "MCMXCIV"
+输出：1994
+## think
+从左到右：如果当前符号的值小于下一个符号的值，说明是减法组合，减去当前值；否则加上当前值。
+## hint
+怎样一眼判断一个符号该加还是该减？
+## best
+一次扫描 O(n)。
+## alt
+先把 6 个双字符组合查表，再处理单字符。
+## pitfalls
+最后一个字符一定是加。
+## code
+class Solution {
+    int v(char c) {
+        switch (c) {
+            case 'I': return 1;   case 'V': return 5;   case 'X': return 10;  case 'L': return 50;
+            case 'C': return 100; case 'D': return 500; case 'M': return 1000;
+        }
+        return 0;
+    }
+public:
+    int romanToInt(string s) {
+        int res = 0;
+        for (size_t i = 0; i < s.size(); ++i) {
+            if (i + 1 < s.size() && v(s[i]) < v(s[i + 1])) res -= v(s[i]);
+            else res += v(s[i]);
+        }
+        return res;
+    }
+};
+## test
+assert(s.romanToInt("III") == 3); assert(s.romanToInt("LVIII") == 58); assert(s.romanToInt("MCMXCIV") == 1994);
+
+@@ count-and-say
+title: Count and Say
+cn: 外观数列
+lc: 38
+level: Medium
+module: string
+signals: 描述上一项 | 游程编码（连续相同字符计数）
+## statement
+「外观数列」是一个数位字符串序列，由递归公式定义：countAndSay(1) = "1"；countAndSay(n) 是 countAndSay(n-1) 的行程长度编码。
+行程长度编码（RLE）：将连续相同字符替换为“字符重复次数 + 字符”。例如 "3322251" 中有两个 3、三个 2、一个 5、一个 1，所以编码为 "23321511"。
+给定正整数 n，返回外观数列的第 n 个元素。
+## examples
+输入：n = 1
+输出："1"
+
+输入：n = 4
+输出："1211"
+解释：1 → "11"（一个 1）→ "21"（两个 1）→ "1211"（一个 2 一个 1）
+## think
+迭代 n-1 次，每次对当前串做游程编码：用双指针找出每段连续相同字符的长度，追加“长度 + 字符”。
+## hint
+每一项是怎样“读出”上一项的？
+## best
+迭代游程编码，复杂度与串长相关（串长大约每次增长 30%）。
+## alt
+递归实现，同样逻辑。
+## pitfalls
+计数可能是多位数吗？本题中计数不会超过 3，to_string 更稳妥。
+## code
+class Solution {
+public:
+    string countAndSay(int n) {
+        string cur = "1";
+        for (int k = 1; k < n; ++k) {
+            string next;
+            for (size_t i = 0; i < cur.size(); ) {
+                size_t j = i;
+                while (j < cur.size() && cur[j] == cur[i]) ++j;
+                next += to_string(j - i) + cur[i];
+                i = j;
+            }
+            cur = next;
+        }
+        return cur;
+    }
+};
+## test
+assert(s.countAndSay(1) == "1"); assert(s.countAndSay(4) == "1211"); assert(s.countAndSay(6) == "312211");
+
+@@ longest-common-prefix
+title: Longest Common Prefix
+cn: 最长公共前缀
+lc: 14
+level: Easy
+module: string
+signals: 一组字符串的公共前缀 | 纵向逐列比较
+## statement
+编写一个函数来查找字符串数组中的最长公共前缀。如果不存在公共前缀，返回空字符串 ""。
+## examples
+输入：strs = ["flower","flow","flight"]
+输出："fl"
+
+输入：strs = ["dog","racecar","car"]
+输出：""
+## think
+纵向扫描：以第一个串为基准，逐列 i 检查所有串在第 i 位是否都相同；某个串长度不够或字符不同就停止。
+## hint
+比较到哪一列为止？
+## best
+纵向扫描 O(S)，S 为所有字符总数，最坏情况；遇到不同立即停止。
+## alt
+- 横向：前缀与每个串两两求公共前缀
+- 排序后只比较第一个和最后一个串
+## pitfalls
+注意某个串比第一个串短的情况。
+## code
+class Solution {
+public:
+    string longestCommonPrefix(vector<string>& strs) {
+        for (size_t i = 0; i < strs[0].size(); ++i)
+            for (size_t k = 1; k < strs.size(); ++k)
+                if (i >= strs[k].size() || strs[k][i] != strs[0][i]) return strs[0].substr(0, i);
+        return strs[0];
+    }
+};
+## test
+vector<string> a{"flower","flow","flight"}; assert(s.longestCommonPrefix(a) == "fl");
+vector<string> b{"dog","racecar","car"}; assert(s.longestCommonPrefix(b) == "");
+
+@@ length-of-last-word
+title: Length of Last Word
+cn: 最后一个单词的长度
+lc: 58
+level: Easy
+module: string
+signals: 从末尾跳过空格再数字符
+## statement
+给你一个字符串 s，由若干单词组成，单词前后用一些空格字符隔开。返回字符串中最后一个单词的长度。单词是指仅由字母组成、不包含任何空格字符的最大子字符串。
+## examples
+输入：s = "Hello World"
+输出：5
+
+输入：s = "   fly me   to   the moon  "
+输出：4
+
+输入：s = "luffy is still joyboy"
+输出：6
+## think
+从末尾往前：先跳过尾部空格，再数连续的非空格字符。
+## hint
+从哪一头开始扫描最省事？
+## best
+反向扫描 O(n) / O(1)。
+## alt
+stringstream 逐个读单词，保留最后一个。
+## pitfalls
+结尾可能有多个空格。
+## code
+class Solution {
+public:
+    int lengthOfLastWord(string s) {
+        int i = (int)s.size() - 1, len = 0;
+        while (i >= 0 && s[i] == ' ') --i;
+        while (i >= 0 && s[i] != ' ') { --i; ++len; }
+        return len;
+    }
+};
+## test
+assert(s.lengthOfLastWord("Hello World") == 5); assert(s.lengthOfLastWord("   fly me   to   the moon  ") == 4); assert(s.lengthOfLastWord("a") == 1);
+
+@@ find-the-index-of-the-first-occurrence-in-a-string
+title: Implement strStr()
+cn: 找出字符串中第一个匹配项的下标
+lc: 28
+level: Easy
+module: string
+signals: 在 haystack 中找 needle 第一次出现的位置 | 朴素 O(nm) | KMP O(n+m)
+## statement
+给你两个字符串 haystack 和 needle，请你在 haystack 字符串中找出 needle 字符串的第一个匹配项的下标（下标从 0 开始）。如果 needle 不是 haystack 的一部分，则返回 -1。
+## examples
+输入：haystack = "sadbutsad", needle = "sad"
+输出：0
+
+输入：haystack = "leetcode", needle = "leeto"
+输出：-1
+## think
+朴素：每个起点逐字符比较，O(nm)，面试时先写这个。
+KMP：失配时利用 needle 自身的“最长相等前后缀”信息，让 needle 跳到合适位置继续比较，haystack 指针永不回退，O(n+m)。
+next[i] = needle[0..i] 的最长相等真前缀与真后缀的长度。
+## hint
+失配时，needle 已经匹配的那一段里，有没有可以复用的部分？
+## best
+KMP O(n + m)。
+## alt
+- 朴素匹配 O(nm)，实际数据下通常够用
+- haystack.find(needle)
+- Rabin-Karp 滚动哈希，平均 O(n+m)
+## pitfalls
+needle 为空时返回 0；next 数组的构建本身就是 needle 与自己匹配。
+## code
+class Solution {
+public:
+    int strStr(string haystack, string needle) {
+        int n = haystack.size(), m = needle.size();
+        if (m == 0) return 0;
+        vector<int> nxt(m, 0);                          // 最长相等前后缀长度
+        for (int i = 1, k = 0; i < m; ++i) {
+            while (k > 0 && needle[i] != needle[k]) k = nxt[k - 1];
+            if (needle[i] == needle[k]) ++k;
+            nxt[i] = k;
+        }
+        for (int i = 0, k = 0; i < n; ++i) {
+            while (k > 0 && haystack[i] != needle[k]) k = nxt[k - 1];
+            if (haystack[i] == needle[k]) ++k;
+            if (k == m) return i - m + 1;
+        }
+        return -1;
+    }
+};
+## test
+assert(s.strStr("sadbutsad", "sad") == 0); assert(s.strStr("leetcode", "leeto") == -1); assert(s.strStr("aabaaabaaac", "aabaaac") == 4); assert(s.strStr("abc", "c") == 2);

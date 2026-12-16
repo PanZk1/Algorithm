@@ -1,0 +1,858 @@
+@@ subsets
+title: Subsets
+cn: 子集
+lc: 78
+level: Medium
+module: backtrack
+also: bitmath
+signals: 所有子集 | 元素互不相同 | 每个结点都是答案
+## statement
+给你一个整数数组 nums，数组中的元素互不相同。返回该数组所有可能的子集（幂集）。解集不能包含重复的子集。你可以按任意顺序返回解集。
+## examples
+输入：nums = [1,2,3]
+输出：[[],[1],[1,2],[1,2,3],[1,3],[2],[2,3],[3]]
+
+输入：nums = [0]
+输出：[[],[0]]
+## think
+回溯模板最基础的形态：dfs(start) 中先把当前 path 加入答案，然后从 start 开始依次尝试加入每个元素。
+用 start 保证只往后选，避免 [1,2] 和 [2,1] 重复。
+## hint
+决策树的每个结点代表什么？为什么每个结点都是一个答案？
+## best
+回溯 O(n·2^n)。
+## alt
+- 位掩码枚举：mask 从 0 到 2^n - 1，第 i 位为 1 就选 nums[i]
+- 迭代：从 [[]] 开始，每来一个数就把已有每个子集复制一份并加上它
+## pitfalls
+res.push_back(path) 放在循环前面，空集也是答案。
+## code
+class Solution {
+    vector<vector<int>> res;
+    vector<int> path;
+    void dfs(vector<int>& a, int start) {
+        res.push_back(path);
+        for (int i = start; i < (int)a.size(); ++i) {
+            path.push_back(a[i]);
+            dfs(a, i + 1);
+            path.pop_back();
+        }
+    }
+public:
+    vector<vector<int>> subsets(vector<int>& nums) {
+        res.clear(); path.clear();
+        dfs(nums, 0);
+        return res;
+    }
+};
+## test
+vector<int> a{1,2,3}; auto r = s.subsets(a); assert(r.size() == 8);
+assert((r == vector<vector<int>>{{},{1},{1,2},{1,2,3},{1,3},{2},{2,3},{3}}));
+
+@@ subsets-ii
+title: Subsets II
+cn: 子集 II
+lc: 90
+level: Medium
+module: backtrack
+signals: 所有子集 | 有重复元素 | 解集不能重复 | 排序 + 同层去重
+## statement
+给你一个整数数组 nums，其中可能包含重复元素，请你返回该数组所有可能的子集（幂集）。解集不能包含重复的子集。返回的解集中，子集可以按任意顺序排列。
+## examples
+输入：nums = [1,2,2]
+输出：[[],[1],[1,2],[1,2,2],[2],[2,2]]
+
+输入：nums = [0]
+输出：[[],[0]]
+## think
+重复来自“同一层选了值相同的不同元素”。排序后相同值相邻，同一层（同一个 for 循环里）只选第一个，跳过后面相同的。
+条件 i > start && a[i] == a[i-1]：i > start 说明它不是这一层的第一个选择。
+## hint
+[1,2,2] 中，第一个 2 和第二个 2 在什么情况下会生成相同的子集？
+## best
+排序 + 同层去重回溯，O(n·2^n)。
+## alt
+用 set<vector<int>> 收集结果去重，简单但慢，且面试官会追问如何不用 set。
+## pitfalls
+去重条件是 i > start 而不是 i > 0：同一条路径上连续选两个 2 是允许的。
+## code
+class Solution {
+    vector<vector<int>> res;
+    vector<int> path;
+    void dfs(vector<int>& a, int start) {
+        res.push_back(path);
+        for (int i = start; i < (int)a.size(); ++i) {
+            if (i > start && a[i] == a[i - 1]) continue;
+            path.push_back(a[i]);
+            dfs(a, i + 1);
+            path.pop_back();
+        }
+    }
+public:
+    vector<vector<int>> subsetsWithDup(vector<int>& nums) {
+        res.clear(); path.clear();
+        sort(nums.begin(), nums.end());
+        dfs(nums, 0);
+        return res;
+    }
+};
+## test
+vector<int> a{1,2,2}; assert((s.subsetsWithDup(a) == vector<vector<int>>{{},{1},{1,2},{1,2,2},{2},{2,2}}));
+
+@@ permutations
+title: Permutations
+cn: 全排列
+lc: 46
+level: Medium
+module: backtrack
+signals: 所有排列 | 元素不重复 | used 数组标记已选
+## statement
+给定一个不含重复数字的数组 nums，返回其所有可能的全排列。你可以按任意顺序返回答案。
+## examples
+输入：nums = [1,2,3]
+输出：[[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]
+
+输入：nums = [0,1]
+输出：[[0,1],[1,0]]
+## think
+排列和组合的区别：排列中顺序有意义，每一层都可以从全部元素中选（只要没用过），所以用 used[] 而不是 start。
+path 长度等于 n 时得到一个排列。
+## hint
+组合题用 start，排列题用什么？
+## best
+回溯 + used，O(n·n!)。
+## alt
+- 交换法：第 i 层把 a[i] 和后面每个元素交换，递归 i+1，再换回来，O(1) 额外空间
+- 反复调用 next_permutation（先排序）
+## pitfalls
+撤销时 used[i] 也要恢复。
+## code
+class Solution {
+    vector<vector<int>> res;
+    vector<int> path;
+    vector<bool> used;
+    void dfs(vector<int>& a) {
+        if (path.size() == a.size()) { res.push_back(path); return; }
+        for (int i = 0; i < (int)a.size(); ++i) {
+            if (used[i]) continue;
+            used[i] = true; path.push_back(a[i]);
+            dfs(a);
+            path.pop_back(); used[i] = false;
+        }
+    }
+public:
+    vector<vector<int>> permute(vector<int>& nums) {
+        res.clear(); path.clear(); used.assign(nums.size(), false);
+        dfs(nums);
+        return res;
+    }
+};
+## test
+vector<int> a{1,2,3}; assert((s.permute(a) == vector<vector<int>>{{1,2,3},{1,3,2},{2,1,3},{2,3,1},{3,1,2},{3,2,1}}));
+
+@@ permutations-ii
+title: Permutations II
+cn: 全排列 II
+lc: 47
+level: Medium
+module: backtrack
+signals: 所有排列 | 有重复数字 | 排序 + used + 同层去重
+## statement
+给定一个可包含重复数字的序列 nums，按任意顺序返回所有不重复的全排列。
+## examples
+输入：nums = [1,1,2]
+输出：[[1,1,2],[1,2,1],[2,1,1]]
+
+输入：nums = [1,2,3]
+输出：[[1,2,3],[1,3,2],[2,1,3],[2,3,1],[3,1,2],[3,2,1]]
+## think
+排序后，对相同的值规定使用顺序：两个相同的 1，必须先用第一个才能用第二个。
+剪枝条件：a[i] == a[i-1] && !used[i-1] → 前一个相同值在这一层被“撤销”了，说明当前是同层的重复选择，跳过。
+## hint
+相同的两个数，怎样规定它们被选的先后顺序，就不会产生重复排列？
+## best
+排序 + used + 同层去重，O(n·n!)。
+## alt
+每一层用一个局部 unordered_set 记录本层已经选过的值，逻辑更直观。
+## pitfalls
+条件中是 !used[i-1]（同层去重）。写成 used[i-1] 也能得到正确结果，但剪枝效率差很多。
+## code
+class Solution {
+    vector<vector<int>> res;
+    vector<int> path;
+    vector<bool> used;
+    void dfs(vector<int>& a) {
+        if (path.size() == a.size()) { res.push_back(path); return; }
+        for (int i = 0; i < (int)a.size(); ++i) {
+            if (used[i]) continue;
+            if (i > 0 && a[i] == a[i - 1] && !used[i - 1]) continue;
+            used[i] = true; path.push_back(a[i]);
+            dfs(a);
+            path.pop_back(); used[i] = false;
+        }
+    }
+public:
+    vector<vector<int>> permuteUnique(vector<int>& nums) {
+        res.clear(); path.clear(); used.assign(nums.size(), false);
+        sort(nums.begin(), nums.end());
+        dfs(nums);
+        return res;
+    }
+};
+## test
+vector<int> a{1,1,2}; assert((s.permuteUnique(a) == vector<vector<int>>{{1,1,2},{1,2,1},{2,1,1}}));
+vector<int> b{1,2,2,3}; assert(s.permuteUnique(b).size() == 12);
+
+@@ combinations
+title: Combinations
+cn: 组合
+lc: 77
+level: Medium
+module: backtrack
+signals: 从 1..n 中选 k 个 | 组合用 start | 剩余数量不够时剪枝
+## statement
+给定两个整数 n 和 k，返回范围 [1, n] 中所有可能的 k 个数的组合。你可以按任何顺序返回答案。
+## examples
+输入：n = 4, k = 2
+输出：[[1,2],[1,3],[1,4],[2,3],[2,4],[3,4]]
+
+输入：n = 1, k = 1
+输出：[[1]]
+## think
+组合模板：dfs(start)，path 长度为 k 时收集。
+剪枝：还需要 k - path.size() 个数，可选的最大起点是 n - (k - path.size()) + 1，超过就不可能凑够。
+## hint
+如果剩下的数已经不够凑满 k 个，还有必要继续吗？
+## best
+回溯 + 上界剪枝，O(k·C(n,k))。
+## alt
+字典序迭代生成组合，或位运算枚举所有 k 个 1 的掩码。
+## pitfalls
+剪枝上界写错会漏解，用小例子验证：n=4,k=2 时第一层 i 最大为 3。
+## code
+class Solution {
+    vector<vector<int>> res;
+    vector<int> path;
+    void dfs(int n, int k, int start) {
+        if ((int)path.size() == k) { res.push_back(path); return; }
+        for (int i = start; i <= n - (k - (int)path.size()) + 1; ++i) {
+            path.push_back(i);
+            dfs(n, k, i + 1);
+            path.pop_back();
+        }
+    }
+public:
+    vector<vector<int>> combine(int n, int k) {
+        res.clear(); path.clear();
+        dfs(n, k, 1);
+        return res;
+    }
+};
+## test
+assert((s.combine(4, 2) == vector<vector<int>>{{1,2},{1,3},{1,4},{2,3},{2,4},{3,4}})); assert(s.combine(5, 3).size() == 10);
+
+@@ letter-combinations-of-a-phone-number
+title: Letter Combinations of a Phone Number
+cn: 电话号码的字母组合
+lc: 17
+level: Medium
+module: backtrack
+signals: 每一位数字对应几个字母 | 每层的选项不同 | 笛卡尔积
+## statement
+给定一个仅包含数字 2-9 的字符串，返回所有它能表示的字母组合。答案可以按任意顺序返回。数字到字母的映射与电话按键相同（1 不对应任何字母）：2→abc，3→def，4→ghi，5→jkl，6→mno，7→pqrs，8→tuv，9→wxyz。
+## examples
+输入：digits = "23"
+输出：["ad","ae","af","bd","be","bf","cd","ce","cf"]
+
+输入：digits = ""
+输出：[]
+
+输入：digits = "2"
+输出：["a","b","c"]
+## think
+决策树第 i 层决定第 i 位数字选哪个字母，选项是该数字对应的字母。深度 = 数字个数。
+## hint
+这里每一层的可选项由什么决定？
+## best
+回溯，O(4^n · n)。
+## alt
+迭代：结果列表从 [""] 开始，每来一位数字就把每个已有串扩展成 3~4 个。
+## pitfalls
+输入为空时返回空列表，而不是 [""]。
+## code
+class Solution {
+    const vector<string> keys{"", "", "abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"};
+    vector<string> res;
+    string path;
+    void dfs(const string& d, int i) {
+        if (i == (int)d.size()) { res.push_back(path); return; }
+        for (char c : keys[d[i] - '0']) {
+            path.push_back(c);
+            dfs(d, i + 1);
+            path.pop_back();
+        }
+    }
+public:
+    vector<string> letterCombinations(string digits) {
+        res.clear(); path.clear();
+        if (!digits.empty()) dfs(digits, 0);
+        return res;
+    }
+};
+## test
+assert((s.letterCombinations("23") == vector<string>{"ad","ae","af","bd","be","bf","cd","ce","cf"})); assert(s.letterCombinations("").empty());
+
+@@ combination-sum
+title: Combination Sum
+cn: 组合总和
+lc: 39
+level: Medium
+module: backtrack
+signals: 和为 target 的所有组合 | 同一个数可以无限次使用 | 递归时 start 不加 1
+## statement
+给你一个无重复元素的整数数组 candidates 和一个目标整数 target，找出 candidates 中可以使数字和为目标数 target 的所有不同组合，并以列表形式返回。
+candidates 中的同一个数字可以无限制重复被选取。如果至少一个数字的被选数量不同，则两种组合是不同的。
+## examples
+输入：candidates = [2,3,6,7], target = 7
+输出：[[2,2,3],[7]]
+
+输入：candidates = [2,3,5], target = 8
+输出：[[2,2,2,2],[2,3,3],[3,5]]
+
+输入：candidates = [2], target = 1
+输出：[]
+## think
+可以重复使用 → 递归时下一层仍从 i 开始（不是 i+1）。
+为避免 [2,3] 与 [3,2] 重复，仍然用 start 保证非递减选择。
+排序后，当前数已经超过剩余 target，后面更大的也不用试了（break 剪枝）。
+## hint
+“可重复选”和“不可重复选”在代码上只差哪一个字符？
+## best
+排序 + 回溯 + break 剪枝。
+## alt
+完全背包 DP 可以求方案数，但要输出所有组合还是回溯更直接。
+## pitfalls
+剪枝用 break 的前提是数组已排序。
+## code
+class Solution {
+    vector<vector<int>> res;
+    vector<int> path;
+    void dfs(vector<int>& a, int start, int rest) {
+        if (rest == 0) { res.push_back(path); return; }
+        for (int i = start; i < (int)a.size() && a[i] <= rest; ++i) {
+            path.push_back(a[i]);
+            dfs(a, i, rest - a[i]);            // i 而不是 i + 1：可重复使用
+            path.pop_back();
+        }
+    }
+public:
+    vector<vector<int>> combinationSum(vector<int>& candidates, int target) {
+        res.clear(); path.clear();
+        sort(candidates.begin(), candidates.end());
+        dfs(candidates, 0, target);
+        return res;
+    }
+};
+## test
+vector<int> a{2,3,6,7}; assert((s.combinationSum(a, 7) == vector<vector<int>>{{2,2,3},{7}}));
+vector<int> b{2,3,5}; assert((s.combinationSum(b, 8) == vector<vector<int>>{{2,2,2,2},{2,3,3},{3,5}}));
+
+@@ combination-sum-ii
+title: Combination Sum II
+cn: 组合总和 II
+lc: 40
+level: Medium
+module: backtrack
+signals: 和为 target | 每个数只能用一次 | 数组有重复 | 排序 + 同层去重
+## statement
+给定一个候选人编号的集合 candidates 和一个目标数 target，找出 candidates 中所有可以使数字和为 target 的组合。
+candidates 中的每个数字在每个组合中只能使用一次。解集不能包含重复的组合。
+## examples
+输入：candidates = [10,1,2,7,6,1,5], target = 8
+输出：[[1,1,6],[1,2,5],[1,7],[2,6]]
+
+输入：candidates = [2,5,2,1,2], target = 5
+输出：[[1,2,2],[5]]
+## think
+三个条件组合起来：只用一次 → 递归 i+1；有重复元素但组合不能重复 → 排序 + 同层去重（与子集 II 相同）；和超过就停 → break 剪枝。
+## hint
+这题是哪两道题的结合？
+## best
+排序 + 回溯 + 同层去重 + break 剪枝。
+## alt
+用 set 去重，慢。
+## pitfalls
+去重条件 i > start && a[i] == a[i-1]。
+## code
+class Solution {
+    vector<vector<int>> res;
+    vector<int> path;
+    void dfs(vector<int>& a, int start, int rest) {
+        if (rest == 0) { res.push_back(path); return; }
+        for (int i = start; i < (int)a.size() && a[i] <= rest; ++i) {
+            if (i > start && a[i] == a[i - 1]) continue;
+            path.push_back(a[i]);
+            dfs(a, i + 1, rest - a[i]);
+            path.pop_back();
+        }
+    }
+public:
+    vector<vector<int>> combinationSum2(vector<int>& candidates, int target) {
+        res.clear(); path.clear();
+        sort(candidates.begin(), candidates.end());
+        dfs(candidates, 0, target);
+        return res;
+    }
+};
+## test
+vector<int> a{10,1,2,7,6,1,5}; assert((s.combinationSum2(a, 8) == vector<vector<int>>{{1,1,6},{1,2,5},{1,7},{2,6}}));
+vector<int> b{2,5,2,1,2}; assert((s.combinationSum2(b, 5) == vector<vector<int>>{{1,2,2},{5}}));
+
+@@ generate-parentheses
+title: Generate Parentheses
+cn: 括号生成
+lc: 22
+level: Medium
+module: backtrack
+signals: 生成所有合法括号组合 | 左括号数 ≤ n | 右括号数 ≤ 左括号数
+## statement
+数字 n 代表生成括号的对数，请你设计一个函数，用于能够生成所有可能的并且有效的括号组合。
+## examples
+输入：n = 3
+输出：["((()))","(()())","(())()","()(())","()()()"]
+
+输入：n = 1
+输出：["()"]
+## think
+每一步要么加 '(' 要么加 ')'。约束：左括号用了不超过 n 个时可以加 '('；右括号少于左括号时才能加 ')'。
+满足约束地生成，就不会产生非法串，不需要事后检查。
+## hint
+什么情况下可以放右括号？
+## best
+带约束的回溯，复杂度与卡特兰数相关，约 O(4^n / √n)。
+## alt
+DP：f(n) = "(" + f(i) + ")" + f(n-1-i)，对 i 求并集。
+## pitfalls
+不要生成所有 2^(2n) 个串再过滤。
+## code
+class Solution {
+    vector<string> res;
+    string path;
+    void dfs(int open, int close, int n) {
+        if ((int)path.size() == 2 * n) { res.push_back(path); return; }
+        if (open < n) { path.push_back('('); dfs(open + 1, close, n); path.pop_back(); }
+        if (close < open) { path.push_back(')'); dfs(open, close + 1, n); path.pop_back(); }
+    }
+public:
+    vector<string> generateParenthesis(int n) {
+        res.clear(); path.clear();
+        dfs(0, 0, n);
+        return res;
+    }
+};
+## test
+assert((s.generateParenthesis(3) == vector<string>{"((()))","(()())","(())()","()(())","()()()"})); assert(s.generateParenthesis(4).size() == 14);
+
+@@ n-queens
+title: N-Queens
+cn: N 皇后
+lc: 51
+level: Hard
+module: backtrack
+signals: 每行放一个皇后 | 列、两条对角线不冲突 | 用 r+c 和 r-c 标记对角线
+## statement
+n 皇后问题研究的是如何将 n 个皇后放置在 n×n 的棋盘上，并且使皇后彼此之间不能相互攻击（同一行、同一列、同一斜线上的皇后会互相攻击）。
+给你一个整数 n，返回所有不同的 n 皇后问题的解决方案。每一种解法包含一个不同的棋子放置方案，'Q' 和 '.' 分别代表皇后和空位。
+## examples
+输入：n = 4
+输出：[[".Q..","...Q","Q...","..Q."],["..Q.","Q...","...Q",".Q.."]]
+
+输入：n = 1
+输出：[["Q"]]
+## think
+每行恰好一个皇后 → 决策树第 r 层决定第 r 行放在哪一列。
+冲突检测 O(1)：
+- 列 c 是否被占：cols[c]
+- 主对角线（左上到右下）上 r - c 相同：diag1[r - c + n - 1]
+- 副对角线（右上到左下）上 r + c 相同：diag2[r + c]
+## hint
+同一条对角线上的格子，坐标有什么不变量？
+## best
+回溯 + 三个布尔数组，O(n!) 级别（剪枝后远小于）。
+## alt
+用位运算表示可放位置（见 N-Queens II），更快。
+## pitfalls
+r - c 可能为负，加 n - 1 偏移。
+## code
+class Solution {
+    vector<vector<string>> res;
+    vector<string> board;
+    vector<bool> cols, d1, d2;
+    int n;
+    void dfs(int r) {
+        if (r == n) { res.push_back(board); return; }
+        for (int c = 0; c < n; ++c) {
+            if (cols[c] || d1[r - c + n - 1] || d2[r + c]) continue;
+            cols[c] = d1[r - c + n - 1] = d2[r + c] = true;
+            board[r][c] = 'Q';
+            dfs(r + 1);
+            board[r][c] = '.';
+            cols[c] = d1[r - c + n - 1] = d2[r + c] = false;
+        }
+    }
+public:
+    vector<vector<string>> solveNQueens(int n) {
+        this->n = n; res.clear();
+        board.assign(n, string(n, '.'));
+        cols.assign(n, false); d1.assign(2 * n - 1, false); d2.assign(2 * n - 1, false);
+        dfs(0);
+        return res;
+    }
+};
+## test
+auto r = s.solveNQueens(4); assert(r.size() == 2 && (r[0] == vector<string>{".Q..","...Q","Q...","..Q."}));
+assert(s.solveNQueens(8).size() == 92);
+
+@@ n-queens-ii
+title: N-Queens II
+cn: N 皇后 II
+lc: 52
+level: Hard
+module: backtrack
+also: bitmath
+signals: 只要方案数 | 位运算表示可放位置 | x & -x 取最低位
+## statement
+n 皇后问题研究的是如何将 n 个皇后放置在 n × n 的棋盘上，并且使皇后彼此之间不能相互攻击。给你一个整数 n，返回 n 皇后问题不同的解决方案的数量。
+## examples
+输入：n = 4
+输出：2
+
+输入：n = 1
+输出：1
+## constraints
+1 ≤ n ≤ 9
+## think
+只要计数，不需要棋盘。用三个整数的二进制位表示被占的列、两条对角线方向：
+avail = ~(cols | d1 | d2) & ((1 << n) - 1) 是当前行可以放的位置。
+每次取最低位 p = avail & -avail 放皇后；进入下一行时 d1 左移一位、d2 右移一位（对角线影响随行数平移）。
+## hint
+对角线的“被占位置”在下一行会怎样移动？
+## best
+位运算回溯，常数极小。
+## alt
+上一题的代码改成计数，O(n!) 级别，n ≤ 9 也能过。
+## pitfalls
+avail 要与 (1 << n) - 1 取与，去掉超出棋盘的高位。
+## code
+class Solution {
+    int n, count;
+    void dfs(int row, int cols, int d1, int d2) {
+        if (row == n) { ++count; return; }
+        int avail = ~(cols | d1 | d2) & ((1 << n) - 1);
+        while (avail) {
+            int p = avail & -avail;                   // 最低位的可放位置
+            avail &= avail - 1;
+            dfs(row + 1, cols | p, (d1 | p) << 1, (d2 | p) >> 1);
+        }
+    }
+public:
+    int totalNQueens(int n) {
+        this->n = n; count = 0;
+        dfs(0, 0, 0, 0);
+        return count;
+    }
+};
+## test
+assert(s.totalNQueens(4) == 2); assert(s.totalNQueens(1) == 1); assert(s.totalNQueens(8) == 92);
+
+@@ sudoku-solver
+title: Sudoku Solver
+cn: 解数独
+lc: 37
+level: Hard
+module: backtrack
+also: hash
+signals: 填满空格 | 行列宫约束 | 找到一个解就停 | 回溯返回 bool
+## statement
+编写一个程序，通过填充空格来解决数独问题。数独的解法需遵循如下规则：数字 1-9 在每一行、每一列、每一个 3×3 宫内只能出现一次。空白格用 '.' 表示。题目数据保证输入数独仅有一个解。
+## examples
+输入：board = [["5","3",".",".","7",".",".",".","."],["6",".",".","1","9","5",".",".","."],[".","9","8",".",".",".",".","6","."],["8",".",".",".","6",".",".",".","3"],["4",".",".","8",".","3",".",".","1"],["7",".",".",".","2",".",".",".","6"],[".","6",".",".",".",".","2","8","."],[".",".",".","4","1","9",".",".","5"],[".",".",".",".","8",".",".","7","9"]]
+输出：填好的完整数独（唯一解）
+## think
+先收集所有空格，再按顺序为每个空格尝试 1~9，检查行/列/宫是否已用（用“有效的数独”那题的三个布尔数组 O(1) 检查）。
+只需一个解 → dfs 返回 bool，找到后层层返回 true，不再回溯。
+## hint
+找到解之后，怎样避免把填好的格子又撤销掉？
+## best
+回溯 + 布尔数组；进一步可以每次选“候选数最少的空格”（MRV 启发式）大幅剪枝。
+## alt
+Dancing Links 精确覆盖，更快但复杂，面试不要求。
+## pitfalls
+递归返回 true 时直接 return true，不要执行撤销。
+## code
+class Solution {
+    bool row[9][10], col[9][10], box[9][10];
+    vector<pair<int, int>> empty;
+    bool dfs(vector<vector<char>>& b, int k) {
+        if (k == (int)empty.size()) return true;
+        auto [i, j] = empty[k];
+        int bx = (i / 3) * 3 + j / 3;
+        for (int d = 1; d <= 9; ++d) {
+            if (row[i][d] || col[j][d] || box[bx][d]) continue;
+            row[i][d] = col[j][d] = box[bx][d] = true;
+            b[i][j] = '0' + d;
+            if (dfs(b, k + 1)) return true;
+            row[i][d] = col[j][d] = box[bx][d] = false;
+        }
+        b[i][j] = '.';
+        return false;
+    }
+public:
+    void solveSudoku(vector<vector<char>>& board) {
+        memset(row, 0, sizeof row); memset(col, 0, sizeof col); memset(box, 0, sizeof box);
+        empty.clear();
+        for (int i = 0; i < 9; ++i)
+            for (int j = 0; j < 9; ++j) {
+                if (board[i][j] == '.') { empty.push_back({i, j}); continue; }
+                int d = board[i][j] - '0';
+                row[i][d] = col[j][d] = box[(i / 3) * 3 + j / 3][d] = true;
+            }
+        dfs(board, 0);
+    }
+};
+## test
+vector<string> rows{"53..7....","6..195...",".98....6.","8...6...3","4..8.3..1","7...2...6",".6....28.","...419..5","....8..79"};
+vector<vector<char>> b; for (auto& r : rows) b.push_back(vector<char>(r.begin(), r.end()));
+s.solveSudoku(b); assert(string(b[0].begin(), b[0].end()) == "534678912"); assert(string(b[8].begin(), b[8].end()) == "345286179");
+
+@@ word-search
+title: Word Search
+cn: 单词搜索
+lc: 79
+level: Medium
+module: backtrack
+also: matrix
+signals: 网格中找单词路径 | 上下左右相邻 | 同一格不能重复用 | 临时标记再恢复
+## statement
+给定一个 m × n 二维字符网格 board 和一个字符串单词 word。如果 word 存在于网格中，返回 true；否则返回 false。
+单词必须按照字母顺序，通过相邻的单元格内的字母构成，“相邻”单元格是那些水平相邻或垂直相邻的单元格。同一个单元格内的字母不允许被重复使用。
+## examples
+输入：board = [["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]], word = "ABCCED"
+输出：true
+
+输入：board 同上, word = "SEE"
+输出：true
+
+输入：board 同上, word = "ABCB"
+输出：false
+## think
+以每个格子为起点做 DFS：当前格匹配 word[k] 后，向四个方向尝试匹配 word[k+1]。
+防止重复使用：进入时把格子改成特殊字符 '#'，回溯时恢复（省去 visited 数组）。
+## hint
+怎样不开额外数组就记录“这个格子已在当前路径上”？
+## best
+回溯 + 原地标记，O(m·n·3^L)（每步最多 3 个新方向）。
+## alt
+visited 二维数组，逻辑相同多一点空间；可先统计字符频率，网格中字符不够时直接返回 false。
+## pitfalls
+越界检查要在访问 board[i][j] 之前；找到后返回前也要恢复字符（或者不恢复也能过，但破坏输入不好）。
+## code
+class Solution {
+    bool dfs(vector<vector<char>>& b, const string& w, int i, int j, int k) {
+        if (i < 0 || j < 0 || i >= (int)b.size() || j >= (int)b[0].size() || b[i][j] != w[k]) return false;
+        if (k + 1 == (int)w.size()) return true;
+        char c = b[i][j];
+        b[i][j] = '#';
+        bool ok = dfs(b, w, i + 1, j, k + 1) || dfs(b, w, i - 1, j, k + 1) ||
+                  dfs(b, w, i, j + 1, k + 1) || dfs(b, w, i, j - 1, k + 1);
+        b[i][j] = c;
+        return ok;
+    }
+public:
+    bool exist(vector<vector<char>>& board, string word) {
+        for (int i = 0; i < (int)board.size(); ++i)
+            for (int j = 0; j < (int)board[0].size(); ++j)
+                if (dfs(board, word, i, j, 0)) return true;
+        return false;
+    }
+};
+## test
+vector<vector<char>> b{{'A','B','C','E'},{'S','F','C','S'},{'A','D','E','E'}};
+assert(s.exist(b, "ABCCED")); assert(s.exist(b, "SEE")); assert(!s.exist(b, "ABCB"));
+
+@@ restore-ip-addresses
+title: Restore IP Addresses
+cn: 复原 IP 地址
+lc: 93
+level: Medium
+module: backtrack
+also: string
+signals: 切成 4 段 | 每段 0~255 | 不能有前导零 | 剩余长度剪枝
+## statement
+有效 IP 地址正好由四个整数（每个整数位于 0 到 255 之间组成，且不能含有前导 0），整数之间用 '.' 分隔。
+给定一个只包含数字的字符串 s，用以表示一个 IP 地址，返回所有可能的有效 IP 地址。你不能重新排序或删除 s 中的任何数字。
+## examples
+输入：s = "25525511135"
+输出：["255.255.11.135","255.255.111.35"]
+
+输入：s = "0000"
+输出：["0.0.0.0"]
+
+输入：s = "101023"
+输出：["1.0.10.23","1.0.102.3","10.1.0.23","10.10.2.3","101.0.2.3"]
+## think
+决策树第 k 层决定第 k 段取 1、2 还是 3 个字符。合法性：长度 > 1 时首位不能是 '0'，数值 ≤ 255。
+剪枝：剩余字符数必须在 [剩余段数, 3 × 剩余段数] 之间。
+## hint
+每一段最多有几种取法？剩下的字符太多或太少时还要继续吗？
+## best
+回溯 + 长度剪枝，搜索空间最多 3^4 = 81 条路径，O(1)。
+## alt
+三层循环枚举三个切点，检查四段是否合法。
+## pitfalls
+"0" 合法、"00" 和 "01" 不合法。
+## code
+class Solution {
+    vector<string> res;
+    vector<string> parts;
+    void dfs(const string& s, int start) {
+        int left = 4 - parts.size(), rest = s.size() - start;
+        if (left == 0) {
+            if (rest == 0) res.push_back(parts[0] + "." + parts[1] + "." + parts[2] + "." + parts[3]);
+            return;
+        }
+        if (rest < left || rest > 3 * left) return;
+        for (int len = 1; len <= 3 && start + len <= (int)s.size(); ++len) {
+            string seg = s.substr(start, len);
+            if ((len > 1 && seg[0] == '0') || stoi(seg) > 255) break;
+            parts.push_back(seg);
+            dfs(s, start + len);
+            parts.pop_back();
+        }
+    }
+public:
+    vector<string> restoreIpAddresses(string s) {
+        res.clear(); parts.clear();
+        dfs(s, 0);
+        return res;
+    }
+};
+## test
+assert((s.restoreIpAddresses("25525511135") == vector<string>{"255.255.11.135","255.255.111.35"}));
+assert((s.restoreIpAddresses("0000") == vector<string>{"0.0.0.0"})); assert(s.restoreIpAddresses("101023").size() == 5);
+
+@@ palindrome-partitioning
+title: Palindrome Partitioning
+cn: 分割回文串
+lc: 131
+level: Medium
+module: backtrack
+also: dp
+signals: 所有分割方案 | 每段都是回文 | 预处理回文表 + 回溯
+## statement
+给你一个字符串 s，请你将 s 分割成一些子串，使每个子串都是回文串。返回 s 所有可能的分割方案。
+## examples
+输入：s = "aab"
+输出：[["a","a","b"],["aa","b"]]
+
+输入：s = "a"
+输出：[["a"]]
+## think
+决策：从 start 开始，第一段切到哪里（end = start..n-1）？只有 s[start..end] 是回文才继续。
+判断回文反复出现 → 先用 DP 预处理 isPal[i][j] = s[i]==s[j] && isPal[i+1][j-1]，回溯中 O(1) 查询。
+## hint
+回溯过程中会多次判断同一个子串是否回文，能提前算好吗？
+## best
+DP 预处理 O(n²) + 回溯 O(n·2^n)。
+## alt
+回溯中每次现场判断回文，多一个 O(n) 因子，n ≤ 16 也能过。
+## pitfalls
+isPal 的计算顺序：i 从大到小，j 从 i 到大。
+## code
+class Solution {
+    vector<vector<string>> res;
+    vector<string> path;
+    vector<vector<bool>> pal;
+    void dfs(const string& s, int start) {
+        if (start == (int)s.size()) { res.push_back(path); return; }
+        for (int end = start; end < (int)s.size(); ++end) {
+            if (!pal[start][end]) continue;
+            path.push_back(s.substr(start, end - start + 1));
+            dfs(s, end + 1);
+            path.pop_back();
+        }
+    }
+public:
+    vector<vector<string>> partition(string s) {
+        int n = s.size();
+        pal.assign(n, vector<bool>(n, false));
+        for (int i = n - 1; i >= 0; --i)
+            for (int j = i; j < n; ++j)
+                pal[i][j] = s[i] == s[j] && (j - i < 2 || pal[i + 1][j - 1]);
+        res.clear(); path.clear();
+        dfs(s, 0);
+        return res;
+    }
+};
+## test
+assert((s.partition("aab") == vector<vector<string>>{{"a","a","b"},{"aa","b"}})); assert(s.partition("a").size() == 1);
+
+@@ word-break-ii
+title: Word Break II
+cn: 单词拆分 II
+lc: 140
+level: Hard
+module: backtrack
+also: dp
+signals: 输出所有拆分句子 | 字典 | 先用 DP 判断可拆再回溯 / 记忆化
+## statement
+给定一个字符串 s 和一个字符串字典 wordDict，在字符串 s 中增加空格来构建一个句子，使得句子中所有的单词都在词典中。以任意顺序返回所有这些可能的句子。
+注意：词典中的同一个单词可能在分段中被重复使用多次。
+## examples
+输入：s = "catsanddog", wordDict = ["cat","cats","and","sand","dog"]
+输出：["cats and dog","cat sand dog"]
+
+输入：s = "pineapplepenapple", wordDict = ["apple","pen","applepen","pine","pineapple"]
+输出：["pine apple pen apple","pineapple pen apple","pine applepen apple"]
+
+输入：s = "catsandog", wordDict = ["cats","dog","sand","and","cat"]
+输出：[]
+## think
+直接回溯可能在“根本拆不开”的后缀上反复搜索（如 "aaaa…ab"）。
+方案：记忆化 memo[start] = 从 start 开始的后缀能拆出的所有句子。每个后缀只算一次。
+## hint
+如果某个后缀已经知道拆不开，还需要再搜一次吗？
+## best
+记忆化 DFS（自顶向下），时间与输出规模相关。
+## alt
+先用 Word Break 的 DP 求 canBreak[i]（后缀 i 能否拆），回溯时只走能拆的分支。
+## pitfalls
+单词集合用 unordered_set；枚举切点时限制最大单词长度可以剪枝。
+## code
+class Solution {
+    unordered_set<string> dict;
+    unordered_map<int, vector<string>> memo;
+    const vector<string>& dfs(const string& s, int start) {
+        auto it = memo.find(start);
+        if (it != memo.end()) return it->second;
+        vector<string> res;
+        if (start == (int)s.size()) res.push_back("");
+        for (int end = start + 1; end <= (int)s.size(); ++end) {
+            string w = s.substr(start, end - start);
+            if (!dict.count(w)) continue;
+            for (const string& tail : dfs(s, end))
+                res.push_back(tail.empty() ? w : w + " " + tail);
+        }
+        return memo[start] = res;
+    }
+public:
+    vector<string> wordBreak(string s, vector<string>& wordDict) {
+        dict = unordered_set<string>(wordDict.begin(), wordDict.end());
+        memo.clear();
+        return dfs(s, 0);
+    }
+};
+## test
+vector<string> d{"cat","cats","and","sand","dog"}; auto r = s.wordBreak("catsanddog", d); sort(r.begin(), r.end());
+assert((r == vector<string>{"cat sand dog","cats and dog"}));
+vector<string> d2{"cats","dog","sand","and","cat"}; assert(s.wordBreak("catsandog", d2).empty());

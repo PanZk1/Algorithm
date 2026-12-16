@@ -1,0 +1,554 @@
+@@ single-number
+title: Single Number
+cn: 只出现一次的数字
+lc: 136
+level: Easy
+module: bitmath
+signals: 其余元素都出现两次 | 线性时间 | 常数空间 | 异或
+## statement
+给你一个非空整数数组 nums，除了某个元素只出现一次以外，其余每个元素均出现两次。找出那个只出现了一次的元素。你必须设计并实现线性时间复杂度的算法来解决此问题，且该算法只使用常量额外空间。
+## examples
+输入：nums = [2,2,1]
+输出：1
+
+输入：nums = [4,1,2,1,2]
+输出：4
+## think
+异或的性质：a ^ a = 0，a ^ 0 = a，满足交换律和结合律。
+所有数异或起来，成对的抵消为 0，剩下的就是只出现一次的数。
+## hint
+什么运算能让两个相同的数“抵消”？
+## best
+全部异或，O(n) / O(1)。
+## alt
+哈希表计数 O(n) / O(n)；排序后两两比较 O(n log n)。
+## pitfalls
+初值为 0。
+## code
+class Solution {
+public:
+    int singleNumber(vector<int>& nums) {
+        int x = 0;
+        for (int v : nums) x ^= v;
+        return x;
+    }
+};
+## test
+vector<int> a{4,1,2,1,2}; assert(s.singleNumber(a) == 4); vector<int> b{2,2,1}; assert(s.singleNumber(b) == 1);
+
+@@ single-number-ii
+title: Single Number II
+cn: 只出现一次的数字 II
+lc: 137
+level: Medium
+module: bitmath
+signals: 其余元素都出现三次 | 每一位独立统计 | 模 3
+## statement
+给你一个整数数组 nums，除某个元素仅出现一次外，其余每个元素都恰出现三次。请你找出并返回那个只出现了一次的元素。你必须设计并实现线性时间复杂度的算法且使用常数级空间来解决此问题。
+## examples
+输入：nums = [2,2,3,2]
+输出：3
+
+输入：nums = [0,1,0,1,0,1,99]
+输出：99
+## think
+异或抵消不了三次。换个角度：逐位统计。对第 b 位，所有数这一位上 1 的个数，出现三次的数贡献 3 的倍数，所以 count % 3 就是答案在这一位上的值。
+## hint
+把 32 位拆开看，每一位上 1 的个数有什么规律？
+## best
+逐位计数模 3，O(32n) / O(1)。
+## alt
+状态机：用 ones、twos 两个变量表示每一位出现次数模 3 的状态：ones = (ones ^ x) & ~twos；twos = (twos ^ x) & ~ones。O(n)，更精巧。
+## pitfalls
+负数：用 unsigned 处理第 31 位，最后转回 int。
+## code
+class Solution {
+public:
+    int singleNumber(vector<int>& nums) {
+        unsigned res = 0;
+        for (int b = 0; b < 32; ++b) {
+            int cnt = 0;
+            for (int v : nums) cnt += ((unsigned)v >> b) & 1u;
+            if (cnt % 3) res |= 1u << b;
+        }
+        return (int)res;
+    }
+};
+## test
+vector<int> a{2,2,3,2}; assert(s.singleNumber(a) == 3); vector<int> b{0,1,0,1,0,1,99}; assert(s.singleNumber(b) == 99);
+vector<int> c{-2,-2,1,1,4,1,4,4,-4,-2}; assert(s.singleNumber(c) == -4);
+
+@@ gray-code
+title: Gray Code
+cn: 格雷编码
+lc: 89
+level: Medium
+module: bitmath
+signals: 相邻编码只差一位 | 公式 i ^ (i >> 1) | 镜像构造
+## statement
+n 位格雷码序列是一个由 2^n 个整数组成的序列，其中：每个整数都在范围 [0, 2^n - 1] 内（含 0 和 2^n - 1）；第一个整数是 0；一个整数在序列中出现不超过一次；每对相邻整数的二进制表示恰好一位不同；第一个和最后一个整数的二进制表示恰好一位不同。
+给你一个整数 n，返回任一有效的 n 位格雷码序列。
+## examples
+输入：n = 2
+输出：[0,1,3,2]（00, 01, 11, 10）
+
+输入：n = 1
+输出：[0,1]
+## think
+公式：第 i 个格雷码 = i ^ (i >> 1)。
+构造法（镜像）：n 位格雷码 = (n-1 位格雷码) + (n-1 位格雷码倒序，每个加上最高位 1)。拼接处和首尾都只差一位。
+## hint
+已知 n-1 位的格雷码，怎么得到 n 位的？
+## best
+公式 O(2^n)。
+## alt
+镜像构造，同样 O(2^n)，更容易理解为什么正确。
+## pitfalls
+1 << n 在 n 较大时注意类型，本题 n ≤ 16 没问题。
+## code
+class Solution {
+public:
+    vector<int> grayCode(int n) {
+        vector<int> res;
+        for (int i = 0; i < (1 << n); ++i) res.push_back(i ^ (i >> 1));
+        return res;
+    }
+};
+## test
+assert((s.grayCode(2) == vector<int>{0,1,3,2}));
+auto g = s.grayCode(4); for (size_t i = 0; i < g.size(); ++i) { int d = g[i] ^ g[(i + 1) % g.size()]; assert(d && !(d & (d - 1))); }
+
+@@ reverse-integer
+title: Reverse Integer
+cn: 整数反转
+lc: 7
+level: Medium
+module: bitmath
+signals: 数字反转 | 32 位有符号整数 | 溢出返回 0 | 不允许 64 位
+## statement
+给你一个 32 位的有符号整数 x，返回将 x 中的数字部分反转后的结果。如果反转后整数超过 32 位的有符号整数的范围 [−2^31, 2^31 − 1]，就返回 0。假设环境不允许存储 64 位整数（有符号或无符号）。
+## examples
+输入：x = 123
+输出：321
+
+输入：x = -123
+输出：-321
+
+输入：x = 120
+输出：21
+
+输入：x = 1534236469
+输出：0（反转后溢出）
+## think
+逐位取出：d = x % 10，x /= 10，r = r * 10 + d。C++ 中负数取模结果也是负数，正好适用于负数。
+关键是不能用 64 位，所以要在乘 10 之前判断是否会溢出：r > INT_MAX / 10 或 r < INT_MIN / 10。
+## hint
+在 r * 10 + d 之前，怎样提前知道它会不会溢出？
+## best
+逐位反转 + 提前判溢出，O(log x)。
+## alt
+用 long long 计算再判断范围（简单，但违反“不允许 64 位”的限制）。
+## pitfalls
+只判断 r > INT_MAX / 10 就够了：等于 INT_MAX / 10 时，原数的最高位只能是 1 或 2，加上去不会溢出。
+## code
+class Solution {
+public:
+    int reverse(int x) {
+        int r = 0;
+        while (x != 0) {
+            if (r > INT_MAX / 10 || r < INT_MIN / 10) return 0;
+            r = r * 10 + x % 10;
+            x /= 10;
+        }
+        return r;
+    }
+};
+## test
+assert(s.reverse(123) == 321); assert(s.reverse(-123) == -321); assert(s.reverse(120) == 21); assert(s.reverse(1534236469) == 0); assert(s.reverse(INT_MIN) == 0);
+
+@@ palindrome-number
+title: Palindrome Number
+cn: 回文数
+lc: 9
+level: Easy
+module: bitmath
+signals: 整数是否回文 | 不转字符串 | 只反转一半
+## statement
+给你一个整数 x，如果 x 是一个回文整数，返回 true；否则，返回 false。回文数是指正序和倒序读都是一样的整数。进阶：你能不将整数转为字符串来解决这个问题吗？
+## examples
+输入：x = 121
+输出：true
+
+输入：x = -121
+输出：false（倒过来是 121-）
+
+输入：x = 10
+输出：false
+## think
+负数不是回文；末尾是 0 的非零数也不是回文。
+只反转后半部分：不断把 x 的末位移到 rev，直到 rev ≥ x。此时比较 x == rev（偶数位）或 x == rev / 10（奇数位）。
+只反转一半就不会溢出。
+## hint
+为什么只反转一半？什么时候说明已经反转了一半？
+## best
+反转一半 O(log x) / O(1)。
+## alt
+转字符串双指针，O(log x) 空间。
+## pitfalls
+x % 10 == 0 && x != 0 要先排除（如 10）。
+## code
+class Solution {
+public:
+    bool isPalindrome(int x) {
+        if (x < 0 || (x % 10 == 0 && x != 0)) return false;
+        int rev = 0;
+        while (x > rev) { rev = rev * 10 + x % 10; x /= 10; }
+        return x == rev || x == rev / 10;
+    }
+};
+## test
+assert(s.isPalindrome(121)); assert(!s.isPalindrome(-121)); assert(!s.isPalindrome(10)); assert(s.isPalindrome(0)); assert(s.isPalindrome(1221));
+
+@@ divide-two-integers
+title: Divide Two Integers
+cn: 两数相除
+lc: 29
+level: Medium
+module: bitmath
+also: binsearch
+signals: 不能用乘除模 | 移位倍增 | INT_MIN / -1 溢出
+## statement
+给你两个整数，被除数 dividend 和除数 divisor。将两数相除，要求不使用乘法、除法和取余运算。整数除法应该向零截断。返回被除数除以除数得到的商。
+假设环境只能存储 32 位有符号整数 [−2^31, 2^31 − 1]。如果商严格大于 2^31 − 1，则返回 2^31 − 1；如果商严格小于 −2^31，则返回 −2^31。
+## examples
+输入：dividend = 10, divisor = 3
+输出：3
+
+输入：dividend = 7, divisor = -3
+输出：-2
+## think
+除法 = 反复减。一次减一个 divisor 太慢（10^9 次）。
+倍增：找到最大的 divisor × 2^k ≤ 剩余被除数，减掉它，商加 2^k，重复。每轮 O(log)，总 O(log²)。
+符号单独处理，取绝对值时用 long long（若允许）；唯一会溢出的情况是 INT_MIN / -1。
+## hint
+怎样不用乘法得到 divisor 的 2 倍、4 倍、8 倍？
+## best
+移位倍增 O(log² n)。这里为清晰使用 long long 取绝对值；严格 32 位版本可以把两个数都转成负数来处理。
+## alt
+从高位到低位“长除法”：i 从 31 到 0，若 (a >> i) ≥ b 则 a -= b << i，商加 1 << i，O(32)。
+## pitfalls
+INT_MIN / -1 返回 INT_MAX。
+## code
+class Solution {
+public:
+    int divide(int dividend, int divisor) {
+        if (dividend == INT_MIN && divisor == -1) return INT_MAX;
+        bool neg = (dividend < 0) != (divisor < 0);
+        long long a = llabs((long long)dividend), b = llabs((long long)divisor), q = 0;
+        while (a >= b) {
+            long long t = b, k = 1;
+            while ((t << 1) <= a) { t <<= 1; k <<= 1; }
+            a -= t; q += k;
+        }
+        return (int)(neg ? -q : q);
+    }
+};
+## test
+assert(s.divide(10, 3) == 3); assert(s.divide(7, -3) == -2); assert(s.divide(INT_MIN, -1) == INT_MAX); assert(s.divide(INT_MIN, 1) == INT_MIN); assert(s.divide(1, 1) == 1);
+
+@@ powx-n
+title: Pow(x, n)
+cn: Pow(x, n)
+lc: 50
+level: Medium
+module: bitmath
+also: divide
+signals: 计算 x 的 n 次幂 | n 可能为负、为 INT_MIN | 快速幂
+## statement
+实现 pow(x, n)，即计算 x 的整数 n 次幂函数（即 x^n）。
+## examples
+输入：x = 2.00000, n = 10
+输出：1024.00000
+
+输入：x = 2.10000, n = 3
+输出：9.26100
+
+输入：x = 2.00000, n = -2
+输出：0.25000
+## constraints
+-100.0 < x < 100.0；-2^31 ≤ n ≤ 2^31 - 1
+## think
+x^n = (x^(n/2))² × (n 为奇数时再乘 x)，每次规模减半 → O(log n)。
+迭代版：把 n 写成二进制，从低位开始，x 每轮平方，n 的当前位为 1 时把 x 乘进结果。
+n 为负：x 取倒数、n 取相反数——注意 -INT_MIN 溢出，先转 long long。
+## hint
+x^10 需要乘 10 次吗？
+## best
+快速幂（二进制拆分）O(log n)。
+## alt
+递归分治 myPow(x, n/2) 平方，同样 O(log n)。
+## pitfalls
+n = INT_MIN 时 -n 溢出。
+## code
+class Solution {
+public:
+    double myPow(double x, int n) {
+        long long e = n;
+        if (e < 0) { x = 1 / x; e = -e; }
+        double r = 1;
+        while (e) {
+            if (e & 1) r *= x;
+            x *= x;
+            e >>= 1;
+        }
+        return r;
+    }
+};
+## test
+assert(fabs(s.myPow(2.0, 10) - 1024.0) < 1e-9); assert(fabs(s.myPow(2.1, 3) - 9.261) < 1e-9); assert(fabs(s.myPow(2.0, -2) - 0.25) < 1e-9); assert(fabs(s.myPow(1.0, INT_MIN) - 1.0) < 1e-9);
+
+@@ plus-one
+title: Plus One
+cn: 加一
+lc: 66
+level: Easy
+module: bitmath
+signals: 数组表示的大数加 1 | 从末位进位 | 全是 9 时长度加一
+## statement
+给定一个由整数组成的非空数组所表示的非负整数，在该数的基础上加一。最高位数字存放在数组的首位，数组中每个元素只存储单个数字。你可以假设除了整数 0 之外，这个整数不会以零开头。
+## examples
+输入：digits = [1,2,3]
+输出：[1,2,4]
+
+输入：digits = [9]
+输出：[1,0]
+
+输入：digits = [9,9,9]
+输出：[1,0,0,0]
+## think
+从最后一位开始：小于 9 就加一后直接返回；等于 9 就变成 0 并继续向前进位。
+循环结束还没返回，说明全是 9，在最前面插入 1。
+## hint
+什么时候可以提前结束？
+## best
+从后往前进位，O(n)，最好情况 O(1)。
+## alt
+通用的大数加法模板（带 carry 变量）。
+## pitfalls
+全 9 的情况：结果是 1 后面跟 n 个 0。
+## code
+class Solution {
+public:
+    vector<int> plusOne(vector<int>& digits) {
+        for (int i = (int)digits.size() - 1; i >= 0; --i) {
+            if (digits[i] < 9) { ++digits[i]; return digits; }
+            digits[i] = 0;
+        }
+        digits.insert(digits.begin(), 1);
+        return digits;
+    }
+};
+## test
+vector<int> a{1,2,3}; assert((s.plusOne(a) == vector<int>{1,2,4})); vector<int> b{9,9,9}; assert((s.plusOne(b) == vector<int>{1,0,0,0}));
+
+@@ add-binary
+title: Add Binary
+cn: 二进制求和
+lc: 67
+level: Easy
+module: bitmath
+also: string
+signals: 二进制字符串相加 | 从末尾对齐 | 进位
+## statement
+给你两个二进制字符串 a 和 b，以二进制字符串的形式返回它们的和。
+## examples
+输入：a = "11", b = "1"
+输出："100"
+
+输入：a = "1010", b = "1011"
+输出："10101"
+## think
+和“两数相加”一样的竖式加法，只是进制为 2：从两个串的末尾开始，sum = 两位 + carry，当前位 sum % 2，进位 sum / 2。
+结果先倒序生成，最后 reverse。
+## hint
+大数加法的通用循环条件是什么？
+## best
+双指针从后往前，O(max(m,n))。
+## alt
+转成整数相加会溢出（长度可达 10^4），不可行。
+## pitfalls
+最后还有进位要补上；字符与数字转换 c - '0'。
+## code
+class Solution {
+public:
+    string addBinary(string a, string b) {
+        string res;
+        int i = a.size() - 1, j = b.size() - 1, carry = 0;
+        while (i >= 0 || j >= 0 || carry) {
+            int sum = carry;
+            if (i >= 0) sum += a[i--] - '0';
+            if (j >= 0) sum += b[j--] - '0';
+            res.push_back('0' + sum % 2);
+            carry = sum / 2;
+        }
+        reverse(res.begin(), res.end());
+        return res;
+    }
+};
+## test
+assert(s.addBinary("11", "1") == "100"); assert(s.addBinary("1010", "1011") == "10101"); assert(s.addBinary("0", "0") == "0");
+
+@@ multiply-strings
+title: Multiply Strings
+cn: 字符串相乘
+lc: 43
+level: Medium
+module: bitmath
+also: string
+signals: 大数乘法 | 不能转整数 | num1[i] × num2[j] 落在结果的 i+j 和 i+j+1 位
+## statement
+给定两个以字符串形式表示的非负整数 num1 和 num2，返回 num1 和 num2 的乘积，它们的乘积也表示为字符串形式。注意：不能使用任何内置的 BigInteger 库或直接将输入转换为整数。
+## examples
+输入：num1 = "2", num2 = "3"
+输出："6"
+
+输入：num1 = "123", num2 = "456"
+输出："56088"
+## think
+m 位 × n 位，结果最多 m + n 位。
+num1[i] × num2[j] 的乘积贡献到结果数组的 pos[i+j]（十位）和 pos[i+j+1]（个位）。
+两层循环从后往前累加并处理进位，最后去掉前导零。
+## hint
+竖式乘法中，第 i 位和第 j 位相乘的结果落在第几位？
+## best
+结果数组逐位累加，O(mn)。
+## alt
+模拟竖式：num1 依次乘 num2 的每一位得到中间串，再做多次大数加法，代码更长。
+## pitfalls
+有一个是 "0" 时直接返回 "0"；去掉前导零。
+## code
+class Solution {
+public:
+    string multiply(string num1, string num2) {
+        if (num1 == "0" || num2 == "0") return "0";
+        int m = num1.size(), n = num2.size();
+        vector<int> pos(m + n, 0);
+        for (int i = m - 1; i >= 0; --i)
+            for (int j = n - 1; j >= 0; --j) {
+                int sum = (num1[i] - '0') * (num2[j] - '0') + pos[i + j + 1];
+                pos[i + j + 1] = sum % 10;
+                pos[i + j] += sum / 10;
+            }
+        string res;
+        for (int d : pos) if (!(res.empty() && d == 0)) res.push_back('0' + d);
+        return res;
+    }
+};
+## test
+assert(s.multiply("2", "3") == "6"); assert(s.multiply("123", "456") == "56088"); assert(s.multiply("0", "52") == "0"); assert(s.multiply("999", "999") == "998001");
+
+@@ permutation-sequence
+title: Permutation Sequence
+cn: 排列序列
+lc: 60
+level: Hard
+module: bitmath
+also: backtrack
+signals: 第 k 个排列 | 不枚举 | 阶乘进制（康托展开）
+## statement
+给出集合 [1,2,3,...,n]，其所有元素共有 n! 种排列。按大小顺序列出所有排列情况，并一一标记，当 n = 3 时，所有排列为 "123","132","213","231","312","321"。给定 n 和 k，返回第 k 个排列。
+## examples
+输入：n = 3, k = 3
+输出："213"
+
+输入：n = 4, k = 9
+输出："2314"
+
+输入：n = 3, k = 1
+输出："123"
+## constraints
+1 ≤ n ≤ 9；1 ≤ k ≤ n!
+## think
+第一位确定后，后面有 (n-1)! 种排列。所以第一位是剩余数字中的第 (k-1) / (n-1)! 个；k 更新为 (k-1) % (n-1)! + 1，继续确定下一位。
+## hint
+以 1 开头的排列有多少个？第 k 个排列的第一位是谁？
+## best
+阶乘进制逐位确定，O(n²)（从列表中删除元素）。
+## alt
+调用 k-1 次 next_permutation，O(k·n)，k 最大 9! = 362880，也能过。
+## pitfalls
+用 k-1（0 起始）计算更不容易出错。
+## code
+class Solution {
+public:
+    string getPermutation(int n, int k) {
+        vector<int> fact(n, 1);
+        for (int i = 1; i < n; ++i) fact[i] = fact[i - 1] * i;
+        string digits, res;
+        for (int i = 1; i <= n; ++i) digits.push_back('0' + i);
+        --k;                                        // 改为 0 起始
+        for (int i = n - 1; i >= 0; --i) {
+            int idx = k / fact[i];
+            res.push_back(digits[idx]);
+            digits.erase(digits.begin() + idx);
+            k %= fact[i];
+        }
+        return res;
+    }
+};
+## test
+assert(s.getPermutation(3, 3) == "213"); assert(s.getPermutation(4, 9) == "2314"); assert(s.getPermutation(3, 1) == "123"); assert(s.getPermutation(3, 6) == "321");
+
+@@ next-permutation
+title: Next Permutation
+cn: 下一个排列
+lc: 31
+level: Medium
+module: bitmath
+also: twoptr
+signals: 字典序的下一个排列 | 原地 | 从右找第一个下降点
+## statement
+整数数组的下一个排列是指其整数的下一个字典序更大的排列。如果不存在下一个更大的排列，那么这个数组必须重排为字典序最小的排列（即升序排列）。例如 arr = [1,2,3] 的下一个排列是 [1,3,2]，[3,2,1] 的下一个排列是 [1,2,3]。
+必须原地修改，只允许使用额外常数空间。
+## examples
+输入：nums = [1,2,3]
+输出：[1,3,2]
+
+输入：nums = [3,2,1]
+输出：[1,2,3]
+
+输入：nums = [1,1,5]
+输出：[1,5,1]
+## think
+三步：
+1. 从右往左找第一个 i 使 nums[i] < nums[i+1]（i 右边是降序，已是最大排列）；
+2. 在右边找最后一个（最小的）比 nums[i] 大的 nums[j]，交换；
+3. 把 i 右边反转成升序（最小）。
+找不到 i 说明整体降序，直接整体反转。
+## hint
+从右往左看，什么时候第一次出现“可以变大”的位置？
+## best
+三步法 O(n) / O(1)。这正是 std::next_permutation 的实现。
+## alt
+直接调用 next_permutation(nums.begin(), nums.end())。
+## pitfalls
+步骤 2 找“比 nums[i] 大”的元素要用严格大于，处理重复值。
+## code
+class Solution {
+public:
+    void nextPermutation(vector<int>& nums) {
+        int n = nums.size(), i = n - 2;
+        while (i >= 0 && nums[i] >= nums[i + 1]) --i;
+        if (i >= 0) {
+            int j = n - 1;
+            while (nums[j] <= nums[i]) --j;
+            swap(nums[i], nums[j]);
+        }
+        reverse(nums.begin() + i + 1, nums.end());
+    }
+};
+## test
+vector<int> a{1,2,3}; s.nextPermutation(a); assert((a == vector<int>{1,3,2}));
+vector<int> b{3,2,1}; s.nextPermutation(b); assert((b == vector<int>{1,2,3}));
+vector<int> c{1,1,5}; s.nextPermutation(c); assert((c == vector<int>{1,5,1}));
+vector<int> d{1,3,2}; s.nextPermutation(d); assert((d == vector<int>{2,1,3}));

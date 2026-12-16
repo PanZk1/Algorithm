@@ -1,0 +1,235 @@
+@@ construct-binary-tree-from-preorder-and-inorder-traversal
+title: Construct Binary Tree from Preorder and Inorder Traversal
+cn: 从前序与中序遍历序列构造二叉树
+lc: 105
+level: Medium
+module: divide
+also: hash
+signals: 前序第一个是根 | 中序中根的位置把左右子树分开 | 哈希表存中序下标
+## statement
+给定两个整数数组 preorder 和 inorder，其中 preorder 是二叉树的先序遍历，inorder 是同一棵树的中序遍历，请构造二叉树并返回其根节点。树中没有重复元素。
+## examples
+输入：preorder = [3,9,20,15,7], inorder = [9,3,15,20,7]
+输出：[3,9,20,null,null,15,7]
+
+输入：preorder = [-1], inorder = [-1]
+输出：[-1]
+## think
+前序 [根 | 左子树 | 右子树]，中序 [左子树 | 根 | 右子树]。
+1. 前序第一个元素是根；
+2. 在中序中找到根的位置 k，左边有 leftSize = k - inL 个结点；
+3. 递归：前序 [preL+1, preL+leftSize] 与中序 [inL, k-1] 构造左子树，剩余构造右子树。
+用哈希表把“在中序中找根”从 O(n) 降到 O(1)。
+## hint
+左子树有几个结点？知道这个数，就能在前序中划出左子树的范围。
+## best
+递归 + 哈希表，O(n) 时间，O(n) 空间。
+## alt
+每次线性查找根在中序的位置，O(n²)（树退化成链时）。
+## pitfalls
+下标区间推导：先算 leftSize，再写区间，最不容易错。
+## code
+class Solution {
+    unordered_map<int, int> pos;
+    TreeNode* build(vector<int>& pre, int pl, int pr, int il) {   // pre[pl, pr)，中序从 il 开始
+        if (pl >= pr) return nullptr;
+        TreeNode* root = new TreeNode(pre[pl]);
+        int k = pos[pre[pl]], leftSize = k - il;
+        root->left = build(pre, pl + 1, pl + 1 + leftSize, il);
+        root->right = build(pre, pl + 1 + leftSize, pr, k + 1);
+        return root;
+    }
+public:
+    TreeNode* buildTree(vector<int>& preorder, vector<int>& inorder) {
+        pos.clear();
+        for (int i = 0; i < (int)inorder.size(); ++i) pos[inorder[i]] = i;
+        return build(preorder, 0, preorder.size(), 0);
+    }
+};
+## test
+vector<int> p{3,9,20,15,7}, i{9,3,15,20,7}; TreeNode* t = s.buildTree(p, i);
+assert(t->val == 3 && t->left->val == 9 && t->right->val == 20 && t->right->left->val == 15 && (inorderVec(t) == i));
+
+@@ construct-binary-tree-from-inorder-and-postorder-traversal
+title: Construct Binary Tree from Inorder and Postorder Traversal
+cn: 从中序与后序遍历序列构造二叉树
+lc: 106
+level: Medium
+module: divide
+also: hash
+signals: 后序最后一个是根 | 中序分左右 | 与 105 对称
+## statement
+给定两个整数数组 inorder 和 postorder，其中 inorder 是二叉树的中序遍历，postorder 是同一棵树的后序遍历，请你构造并返回这棵二叉树。树中没有重复元素。
+## examples
+输入：inorder = [9,3,15,20,7], postorder = [9,15,7,20,3]
+输出：[3,9,20,null,null,15,7]
+
+输入：inorder = [-1], postorder = [-1]
+输出：[-1]
+## think
+后序 [左子树 | 右子树 | 根]，最后一个是根。其余与上一题完全对称：在中序中找根，算 leftSize，划分区间递归。
+## hint
+后序中左子树占据的是哪一段？
+## best
+递归 + 哈希表，O(n)。
+## alt
+线性查找根，O(n²)。
+## pitfalls
+后序区间 [pl, pr)：左子树 [pl, pl+leftSize)，右子树 [pl+leftSize, pr-1)。
+## code
+class Solution {
+    unordered_map<int, int> pos;
+    TreeNode* build(vector<int>& post, int pl, int pr, int il) {  // post[pl, pr)
+        if (pl >= pr) return nullptr;
+        TreeNode* root = new TreeNode(post[pr - 1]);
+        int k = pos[post[pr - 1]], leftSize = k - il;
+        root->left = build(post, pl, pl + leftSize, il);
+        root->right = build(post, pl + leftSize, pr - 1, k + 1);
+        return root;
+    }
+public:
+    TreeNode* buildTree(vector<int>& inorder, vector<int>& postorder) {
+        pos.clear();
+        for (int i = 0; i < (int)inorder.size(); ++i) pos[inorder[i]] = i;
+        return build(postorder, 0, postorder.size(), 0);
+    }
+};
+## test
+vector<int> i{9,3,15,20,7}, p{9,15,7,20,3}; TreeNode* t = s.buildTree(i, p);
+assert(t->val == 3 && t->left->val == 9 && t->right->val == 20 && t->right->right->val == 7 && (inorderVec(t) == i));
+
+@@ convert-sorted-array-to-binary-search-tree
+title: Convert Sorted Array to Binary Search Tree
+cn: 将有序数组转换为二叉搜索树
+lc: 108
+level: Easy
+module: divide
+signals: 有序数组 → 平衡 BST | 取中点为根 | 左右递归
+## statement
+给你一个整数数组 nums，其中元素已经按升序排列，请你将其转换为一棵平衡二叉搜索树。平衡二叉树是指每个节点的左右两个子树的高度差的绝对值不超过 1。
+## examples
+输入：nums = [-10,-3,0,5,9]
+输出：[0,-3,9,-10,null,5]（[0,-10,5,null,-3,null,9] 也是正确答案）
+
+输入：nums = [1,3]
+输出：[3,1]（[1,null,3] 也正确）
+## think
+BST 的中序是有序数组，反过来：选中点作根，左半部分构造左子树，右半部分构造右子树。左右规模最多差 1，自然平衡。
+## hint
+为了平衡，根应该选哪个元素？
+## best
+递归取中点，O(n) / O(log n)。
+## alt
+没有更好的方法；注意不要传子数组副本。
+## pitfalls
+区间用 [l, r)，空区间返回 nullptr。
+## code
+class Solution {
+    TreeNode* build(vector<int>& a, int l, int r) {
+        if (l >= r) return nullptr;
+        int m = l + (r - l) / 2;
+        return new TreeNode(a[m], build(a, l, m), build(a, m + 1, r));
+    }
+public:
+    TreeNode* sortedArrayToBST(vector<int>& nums) { return build(nums, 0, nums.size()); }
+};
+## test
+vector<int> a{-10,-3,0,5,9}; TreeNode* t = s.sortedArrayToBST(a); assert((inorderVec(t) == a) && t->val == 0);
+
+@@ convert-sorted-list-to-binary-search-tree
+title: Convert Sorted List to Binary Search Tree
+cn: 有序链表转换二叉搜索树
+lc: 109
+level: Medium
+module: divide
+also: linkedlist
+signals: 有序链表 → 平衡 BST | 不能随机访问 | 中序模拟：先建左子树再取当前结点
+## statement
+给定一个单链表的头节点 head，其中的元素按升序排序，将其转换为平衡二叉搜索树。
+## examples
+输入：head = [-10,-3,0,5,9]
+输出：[0,-3,9,-10,null,5]
+
+输入：head = []
+输出：[]
+## think
+直接套上一题要找中点：快慢指针每层 O(n)，总 O(n log n)。
+更妙的 O(n) 做法：BST 的中序 = 链表顺序。先数出长度 n，按中序方式递归 build(n)：先建左子树（用掉前 n/2 个结点），此时链表指针正好指向根，取出后前进，再建右子树。
+## hint
+如果按中序顺序“消费”链表，构建根时链表指针指向哪个结点？
+## best
+中序模拟，O(n) 时间，O(log n) 栈。
+## alt
+快慢指针找中点 + 递归，O(n log n)；或先转数组再用上一题方法，O(n) 空间。
+## pitfalls
+链表指针要用成员变量或引用，在递归中共享推进。
+## code
+class Solution {
+    ListNode* cur;
+    TreeNode* build(int n) {                      // 用链表接下来的 n 个结点建树
+        if (n == 0) return nullptr;
+        TreeNode* left = build(n / 2);
+        TreeNode* root = new TreeNode(cur->val);
+        cur = cur->next;
+        root->left = left;
+        root->right = build(n - n / 2 - 1);
+        return root;
+    }
+public:
+    TreeNode* sortedListToBST(ListNode* head) {
+        int n = 0;
+        for (ListNode* p = head; p; p = p->next) ++n;
+        cur = head;
+        return build(n);
+    }
+};
+## test
+TreeNode* t = s.sortedListToBST(mkList({-10,-3,0,5,9})); assert((inorderVec(t) == vector<int>{-10,-3,0,5,9}) && t->val == 0);
+assert(s.sortedListToBST(nullptr) == nullptr);
+
+@@ unique-binary-search-trees-ii
+title: Unique Binary Search Trees II
+cn: 不同的二叉搜索树 II
+lc: 95
+level: Medium
+module: divide
+also: backtrack
+signals: 生成所有结构不同的 BST | 枚举根 | 左右子树集合做笛卡尔积
+## statement
+给你一个整数 n，请你生成并返回所有由 n 个节点组成且节点值从 1 到 n 互不相同的不同二叉搜索树。可以按任意顺序返回答案。
+## examples
+输入：n = 3
+输出：[[1,null,2,null,3],[1,null,3,2],[2,1,3],[3,1,null,null,2],[3,2,null,1]]
+
+输入：n = 1
+输出：[[1]]
+## constraints
+1 ≤ n ≤ 8
+## think
+枚举根 i ∈ [lo, hi]：左子树由 [lo, i-1] 构成，右子树由 [i+1, hi] 构成。
+递归得到左右子树的所有可能，两两组合挂到根上。空区间返回 {nullptr}（一种“空树”方案，不是零种）。
+## hint
+空区间应该返回空列表还是包含一个 nullptr 的列表？为什么？
+## best
+分治递归，结果个数是卡特兰数 C(n)，总复杂度约 O(n·C(n))；不同树之间可以共享子树结点（LeetCode 接受）。
+## alt
+加记忆化缓存 (lo, hi) → 结果列表，减少重复计算。
+## pitfalls
+空区间返回 {nullptr}，否则组合时会得到零棵树。
+## code
+class Solution {
+    vector<TreeNode*> gen(int lo, int hi) {
+        if (lo > hi) return {nullptr};
+        vector<TreeNode*> res;
+        for (int i = lo; i <= hi; ++i)
+            for (TreeNode* l : gen(lo, i - 1))
+                for (TreeNode* r : gen(i + 1, hi))
+                    res.push_back(new TreeNode(i, l, r));
+        return res;
+    }
+public:
+    vector<TreeNode*> generateTrees(int n) { return gen(1, n); }
+};
+## test
+assert(s.generateTrees(3).size() == 5); assert(s.generateTrees(4).size() == 14);
+for (TreeNode* t : s.generateTrees(3)) assert((inorderVec(t) == vector<int>{1,2,3}));

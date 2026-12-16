@@ -1,0 +1,247 @@
+@@ word-ladder
+title: Word Ladder
+cn: 单词接龙
+lc: 127
+level: Hard
+module: bfs
+also: hash
+signals: 每次改一个字母 | 中间词必须在字典里 | 最短转换序列长度 | 隐式图 BFS
+## statement
+字典 wordList 中从单词 beginWord 到 endWord 的转换序列是一个按下述规格形成的序列 beginWord -> s1 -> s2 -> ... -> sk：
+每一对相邻的单词只差一个字母；对于 1 ≤ i ≤ k，每个 si 都在 wordList 中（beginWord 不需要在 wordList 中）；sk == endWord。
+给你两个单词 beginWord 和 endWord 和一个字典 wordList，返回从 beginWord 到 endWord 的最短转换序列中的单词数目。如果不存在这样的转换序列，返回 0。
+## examples
+输入：beginWord = "hit", endWord = "cog", wordList = ["hot","dot","dog","lot","log","cog"]
+输出：5（"hit" -> "hot" -> "dot" -> "dog" -> "cog"）
+
+输入：beginWord = "hit", endWord = "cog", wordList = ["hot","dot","dog","lot","log"]
+输出：0（endWord 不在字典中）
+## think
+单词是结点，差一个字母的单词之间有边，求最短路径 → BFS。
+生成邻居：对当前单词的每一位换成 'a'~'z'，看是否在字典中（O(L·26)），比两两比较 O(N·L) 快。
+访问过的单词直接从字典里删掉，兼作 visited。
+## hint
+“最短”+“每步代价相同” → 哪种搜索？
+## best
+BFS，O(N·L·26)，N 为字典大小，L 为单词长度。
+## alt
+双向 BFS：从两端同时扩展，每次扩展较小的一侧，搜索量大幅减少。
+## pitfalls
+endWord 不在字典中直接返回 0；返回的是单词个数（步数 + 1）。
+## code
+class Solution {
+public:
+    int ladderLength(string beginWord, string endWord, vector<string>& wordList) {
+        unordered_set<string> dict(wordList.begin(), wordList.end());
+        if (!dict.count(endWord)) return 0;
+        queue<string> q; q.push(beginWord);
+        dict.erase(beginWord);
+        for (int len = 1; !q.empty(); ++len) {
+            for (int k = q.size(); k > 0; --k) {
+                string w = q.front(); q.pop();
+                if (w == endWord) return len;
+                for (size_t i = 0; i < w.size(); ++i) {
+                    char orig = w[i];
+                    for (char c = 'a'; c <= 'z'; ++c) {
+                        w[i] = c;
+                        if (dict.erase(w)) q.push(w);      // erase 返回删除个数，兼作 visited
+                    }
+                    w[i] = orig;
+                }
+            }
+        }
+        return 0;
+    }
+};
+## test
+vector<string> d{"hot","dot","dog","lot","log","cog"}; assert(s.ladderLength("hit", "cog", d) == 5);
+vector<string> d2{"hot","dot","dog","lot","log"}; assert(s.ladderLength("hit", "cog", d2) == 0);
+
+@@ word-ladder-ii
+title: Word Ladder II
+cn: 单词接龙 II
+lc: 126
+level: Hard
+module: bfs
+also: backtrack
+signals: 输出所有最短转换序列 | BFS 建立分层父结点关系 | 再 DFS 回溯路径
+## statement
+按字典 wordList 完成从单词 beginWord 到单词 endWord 转化，一个表示此过程的转换序列需满足：每对相邻单词之间仅有单个字母不同；转换过程中的每个单词（除 beginWord 外）必须是字典中的单词。
+给你两个单词 beginWord 和 endWord，以及一个字典 wordList。请你找出并返回所有从 beginWord 到 endWord 的最短转换序列，如果不存在这样的转换序列，返回一个空列表。
+## examples
+输入：beginWord = "hit", endWord = "cog", wordList = ["hot","dot","dog","lot","log","cog"]
+输出：[["hit","hot","dot","dog","cog"],["hit","hot","lot","log","cog"]]
+
+输入：beginWord = "hit", endWord = "cog", wordList = ["hot","dot","dog","lot","log"]
+输出：[]
+## think
+要所有“最短”路径：
+1. BFS 按层扩展，记录每个单词的所有“上一层父结点”（同一层多个父结点都要记）；
+2. 一个单词只在它第一次出现的那一层被扩展：整层处理完再从字典删除这一层的单词（不能边扩展边删，否则同层的其他父结点会丢失）；
+3. 到达 endWord 所在层后停止，从 endWord 沿父结点 DFS 回到 beginWord，得到所有路径。
+## hint
+为什么不能像上一题那样“入队就删除”？
+## best
+分层 BFS 记父结点 + DFS 回溯输出，是这题的标准解法。
+## alt
+BFS 时队列直接存整条路径，写起来简单，但字典大时内存和时间都会爆。
+## pitfalls
+- 同一层内一个单词可以有多个父结点
+- 这一层扩展完之后再统一从字典删除这一层新出现的单词
+## code
+class Solution {
+    unordered_map<string, vector<string>> parents;
+    vector<vector<string>> res;
+    vector<string> path;
+    void dfs(const string& w, const string& begin) {
+        if (w == begin) { res.emplace_back(path.rbegin(), path.rend()); return; }
+        for (const string& p : parents[w]) {
+            path.push_back(p);
+            dfs(p, begin);
+            path.pop_back();
+        }
+    }
+public:
+    vector<vector<string>> findLadders(string beginWord, string endWord, vector<string>& wordList) {
+        unordered_set<string> dict(wordList.begin(), wordList.end());
+        res.clear(); parents.clear(); path.clear();
+        if (!dict.count(endWord)) return res;
+        dict.erase(beginWord);
+        unordered_set<string> level{beginWord};
+        bool found = false;
+        while (!level.empty() && !found) {
+            unordered_set<string> next;
+            for (const string& w0 : level) {
+                string w = w0;
+                for (size_t i = 0; i < w.size(); ++i) {
+                    char orig = w[i];
+                    for (char c = 'a'; c <= 'z'; ++c) {
+                        w[i] = c;
+                        if (!dict.count(w)) continue;
+                        if (w == endWord) found = true;
+                        next.insert(w);
+                        parents[w].push_back(w0);
+                    }
+                    w[i] = orig;
+                }
+            }
+            for (const string& w : next) dict.erase(w);   // 整层结束后再删
+            level = move(next);
+        }
+        if (found) { path.push_back(endWord); dfs(endWord, beginWord); }
+        return res;
+    }
+};
+## test
+vector<string> d{"hot","dot","dog","lot","log","cog"}; auto r = s.findLadders("hit", "cog", d); sort(r.begin(), r.end());
+assert((r == vector<vector<string>>{{"hit","hot","dot","dog","cog"},{"hit","hot","lot","log","cog"}}));
+vector<string> d2{"hot","dot","dog","lot","log"}; assert(s.findLadders("hit", "cog", d2).empty());
+
+@@ surrounded-regions
+title: Surrounded Regions
+cn: 被围绕的区域
+lc: 130
+level: Medium
+module: bfs
+also: matrix
+signals: 网格中被 X 包围的 O | 与边界相连的 O 不会被包围 | 从边界出发反向标记
+## statement
+给你一个 m x n 的矩阵 board，由若干字符 'X' 和 'O' 组成。捕获所有被围绕的区域：
+连接：一个单元格与水平或垂直方向上相邻的单元格连接；区域：连接所有 'O' 的单元格来形成一个区域；围绕：如果区域中所有 'O' 都不在棋盘的边缘上，则该区域被 'X' 围绕。
+通过原地将输入矩阵中被围绕区域的所有 'O' 替换为 'X' 来捕获它们。
+## examples
+输入：board = [["X","X","X","X"],["X","O","O","X"],["X","X","O","X"],["X","O","X","X"]]
+输出：[["X","X","X","X"],["X","X","X","X"],["X","X","X","X"],["X","O","X","X"]]
+解释：底边上的 'O' 与边缘相连，不被围绕。
+
+输入：board = [["X"]]
+输出：[["X"]]
+## think
+正面判断“哪些区域被围绕”很麻烦。反过来：只有与边界相连的 'O' 才能存活。
+从边界上的每个 'O' 出发 BFS/DFS，把能到达的 'O' 标记为 '#'；最后剩下的 'O' 全部变 'X'，'#' 还原为 'O'。
+## hint
+哪些 'O' 是一定不会被捕获的？从它们出发能做什么？
+## best
+边界出发 BFS 标记，O(mn) / O(mn)。
+## alt
+并查集：所有边界 'O' 与一个虚拟结点合并，最后不与虚拟结点连通的 'O' 变 'X'。
+## pitfalls
+大网格递归 DFS 可能栈溢出，用 BFS 或显式栈更稳。
+## code
+class Solution {
+public:
+    void solve(vector<vector<char>>& board) {
+        int m = board.size(), n = board[0].size();
+        queue<pair<int, int>> q;
+        auto mark = [&](int i, int j) {
+            if (i >= 0 && j >= 0 && i < m && j < n && board[i][j] == 'O') { board[i][j] = '#'; q.push({i, j}); }
+        };
+        for (int i = 0; i < m; ++i) { mark(i, 0); mark(i, n - 1); }
+        for (int j = 0; j < n; ++j) { mark(0, j); mark(m - 1, j); }
+        while (!q.empty()) {
+            auto [i, j] = q.front(); q.pop();
+            mark(i + 1, j); mark(i - 1, j); mark(i, j + 1); mark(i, j - 1);
+        }
+        for (auto& row : board)
+            for (char& c : row) c = c == '#' ? 'O' : 'X';
+    }
+};
+## test
+vector<vector<char>> b{{'X','X','X','X'},{'X','O','O','X'},{'X','X','O','X'},{'X','O','X','X'}}; s.solve(b);
+assert((b == vector<vector<char>>{{'X','X','X','X'},{'X','X','X','X'},{'X','X','X','X'},{'X','O','X','X'}}));
+
+@@ clone-graph
+title: Clone Graph
+cn: 克隆图
+lc: 133
+level: Medium
+module: bfs
+also: hash
+node: graph
+signals: 无向连通图深拷贝 | 旧结点 → 新结点映射 | BFS/DFS 遍历
+## statement
+给你无向连通图中一个节点的引用，请你返回该图的深拷贝（克隆）。图中的每个节点都包含它的值 val（int）和其邻居的列表（vector<Node*> neighbors）。
+节点值从 1 开始且互不相同，图中没有重复的边和自环。给定节点将始终是图中的第一个节点（值为 1）。
+## examples
+输入：adjList = [[2,4],[1,3],[2,4],[1,3]]
+输出：[[2,4],[1,3],[2,4],[1,3]]
+解释：结点 1 的邻居是 2 和 4，结点 2 的邻居是 1 和 3，依此类推。
+
+输入：adjList = [[]]
+输出：[[]]
+
+输入：adjList = []
+输出：[]
+## think
+和“随机链表的复制”同一思路：哈希表存 旧结点 → 新结点，兼作 visited。
+BFS：取出旧结点 u，遍历它的邻居 v：若 v 还没克隆则克隆并入队；然后给 clone[u] 的邻居列表加上 clone[v]。
+## hint
+图里有环，怎样避免无限复制？
+## best
+BFS + 哈希表，O(V + E)。
+## alt
+DFS 递归：clone(u) 中先创建新结点存入表，再递归克隆每个邻居。
+## pitfalls
+新结点要在入队前就放入哈希表，否则同一结点会被克隆多次。
+## code
+class Solution {
+public:
+    Node* cloneGraph(Node* node) {
+        if (!node) return nullptr;
+        unordered_map<Node*, Node*> clone;
+        clone[node] = new Node(node->val);
+        queue<Node*> q; q.push(node);
+        while (!q.empty()) {
+            Node* u = q.front(); q.pop();
+            for (Node* v : u->neighbors) {
+                if (!clone.count(v)) { clone[v] = new Node(v->val); q.push(v); }
+                clone[u]->neighbors.push_back(clone[v]);
+            }
+        }
+        return clone[node];
+    }
+};
+## test
+vector<Node*> g(5); for (int i = 1; i <= 4; ++i) g[i] = new Node(i);
+g[1]->neighbors = {g[2], g[4]}; g[2]->neighbors = {g[1], g[3]}; g[3]->neighbors = {g[2], g[4]}; g[4]->neighbors = {g[1], g[3]};
+Node* c = s.cloneGraph(g[1]); assert(c != g[1] && c->val == 1 && c->neighbors.size() == 2 && c->neighbors[0]->val == 2 && c->neighbors[0]->neighbors[0] == c);

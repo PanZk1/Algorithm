@@ -1,0 +1,534 @@
+@@ remove-duplicates-from-sorted-array
+title: Remove Duplicates from Sorted Array
+cn: 删除有序数组中的重复项
+lc: 26
+level: Easy
+module: twoptr
+signals: 有序数组 | 原地删除重复 | O(1) 额外空间 | 返回新长度
+## statement
+给你一个非严格递增排列的数组 nums，请你原地删除重复出现的元素，使每个元素只出现一次，返回删除后数组的新长度 k。
+元素的相对顺序应该保持一致。nums 的前 k 个元素应包含唯一元素，k 之后的元素不重要。不要使用额外的数组空间。
+## examples
+输入：nums = [1,1,2]
+输出：2，nums 前两个元素为 [1,2]
+
+输入：nums = [0,0,1,1,1,2,2,3,3,4]
+输出：5，nums 前五个元素为 [0,1,2,3,4]
+## constraints
+1 ≤ nums.length ≤ 3×10^4；nums 已按非严格递增排列
+## think
+有序 → 重复元素一定挨在一起。
+原地 + O(1) 空间 → 快慢指针：slow 指向“下一个写入位置”，fast 扫描。
+fast 遇到与“已保留的最后一个元素”不同的值才写入。
+## hint
+写入条件是什么？和谁比较？
+## best
+slow 从 1 开始；若 nums[fast] != nums[slow-1] 则 nums[slow++] = nums[fast]。O(n) / O(1)。
+## alt
+STL：return unique(nums.begin(), nums.end()) - nums.begin(); 一行，但面试官通常想看你手写。
+## pitfalls
+与 nums[slow-1]（已保留的最后一个）比较，而不是与 nums[fast-1] 比较——这两种在本题等价，但在“最多保留两个”的变形里只有前者能推广。
+## code
+class Solution {
+public:
+    int removeDuplicates(vector<int>& nums) {
+        if (nums.empty()) return 0;
+        int slow = 1;
+        for (int fast = 1; fast < (int)nums.size(); ++fast)
+            if (nums[fast] != nums[slow - 1]) nums[slow++] = nums[fast];
+        return slow;
+    }
+};
+## test
+vector<int> a{0,0,1,1,1,2,2,3,3,4}; int k = s.removeDuplicates(a);
+assert(k == 5 && vector<int>(a.begin(), a.begin() + k) == (vector<int>{0,1,2,3,4}));
+
+@@ remove-duplicates-from-sorted-array-ii
+title: Remove Duplicates from Sorted Array II
+cn: 删除有序数组中的重复项 II
+lc: 80
+level: Medium
+module: twoptr
+signals: 有序数组 | 每个元素最多保留两次 | 原地
+## statement
+给你一个有序数组 nums，请你原地删除重复出现的元素，使得出现次数超过两次的元素只出现两次，返回删除后数组的新长度。
+必须原地修改输入数组并使用 O(1) 额外空间。
+## examples
+输入：nums = [1,1,1,2,2,3]
+输出：5，nums 前五个元素为 [1,1,2,2,3]
+
+输入：nums = [0,0,1,1,1,1,2,3,3]
+输出：7，nums 前七个元素为 [0,0,1,1,2,3,3]
+## think
+上一题的推广：最多保留 k 个，就让 fast 与 nums[slow-k] 比较。
+如果 nums[fast] == nums[slow-2]，说明已经保留了两个相同值（有序保证中间也相同），跳过。
+## hint
+写入前要和已保留序列中的第几个元素比较？
+## best
+slow 从 2 开始；nums[fast] != nums[slow-2] 时写入。通用模板：保留 k 个就比较 slow-k。O(n) / O(1)。
+## alt
+用计数器记录当前值已出现几次，代码稍长但同样 O(n)。
+## pitfalls
+长度 ≤ 2 直接返回长度。
+## code
+class Solution {
+public:
+    int removeDuplicates(vector<int>& nums) {
+        int n = nums.size();
+        if (n <= 2) return n;
+        int slow = 2;
+        for (int fast = 2; fast < n; ++fast)
+            if (nums[fast] != nums[slow - 2]) nums[slow++] = nums[fast];
+        return slow;
+    }
+};
+## test
+vector<int> a{0,0,1,1,1,1,2,3,3}; int k = s.removeDuplicates(a);
+assert(k == 7 && vector<int>(a.begin(), a.begin() + k) == (vector<int>{0,0,1,1,2,3,3}));
+
+@@ remove-element
+title: Remove Element
+cn: 移除元素
+lc: 27
+level: Easy
+module: twoptr
+signals: 原地删除指定值 | 顺序可以改变 | 返回新长度
+## statement
+给你一个数组 nums 和一个值 val，你需要原地移除所有数值等于 val 的元素，并返回移除后数组的新长度 k。
+元素的顺序可以改变。nums 的前 k 个元素应为不等于 val 的元素。
+## examples
+输入：nums = [3,2,2,3], val = 3
+输出：2，nums 前两个元素为 [2,2]
+
+输入：nums = [0,1,2,2,3,0,4,2], val = 2
+输出：5，nums 前五个元素为 0,1,4,0,3 的任意排列
+## think
+快慢指针：fast 扫描，不等于 val 就写到 slow 位置。
+顺序可变时还有更省写入次数的对撞法：遇到 val 就用末尾元素覆盖。
+## hint
+slow 代表什么？
+## best
+快慢指针 O(n) / O(1)，保持原相对顺序。
+## alt
+对撞指针：nums[i] == val 时 nums[i] = nums[--n]，不移动 i。val 很少时写入次数更少。
+## pitfalls
+对撞法覆盖后不能立刻 ++i，因为换过来的元素可能也是 val。
+## code
+class Solution {
+public:
+    int removeElement(vector<int>& nums, int val) {
+        int slow = 0;
+        for (int x : nums)
+            if (x != val) nums[slow++] = x;
+        return slow;
+    }
+};
+## test
+vector<int> a{0,1,2,2,3,0,4,2}; int k = s.removeElement(a, 2);
+assert(k == 5); for (int i = 0; i < k; ++i) assert(a[i] != 2);
+
+@@ 3sum
+title: 3Sum
+cn: 三数之和
+lc: 15
+level: Medium
+module: twoptr
+signals: 找所有和为 0 的三元组 | 不能有重复三元组 | 排序 + 对撞指针
+## statement
+给你一个整数数组 nums，判断是否存在三元组 [nums[i], nums[j], nums[k]] 满足 i != j、i != k 且 j != k，同时 nums[i] + nums[j] + nums[k] == 0。
+请你返回所有和为 0 且不重复的三元组。答案中不可以包含重复的三元组。
+## examples
+输入：nums = [-1,0,1,2,-1,-4]
+输出：[[-1,-1,2],[-1,0,1]]
+
+输入：nums = [0,1,1]
+输出：[]
+
+输入：nums = [0,0,0]
+输出：[[0,0,0]]
+## constraints
+3 ≤ nums.length ≤ 3000；-10^5 ≤ nums[i] ≤ 10^5
+## think
+暴力三层循环 O(n³) 且去重麻烦。
+排序后：固定第一个数 a[i]，在右侧区间用对撞指针找和为 -a[i] 的两个数 → O(n²)。
+去重：i 跳过与前一个相同的值；找到解后 l、r 都跳过相同值。
+## hint
+固定一个数之后，剩下的问题是什么？
+## best
+排序 + 固定 i + 对撞指针，O(n²) 时间，O(log n) 排序栈空间。
+剪枝：a[i] > 0 时后面不可能凑出 0，直接结束。
+## alt
+固定 i 后用哈希集合找两数之和，也是 O(n²)，但去重更麻烦，常用 set<vector<int>> 兜底，较慢。
+## pitfalls
+- i 的去重条件：i > 0 && a[i] == a[i-1]
+- 找到解后先 ++l、--r，再跳过重复
+## code
+class Solution {
+public:
+    vector<vector<int>> threeSum(vector<int>& nums) {
+        sort(nums.begin(), nums.end());
+        vector<vector<int>> res;
+        int n = nums.size();
+        for (int i = 0; i < n - 2; ++i) {
+            if (nums[i] > 0) break;
+            if (i > 0 && nums[i] == nums[i - 1]) continue;
+            int l = i + 1, r = n - 1;
+            while (l < r) {
+                int sum = nums[i] + nums[l] + nums[r];
+                if (sum < 0) ++l;
+                else if (sum > 0) --r;
+                else {
+                    res.push_back({nums[i], nums[l], nums[r]});
+                    ++l; --r;
+                    while (l < r && nums[l] == nums[l - 1]) ++l;
+                    while (l < r && nums[r] == nums[r + 1]) --r;
+                }
+            }
+        }
+        return res;
+    }
+};
+## test
+vector<int> a{-1,0,1,2,-1,-4}; assert((s.threeSum(a) == vector<vector<int>>{{-1,-1,2},{-1,0,1}}));
+vector<int> b{0,0,0,0}; assert(s.threeSum(b).size() == 1);
+
+@@ 3sum-closest
+title: 3Sum Closest
+cn: 最接近的三数之和
+lc: 16
+level: Medium
+module: twoptr
+signals: 三数之和最接近 target | 排序 + 对撞指针 | 维护最优差值
+## statement
+给你一个长度为 n 的整数数组 nums 和一个目标值 target。请你从 nums 中选出三个整数，使它们的和与 target 最接近。返回这三个数的和。假定每组输入只存在恰好一个解。
+## examples
+输入：nums = [-1,2,1,-4], target = 1
+输出：2
+解释：与 target 最接近的和是 2（-1 + 2 + 1 = 2）。
+
+输入：nums = [0,0,0], target = 1
+输出：0
+## think
+与三数之和同一套路，只是不再要求等于，而是记录 |sum - target| 最小的 sum。
+sum < target 时 l 右移让和变大，反之 r 左移。
+## hint
+对撞指针每一步移动哪一侧？依据是什么？
+## best
+排序 + 固定 i + 对撞指针，O(n²)。sum == target 时可以直接返回。
+## alt
+三层循环 O(n³)，n ≤ 500 时也能过，但不推荐。
+## pitfalls
+初始最优值用前三个数之和，不要用 INT_MAX 去做减法（会溢出）。
+## code
+class Solution {
+public:
+    int threeSumClosest(vector<int>& nums, int target) {
+        sort(nums.begin(), nums.end());
+        int n = nums.size(), best = nums[0] + nums[1] + nums[2];
+        for (int i = 0; i < n - 2; ++i) {
+            int l = i + 1, r = n - 1;
+            while (l < r) {
+                int sum = nums[i] + nums[l] + nums[r];
+                if (abs(sum - target) < abs(best - target)) best = sum;
+                if (sum == target) return sum;
+                if (sum < target) ++l; else --r;
+            }
+        }
+        return best;
+    }
+};
+## test
+vector<int> a{-1,2,1,-4}; assert(s.threeSumClosest(a, 1) == 2);
+vector<int> b{0,0,0}; assert(s.threeSumClosest(b, 1) == 0);
+
+@@ 4sum
+title: 4Sum
+cn: 四数之和
+lc: 18
+level: Medium
+module: twoptr
+signals: 四个数之和等于 target | 不重复四元组 | 两层固定 + 对撞
+## statement
+给你一个由 n 个整数组成的数组 nums 和一个目标值 target。请你找出并返回满足下述全部条件且不重复的四元组 [nums[a], nums[b], nums[c], nums[d]]：
+a、b、c、d 互不相同，且 nums[a] + nums[b] + nums[c] + nums[d] == target。你可以按任意顺序返回答案。
+## examples
+输入：nums = [1,0,-1,0,-2,2], target = 0
+输出：[[-2,-1,1,2],[-2,0,0,2],[-1,0,0,1]]
+
+输入：nums = [2,2,2,2,2], target = 8
+输出：[[2,2,2,2]]
+## constraints
+1 ≤ nums.length ≤ 200；-10^9 ≤ nums[i], target ≤ 10^9
+## think
+k 数之和的通用套路：排序，固定前 k-2 个数（每层都去重），最后两个用对撞指针。
+四数之和 = 两层循环 + 对撞，O(n³)。
+四个 10^9 相加会溢出 int → 用 long long。
+## hint
+三数之和的代码要改哪几处？
+## best
+排序 + 两层固定 + 对撞指针，O(n³)，空间 O(1)（不计输出）。
+## alt
+两两求和存进哈希表（和 → 下标对列表），再配对，平均 O(n²) 但去重和下标冲突处理很繁琐，一般不推荐。
+## pitfalls
+- 第二层去重条件是 j > i + 1 && a[j] == a[j-1]
+- 求和要转 long long
+## code
+class Solution {
+public:
+    vector<vector<int>> fourSum(vector<int>& nums, int target) {
+        sort(nums.begin(), nums.end());
+        vector<vector<int>> res;
+        int n = nums.size();
+        for (int i = 0; i < n - 3; ++i) {
+            if (i > 0 && nums[i] == nums[i - 1]) continue;
+            for (int j = i + 1; j < n - 2; ++j) {
+                if (j > i + 1 && nums[j] == nums[j - 1]) continue;
+                int l = j + 1, r = n - 1;
+                while (l < r) {
+                    long long sum = (long long)nums[i] + nums[j] + nums[l] + nums[r];
+                    if (sum < target) ++l;
+                    else if (sum > target) --r;
+                    else {
+                        res.push_back({nums[i], nums[j], nums[l], nums[r]});
+                        ++l; --r;
+                        while (l < r && nums[l] == nums[l - 1]) ++l;
+                        while (l < r && nums[r] == nums[r + 1]) --r;
+                    }
+                }
+            }
+        }
+        return res;
+    }
+};
+## test
+vector<int> a{1,0,-1,0,-2,2}; assert(s.fourSum(a, 0).size() == 3);
+vector<int> b{2,2,2,2,2}; assert(s.fourSum(b, 8).size() == 1);
+vector<int> c{1000000000,1000000000,1000000000,1000000000}; assert(s.fourSum(c, -294967296).empty());
+
+@@ container-with-most-water
+title: Container With Most Water
+cn: 盛最多水的容器
+lc: 11
+level: Medium
+module: twoptr
+also: greedy
+signals: 两条线围成的面积 | 宽度 × 短板 | 两端向中间收缩
+## statement
+给定一个长度为 n 的整数数组 height，有 n 条垂线，第 i 条线的两个端点是 (i, 0) 和 (i, height[i])。
+找出其中的两条线，使得它们与 x 轴共同构成的容器可以容纳最多的水。返回容器可以储存的最大水量。容器不能倾斜。
+## examples
+输入：height = [1,8,6,2,5,4,8,3,7]
+输出：49
+解释：选择下标 1（高 8）和下标 8（高 7），面积 = min(8,7) × (8-1) = 49。
+
+输入：height = [1,1]
+输出：1
+## think
+面积 = (r - l) × min(h[l], h[r])。暴力枚举所有对 O(n²)。
+对撞指针：从最宽开始。若 h[l] < h[r]，以 l 为左边界的所有更窄容器都不会更大（宽度变小，高度受 h[l] 限制），所以 l 可以安全排除 → l++。
+## hint
+两条线中较短的那条，和其他任何更靠内的线组成的容器，可能更大吗？
+## best
+对撞指针，每次移动较短的一侧，O(n) / O(1)。
+## alt
+暴力 O(n²)，n = 10^5 会超时。
+## pitfalls
+相等时移动哪边都可以；理解“为什么移短板”是面试的考点。
+## code
+class Solution {
+public:
+    int maxArea(vector<int>& height) {
+        int l = 0, r = (int)height.size() - 1, best = 0;
+        while (l < r) {
+            best = max(best, (r - l) * min(height[l], height[r]));
+            if (height[l] < height[r]) ++l; else --r;
+        }
+        return best;
+    }
+};
+## test
+vector<int> a{1,8,6,2,5,4,8,3,7}; assert(s.maxArea(a) == 49);
+vector<int> b{1,1}; assert(s.maxArea(b) == 1);
+
+@@ trapping-rain-water
+title: Trapping Rain Water
+cn: 接雨水
+lc: 42
+level: Hard
+module: twoptr
+also: stack, dp
+signals: 每个位置的水量 = min(左侧最高, 右侧最高) - 自身高度 | 双指针 / 前后缀最大值 / 单调栈
+## statement
+给定 n 个非负整数表示每个宽度为 1 的柱子的高度图，计算按此排列的柱子，下雨之后能接多少雨水。
+## examples
+输入：height = [0,1,0,2,1,0,1,3,2,1,2,1]
+输出：6
+
+输入：height = [4,2,0,3,2,5]
+输出：9
+## think
+单看一个位置 i：它头顶的水高 = min(左边最高, 右边最高) - h[i]（小于 0 记 0）。
+朴素做法：预处理 leftMax[]、rightMax[] 两个数组，O(n) 时间 O(n) 空间。
+再优化：双指针。若 leftMax < rightMax，左指针位置的水量只由 leftMax 决定（右边一定有更高的），可以直接结算并右移。
+## hint
+一个位置能存多少水，由哪两个量决定？
+## best
+双指针 O(n) / O(1)：维护 lmax、rmax，较小的一侧结算并移动。
+## alt
+- 前后缀最大值数组：O(n) / O(n)，最容易想到也最好写
+- 单调栈：按“层”横向累加水量，O(n) / O(n)
+## pitfalls
+双指针结算的是“较小一侧”，因为另一侧已经保证了更高的挡板。
+## code
+class Solution {
+public:
+    int trap(vector<int>& height) {
+        int l = 0, r = (int)height.size() - 1, lmax = 0, rmax = 0, water = 0;
+        while (l < r) {
+            lmax = max(lmax, height[l]);
+            rmax = max(rmax, height[r]);
+            if (lmax < rmax) water += lmax - height[l++];
+            else water += rmax - height[r--];
+        }
+        return water;
+    }
+};
+## test
+vector<int> a{0,1,0,2,1,0,1,3,2,1,2,1}; assert(s.trap(a) == 6);
+vector<int> b{4,2,0,3,2,5}; assert(s.trap(b) == 9);
+
+@@ merge-sorted-array
+title: Merge Sorted Array
+cn: 合并两个有序数组
+lc: 88
+level: Easy
+module: twoptr
+also: interval
+signals: 两个有序数组合并 | nums1 尾部有空位 | 原地 | 从后往前
+## statement
+给你两个按非递减顺序排列的整数数组 nums1 和 nums2，以及两个整数 m 和 n，分别表示 nums1 和 nums2 中的元素数目。
+请你合并 nums2 到 nums1 中，使合并后的数组同样按非递减顺序排列。nums1 的长度为 m + n，后 n 个位置为 0，应忽略。
+## examples
+输入：nums1 = [1,2,3,0,0,0], m = 3, nums2 = [2,5,6], n = 3
+输出：[1,2,2,3,5,6]
+
+输入：nums1 = [1], m = 1, nums2 = [], n = 0
+输出：[1]
+## think
+从前往后合并会覆盖 nums1 还没处理的元素。
+空位在 nums1 尾部 → 从后往前放最大的，永远不会覆盖未处理的元素。
+## hint
+nums1 的空位在哪一头？从那一头开始填。
+## best
+三指针从后往前：i = m-1, j = n-1, k = m+n-1，较大者放到 k。O(m+n) / O(1)。
+## alt
+把 nums2 拷到 nums1 尾部再 sort：O((m+n) log(m+n))，简单但没有利用有序性。
+## pitfalls
+循环条件只需 j >= 0：nums2 放完后，nums1 剩下的本来就在正确位置。
+## code
+class Solution {
+public:
+    void merge(vector<int>& nums1, int m, vector<int>& nums2, int n) {
+        int i = m - 1, j = n - 1, k = m + n - 1;
+        while (j >= 0) {
+            if (i >= 0 && nums1[i] > nums2[j]) nums1[k--] = nums1[i--];
+            else nums1[k--] = nums2[j--];
+        }
+    }
+};
+## test
+vector<int> a{1,2,3,0,0,0}, b{2,5,6}; s.merge(a, 3, b, 3); assert((a == vector<int>{1,2,2,3,5,6}));
+vector<int> c{0}, d{1}; s.merge(c, 0, d, 1); assert(c[0] == 1);
+
+@@ valid-palindrome
+title: Valid Palindrome
+cn: 验证回文串
+lc: 125
+level: Easy
+module: twoptr
+also: string
+signals: 回文 | 忽略非字母数字、忽略大小写 | 两端向中间
+## statement
+如果在将所有大写字符转换为小写字符、并移除所有非字母数字字符之后，短语正着读和反着读都一样，则可以认为该短语是一个回文串。
+给你一个字符串 s，如果它是回文串，返回 true；否则返回 false。
+## examples
+输入：s = "A man, a plan, a canal: Panama"
+输出：true
+
+输入：s = "race a car"
+输出：false
+
+输入：s = " "
+输出：true（清理后为空串）
+## think
+回文 = 对称位置相等 → 对撞指针。
+跳过非字母数字，比较时统一转小写，不需要先生成清洗后的新串。
+## hint
+需要额外开一个字符串吗？
+## best
+对撞指针，原地跳过无效字符，O(n) / O(1)。
+## alt
+先过滤出新串再与其反转比较，O(n) / O(n)，好写。
+## pitfalls
+isalnum、tolower 的参数要转 unsigned char。
+## code
+class Solution {
+public:
+    bool isPalindrome(string s) {
+        int l = 0, r = (int)s.size() - 1;
+        while (l < r) {
+            if (!isalnum((unsigned char)s[l])) { ++l; continue; }
+            if (!isalnum((unsigned char)s[r])) { --r; continue; }
+            if (tolower((unsigned char)s[l]) != tolower((unsigned char)s[r])) return false;
+            ++l; --r;
+        }
+        return true;
+    }
+};
+## test
+assert(s.isPalindrome("A man, a plan, a canal: Panama"));
+assert(!s.isPalindrome("race a car")); assert(s.isPalindrome(" "));
+
+@@ sort-colors
+title: Sort Colors
+cn: 颜色分类
+lc: 75
+level: Medium
+module: twoptr
+also: interval
+signals: 只有 0/1/2 三种值 | 原地排序 | 一趟扫描 | 荷兰国旗
+## statement
+给定一个包含红色、白色和蓝色、共 n 个元素的数组 nums，原地对它们进行排序，使得相同颜色的元素相邻，并按照红色、白色、蓝色顺序排列。
+使用整数 0、1 和 2 分别表示红色、白色和蓝色。必须在不使用库内置的 sort 函数的情况下解决这个问题。进阶：仅使用常数空间的一趟扫描算法。
+## examples
+输入：nums = [2,0,2,1,1,0]
+输出：[0,0,1,1,2,2]
+
+输入：nums = [2,0,1]
+输出：[0,1,2]
+## think
+三指针（荷兰国旗）：[0, lo) 全是 0，[lo, i) 全是 1，(hi, n-1] 全是 2，[i, hi] 待处理。
+看到 0 换到 lo，看到 2 换到 hi（换回来的元素还没看过，i 不动）。
+## hint
+维护三个区间，每个指针代表哪一段的边界？
+## best
+一趟三指针，O(n) / O(1)。
+## alt
+计数排序：先数 0、1、2 各几个，再按数量回填，两趟 O(n)，最简单。
+## pitfalls
+和 hi 交换后不能 ++i：换过来的数还没检查。
+## code
+class Solution {
+public:
+    void sortColors(vector<int>& nums) {
+        int lo = 0, i = 0, hi = (int)nums.size() - 1;
+        while (i <= hi) {
+            if (nums[i] == 0) swap(nums[i++], nums[lo++]);
+            else if (nums[i] == 2) swap(nums[i], nums[hi--]);
+            else ++i;
+        }
+    }
+};
+## test
+vector<int> a{2,0,2,1,1,0}; s.sortColors(a); assert((a == vector<int>{0,0,1,1,2,2}));
+vector<int> b{2,0,1}; s.sortColors(b); assert((b == vector<int>{0,1,2}));

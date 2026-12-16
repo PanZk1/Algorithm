@@ -1,0 +1,353 @@
+@@ search-in-rotated-sorted-array
+title: Search in Rotated Sorted Array
+cn: 搜索旋转排序数组
+lc: 33
+level: Medium
+module: binsearch
+signals: 旋转过的有序数组 | 元素互不相同 | 要求 O(log n)
+## statement
+整数数组 nums 按升序排列，数组中的值互不相同。在传递给函数之前，nums 在预先未知的某个下标 k 上进行了旋转，例如 [0,1,2,4,5,6,7] 可能变为 [4,5,6,7,0,1,2]。
+给你旋转后的数组 nums 和一个整数 target，如果 nums 中存在这个目标值，则返回它的下标，否则返回 -1。必须设计 O(log n) 的算法。
+## examples
+输入：nums = [4,5,6,7,0,1,2], target = 0
+输出：4
+
+输入：nums = [4,5,6,7,0,1,2], target = 3
+输出：-1
+
+输入：nums = [1], target = 0
+输出：-1
+## think
+O(log n) → 二分。数组整体不有序，但从 mid 切开，左右两半至少有一半是有序的。
+判断哪半有序：nums[lo] <= nums[mid] 说明左半有序。
+target 落在有序那半的范围内就去那半，否则去另一半。
+## hint
+从中间切一刀，哪一半一定是有序的？怎么判断？
+## best
+一次二分，每步判断有序半边 + target 是否在其范围内。O(log n) / O(1)。
+## alt
+先二分找旋转点（最小值下标），再在对应的有序段上普通二分，两次 O(log n)，思路更直白。
+## pitfalls
+左半有序的判断要用 <=（lo == mid 时左半只有一个元素）。
+## code
+class Solution {
+public:
+    int search(vector<int>& nums, int target) {
+        int lo = 0, hi = (int)nums.size() - 1;
+        while (lo <= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (nums[mid] == target) return mid;
+            if (nums[lo] <= nums[mid]) {                     // 左半有序
+                if (nums[lo] <= target && target < nums[mid]) hi = mid - 1;
+                else lo = mid + 1;
+            } else {                                         // 右半有序
+                if (nums[mid] < target && target <= nums[hi]) lo = mid + 1;
+                else hi = mid - 1;
+            }
+        }
+        return -1;
+    }
+};
+## test
+vector<int> a{4,5,6,7,0,1,2}; assert(s.search(a, 0) == 4); assert(s.search(a, 3) == -1); assert(s.search(a, 5) == 1);
+vector<int> b{1}; assert(s.search(b, 0) == -1);
+
+@@ search-in-rotated-sorted-array-ii
+title: Search in Rotated Sorted Array II
+cn: 搜索旋转排序数组 II
+lc: 81
+level: Medium
+module: binsearch
+signals: 旋转有序数组 | 允许重复 | 判断是否存在
+## statement
+已知存在一个按非降序排列的整数数组 nums，数组中的值不必互不相同。它在某个未知下标上进行了旋转。
+给你旋转后的数组 nums 和一个整数 target，判断 target 是否在数组中，存在返回 true，否则返回 false。
+进阶：重复元素会影响时间复杂度吗？会怎样影响，为什么？
+## examples
+输入：nums = [2,5,6,0,0,1,2], target = 0
+输出：true
+
+输入：nums = [2,5,6,0,0,1,2], target = 3
+输出：false
+## think
+和上一题相同，但 nums[lo] == nums[mid] 时无法判断哪半有序（例如 [1,0,1,1,1]）。
+这种情况下只能 lo++ 排除一个元素，最坏退化到 O(n)——这就是进阶问题的答案。
+## hint
+nums[lo] == nums[mid] 时，你能确定什么？不能确定什么？
+## best
+二分 + 相等时 lo++。平均 O(log n)，最坏 O(n)。
+## alt
+线性扫描 O(n)。在最坏情况下二者一样，但平均情况下二分更好。
+## pitfalls
+三种情况：nums[lo] < nums[mid]（左有序）、>（右有序）、==（lo++）。
+## code
+class Solution {
+public:
+    bool search(vector<int>& nums, int target) {
+        int lo = 0, hi = (int)nums.size() - 1;
+        while (lo <= hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (nums[mid] == target) return true;
+            if (nums[lo] == nums[mid]) { ++lo; continue; }
+            if (nums[lo] < nums[mid]) {
+                if (nums[lo] <= target && target < nums[mid]) hi = mid - 1;
+                else lo = mid + 1;
+            } else {
+                if (nums[mid] < target && target <= nums[hi]) lo = mid + 1;
+                else hi = mid - 1;
+            }
+        }
+        return false;
+    }
+};
+## test
+vector<int> a{2,5,6,0,0,1,2}; assert(s.search(a, 0)); assert(!s.search(a, 3));
+vector<int> b{1,0,1,1,1}; assert(s.search(b, 0));
+
+@@ median-of-two-sorted-arrays
+title: Median of Two Sorted Arrays
+cn: 寻找两个正序数组的中位数
+lc: 4
+level: Hard
+module: binsearch
+also: divide
+signals: 两个有序数组 | 中位数 | 要求 O(log(m+n)) | 第 k 小
+## statement
+给定两个大小分别为 m 和 n 的正序（从小到大）数组 nums1 和 nums2。请你找出并返回这两个正序数组的中位数。
+算法的时间复杂度应该为 O(log(m+n))。
+## examples
+输入：nums1 = [1,3], nums2 = [2]
+输出：2.00000
+
+输入：nums1 = [1,2], nums2 = [3,4]
+输出：2.50000（(2 + 3) / 2）
+## constraints
+0 ≤ m, n ≤ 1000；1 ≤ m + n ≤ 2000
+## think
+中位数 = 第 k 小（总数奇数）或两个第 k 小的平均。
+求两个有序数组的第 k 小：比较 A[k/2-1] 与 B[k/2-1]，较小者及其前面的 k/2 个元素一定不是第 k 小，可以整体丢掉 → 每次 k 减半。
+这就是“对 k 二分”，O(log(m+n))。
+## hint
+比较两个数组各自第 k/2 个元素，较小的那一侧前 k/2 个能排除吗？
+## best
+递归/迭代求第 k 小，每次排除 k/2 个元素，O(log(m+n))。
+更优：在较短数组上二分“切分位置”，O(log min(m,n))，但边界更难写。
+## alt
+归并到第 (m+n)/2 个元素即可停止，O(m+n)，最容易写对，面试中可以先说。
+## pitfalls
+- 某个数组已经用完时，直接返回另一个数组的第 k 个
+- k == 1 时返回两个数组当前首元素的较小值
+## code
+class Solution {
+    // 两个有序数组从 i、j 开始的部分中，第 k 小（k 从 1 开始）
+    int kth(const vector<int>& a, int i, const vector<int>& b, int j, int k) {
+        while (true) {
+            if (i == (int)a.size()) return b[j + k - 1];
+            if (j == (int)b.size()) return a[i + k - 1];
+            if (k == 1) return min(a[i], b[j]);
+            int ni = min(i + k / 2, (int)a.size()) - 1;
+            int nj = min(j + k / 2, (int)b.size()) - 1;
+            if (a[ni] <= b[nj]) { k -= ni - i + 1; i = ni + 1; }
+            else { k -= nj - j + 1; j = nj + 1; }
+        }
+    }
+public:
+    double findMedianSortedArrays(vector<int>& nums1, vector<int>& nums2) {
+        int t = nums1.size() + nums2.size();
+        if (t % 2) return kth(nums1, 0, nums2, 0, t / 2 + 1);
+        return (kth(nums1, 0, nums2, 0, t / 2) + kth(nums1, 0, nums2, 0, t / 2 + 1)) / 2.0;
+    }
+};
+## test
+vector<int> a{1,3}, b{2}; assert(s.findMedianSortedArrays(a, b) == 2.0);
+vector<int> c{1,2}, d{3,4}; assert(s.findMedianSortedArrays(c, d) == 2.5);
+vector<int> e{}, f{1}; assert(s.findMedianSortedArrays(e, f) == 1.0);
+
+@@ find-first-and-last-position-of-element-in-sorted-array
+title: Search for a Range
+cn: 在排序数组中查找元素的第一个和最后一个位置
+lc: 34
+level: Medium
+module: binsearch
+signals: 有序数组 | 重复元素 | 第一个和最后一个位置 | O(log n)
+## statement
+给你一个按照非递减顺序排列的整数数组 nums 和一个目标值 target。请你找出给定目标值在数组中的开始位置和结束位置。
+如果数组中不存在目标值 target，返回 [-1, -1]。必须设计 O(log n) 的算法。
+## examples
+输入：nums = [5,7,7,8,8,10], target = 8
+输出：[3,4]
+
+输入：nums = [5,7,7,8,8,10], target = 6
+输出：[-1,-1]
+
+输入：nums = [], target = 0
+输出：[-1,-1]
+## think
+开始位置 = 第一个 >= target 的位置（lower_bound）。
+结束位置 = 第一个 > target 的位置 - 1（upper_bound - 1）。
+两次二分模板即可。
+## hint
+“最后一个等于 target 的位置”可以换成“第一个大于 target 的位置”来求吗？
+## best
+两次 lower_bound 风格的二分：lb(target) 与 lb(target+1) - 1。O(log n)。
+## alt
+STL：equal_range(nums.begin(), nums.end(), target)，一行搞定，面试时可以提但最好会手写。
+## pitfalls
+lb 结果等于 n 或 nums[lb] != target 时表示不存在；target + 1 在 target = INT_MAX 时会溢出，用 upper_bound 风格更稳。
+## code
+class Solution {
+    // 第一个 nums[i] >= x（strict=false）或 > x（strict=true）的位置
+    int bound(const vector<int>& a, int x, bool strict) {
+        int lo = 0, hi = a.size();
+        while (lo < hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (strict ? a[mid] > x : a[mid] >= x) hi = mid; else lo = mid + 1;
+        }
+        return lo;
+    }
+public:
+    vector<int> searchRange(vector<int>& nums, int target) {
+        int l = bound(nums, target, false);
+        if (l == (int)nums.size() || nums[l] != target) return {-1, -1};
+        return {l, bound(nums, target, true) - 1};
+    }
+};
+## test
+vector<int> a{5,7,7,8,8,10}; assert((s.searchRange(a, 8) == vector<int>{3,4})); assert((s.searchRange(a, 6) == vector<int>{-1,-1}));
+vector<int> b; assert((s.searchRange(b, 0) == vector<int>{-1,-1}));
+
+@@ search-insert-position
+title: Search Insert Position
+cn: 搜索插入位置
+lc: 35
+level: Easy
+module: binsearch
+signals: 有序无重复数组 | 找到返回下标，否则返回插入位置 | lower_bound
+## statement
+给定一个排序数组和一个目标值，在数组中找到目标值，并返回其索引。如果目标值不存在于数组中，返回它将会被按顺序插入的位置。
+请必须使用时间复杂度为 O(log n) 的算法。
+## examples
+输入：nums = [1,3,5,6], target = 5
+输出：2
+
+输入：nums = [1,3,5,6], target = 2
+输出：1
+
+输入：nums = [1,3,5,6], target = 7
+输出：4
+## think
+“找到返回下标、找不到返回插入位置”恰好都是“第一个 >= target 的位置”。
+这是二分模板的标准形态，背下来。
+## hint
+找到和找不到两种情况，能统一成同一个定义吗？
+## best
+左闭右开 lower_bound 模板，O(log n)。
+## alt
+lower_bound(nums.begin(), nums.end(), target) - nums.begin()。
+## pitfalls
+hi 初值是 n（插入到末尾的情况）。
+## code
+class Solution {
+public:
+    int searchInsert(vector<int>& nums, int target) {
+        int lo = 0, hi = nums.size();
+        while (lo < hi) {
+            int mid = lo + (hi - lo) / 2;
+            if (nums[mid] >= target) hi = mid; else lo = mid + 1;
+        }
+        return lo;
+    }
+};
+## test
+vector<int> a{1,3,5,6}; assert(s.searchInsert(a, 5) == 2); assert(s.searchInsert(a, 2) == 1); assert(s.searchInsert(a, 7) == 4); assert(s.searchInsert(a, 0) == 0);
+
+@@ search-a-2d-matrix
+title: Search a 2D Matrix
+cn: 搜索二维矩阵
+lc: 74
+level: Medium
+module: binsearch
+also: matrix
+signals: 每行递增 | 每行首个大于上一行末尾 | 整体是一个有序数组
+## statement
+给你一个满足下述两条属性的 m × n 整数矩阵：每行中的整数从左到右按非严格递增顺序排列；每行的第一个整数大于前一行的最后一个整数。
+给你一个整数 target，如果 target 在矩阵中，返回 true；否则返回 false。
+## examples
+输入：matrix = [[1,3,5,7],[10,11,16,20],[23,30,34,60]], target = 3
+输出：true
+
+输入：matrix = [[1,3,5,7],[10,11,16,20],[23,30,34,60]], target = 13
+输出：false
+## think
+两条属性合起来：按行展开后是一个长度 m×n 的有序数组。
+一维下标 k 对应 matrix[k / n][k % n]，直接二分。
+## hint
+把矩阵按行拼起来会得到什么？
+## best
+虚拟一维数组上二分，O(log(mn)) / O(1)。
+## alt
+从右上角出发：比 target 大就左移，小就下移，O(m + n)。这个方法适用于更弱的条件（LC 240：只保证行列各自递增）。
+## pitfalls
+下标换算 row = k / n，col = k % n（n 是列数）。
+## code
+class Solution {
+public:
+    bool searchMatrix(vector<vector<int>>& matrix, int target) {
+        int m = matrix.size(), n = matrix[0].size();
+        int lo = 0, hi = m * n;
+        while (lo < hi) {
+            int mid = lo + (hi - lo) / 2;
+            int v = matrix[mid / n][mid % n];
+            if (v == target) return true;
+            if (v < target) lo = mid + 1; else hi = mid;
+        }
+        return false;
+    }
+};
+## test
+vector<vector<int>> m{{1,3,5,7},{10,11,16,20},{23,30,34,60}}; assert(s.searchMatrix(m, 3)); assert(!s.searchMatrix(m, 13)); assert(s.searchMatrix(m, 60));
+
+@@ sqrtx
+title: Sqrt(x)
+cn: x 的平方根
+lc: 69
+level: Easy
+module: binsearch
+also: bitmath
+signals: 求整数平方根 | 答案有单调性 | 对答案二分 | 不能用 sqrt
+## statement
+给你一个非负整数 x，计算并返回 x 的算术平方根。由于返回类型是整数，结果只保留整数部分，小数部分将被舍去。
+不允许使用任何内置指数函数和算符，例如 pow(x, 0.5) 或者 x ** 0.5。
+## examples
+输入：x = 4
+输出：2
+
+输入：x = 8
+输出：2（8 的平方根是 2.82842...，舍去小数部分）
+## constraints
+0 ≤ x ≤ 2^31 - 1
+## think
+答案 r 满足 r² ≤ x < (r+1)²，r 越大 r² 越大 → 单调 → 对答案二分。
+找“最后一个 r² ≤ x 的 r” = “第一个 r² > x 的 r” - 1。
+## hint
+判定函数是什么？r² 会不会溢出？
+## best
+在 [0, x+1) 上二分第一个 r*r > x 的 r，答案 r-1。用 long long 防溢出。O(log x)。
+## alt
+牛顿迭代 r = (r + x / r) / 2，收敛极快；或者比较 mid 与 x / mid 避免乘法溢出。
+## pitfalls
+mid * mid 在 int 下会溢出，转 long long。
+## code
+class Solution {
+public:
+    int mySqrt(int x) {
+        long long lo = 0, hi = (long long)x + 1;      // 第一个 r*r > x 的 r
+        while (lo < hi) {
+            long long mid = lo + (hi - lo) / 2;
+            if (mid * mid > x) hi = mid; else lo = mid + 1;
+        }
+        return (int)(lo - 1);
+    }
+};
+## test
+assert(s.mySqrt(4) == 2); assert(s.mySqrt(8) == 2); assert(s.mySqrt(0) == 0); assert(s.mySqrt(1) == 1); assert(s.mySqrt(2147483647) == 46340);
