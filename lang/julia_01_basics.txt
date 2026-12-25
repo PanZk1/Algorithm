@@ -1,0 +1,171 @@
+// Julia 语法速刷 · 第 1 部分：基础、数值、字符串、控制流、函数
+= julia | Julia
+
+@ Julia 1.1 基础与 REPL
+> Julia 是动态类型、即时编译（JIT，基于 LLVM）的语言；函数第一次调用时按参数类型编译。
+> REPL 模式：`?` 帮助、`]` 包管理、`;` shell、`Backspace` 返回。
+> 变量名可以用 Unicode：在 REPL 输入 `\alpha` 再按 Tab 得到 α。
+> 注释：`#` 单行，`#= ... =#` 多行。
+进入包管理模式 || 在 REPL 中按 ]
+查看函数帮助 || 在 REPL 中按 ? 再输入函数名
+在 REPL 中执行 shell 命令 || 按 ; 进入 shell 模式
+输入希腊字母 α || \alpha 然后按 Tab
+多行注释 || #= ... =#
+上一个结果 || ans
+运行脚本文件 || include("file.jl") 或命令行 julia file.jl
+打印并换行 || println(x)
+打印不换行 || print(x)
+显示带类型的调试输出 || @show x
+字符串插值 || "x = $x, sum = $(a + b)"
+查看值的类型 || typeof(x)
+退出 REPL || exit() 或 Ctrl-D
+语句末尾的分号在 REPL 中 || 抑制结果显示
+一行写多个语句 || 用分号分隔
+命令行传入的参数 || ARGS 数组
+Julia 是编译型还是解释型 || 即时编译：函数首次按具体参数类型调用时编译成机器码
+“首次运行慢”的原因 || 首次调用要 JIT 编译（time to first plot / TTFX）
+查看函数生成的 LLVM IR || @code_llvm f(1)
+查看函数生成的汇编 || @code_native f(1)
+
+@ Julia 1.2 数值类型
+> 整数默认 `Int`（64 位平台为 Int64），溢出时回绕，不报错。
+> `/` 总是返回浮点数；整数除法用 `÷` 或 `div`；取余 `%` 或 `rem`，取模 `mod`。
+> 大整数用 `BigInt`，有理数 `1//3`，复数 `1 + 2im`。
+64 位平台上 typeof(1) || Int64
+typeof(1.0) || Float64
+1 / 2 的结果 || 0.5（/ 总是浮点除法）
+整数除法 7 ÷ 2 || 3
+div(-7, 2) || -3（向零取整）
+fld(-7, 2) || -4（向下取整）
+-7 % 2 和 mod(-7, 2) || -1 和 1
+2^10 || 1024
+2^64 对 Int64 || 0（溢出回绕）
+typemax(Int64) + 1 || typemin(Int64)，回绕不报错
+大整数 || big(2)^100 或 BigInt
+有理数 1//3 + 1//6 || 1//2
+复数 || 1 + 2im
+虚数单位 || im
+float 字面量 1e3 的类型 || Float64
+Float32 字面量 || 1.0f0
+科学计数法 1e-9 || Float64 的 10^-9
+无穷大和 NaN || Inf 和 NaN
+NaN == NaN || false
+isequal(NaN, NaN) || true
+0.1 + 0.2 ≈ 0.3 || true（≈ 是 isapprox）
+数字中的下划线 1_000_000 || 合法，提高可读性
+十六进制字面量 0xff 的类型 || UInt8
+二进制字面量 0b101 || UInt8 值 5
+数值乘以变量可省略乘号 || 2x 表示 2*x
+整数转浮点 || Float64(3) 或 float(3)
+浮点转整数（必须是整数值） || Int(3.0)；Int(3.5) 报 InexactError
+浮点截断取整 || trunc(Int, 3.7)
+四舍五入取整 || round(Int, 2.5) 得到 2（银行家舍入，取偶）
+向上 / 向下取整为 Int || ceil(Int, x) / floor(Int, x)
+取最大最小值 || max(a, b) / min(a, b)
+绝对值 || abs(x)
+整数平方根 || isqrt(n)
+最大公约数 || gcd(a, b)
+位运算与、或、异或 || a & b、a | b、xor(a, b) 或 a ⊻ b
+左移和右移 || << 和 >>（>>> 为逻辑右移）
+二进制中 1 的个数 || count_ones(x)
+机器精度 || eps(Float64)
+
+@ Julia 1.3 字符串与字符
+> 字符串是不可变的 UTF-8 序列；字符 `Char` 用单引号，字符串用双引号。
+> 索引是字节索引，不是字符索引；非 ASCII 字符串要用 `eachindex`、`nextind`。
+> 拼接用 `*`（不是 `+`），重复用 `^`。
+拼接字符串 || "a" * "b" 或 string("a", "b")
+重复字符串 "ab" 三次 || "ab"^3
+字符串长度（字符数） || length(s)
+字符串字节数 || sizeof(s) 或 ncodeunits(s)
+s[1] 的类型 || Char
+s[1:3] 的类型 || String（按字节索引）
+最后一个字符 || s[end]
+"中文"[2] || 报错 StringIndexError（2 不是合法的字符起始字节）
+安全遍历字符 || for c in s
+字符的码点 || Int('a') 得到 97
+码点转字符 || Char(97)
+字符串转整数 || parse(Int, "42")
+字符串转浮点 || parse(Float64, "3.5")
+解析失败返回 nothing || tryparse(Int, "x")
+数字转字符串 || string(42)
+分割字符串 || split("a,b,c", ",")
+连接数组为字符串 || join(["a", "b"], ",")
+去掉首尾空白 || strip(s)
+大小写转换 || uppercase(s) / lowercase(s)
+是否以某串开头 || startswith(s, "ab")
+是否包含子串 || occursin("ab", s)
+查找子串位置 || findfirst("ab", s)，返回范围或 nothing
+替换 || replace(s, "a" => "b")
+正则字面量 || r"\d+"
+正则匹配 || match(r"\d+", s)，结果 m.match
+所有匹配 || eachmatch(r"\d+", s)
+字符串反转 || reverse(s)
+原始字符串 || raw"C:\path"
+多行字符串 || """ ... """
+字符串可变吗 || 不可变
+高效拼接很多片段 || 用 IOBuffer 或 join，避免循环里 *
+带格式输出 || using Printf; @printf("%.2f\n", x)
+格式化成字符串 || @sprintf("%05d", 42)
+Symbol 是什么 || 驻留的标识符 :name，比较很快，常用作键
+字符串转 Symbol || Symbol("abc")
+
+@ Julia 1.4 控制流
+> 块用 `end` 结束；`if/elseif/else`、`for`、`while`、`begin ... end`、`let ... end`。
+> 条件必须是 Bool，`if 1` 会报错（不像 C 那样自动转换）。
+> `&&` 和 `||` 短路，常用于简写：`x > 0 || error("...")`。
+for 循环 1 到 n || for i in 1:n ... end
+步长为 2 的范围 || 1:2:n
+倒序范围 || n:-1:1
+同时遍历下标和值 || for (i, x) in enumerate(v)
+同时遍历两个数组 || for (a, b) in zip(x, y)
+嵌套循环简写 || for i in 1:3, j in 1:3
+if 1 ... end 在 Julia 中 || 报错 TypeError：条件必须是 Bool
+三元运算 || cond ? a : b
+短路简写：x 为负时报错 || x >= 0 \|\| error("negative")
+条件执行简写 || cond && println("yes")
+跳出循环 || break
+跳到下一次迭代 || continue
+while 循环 || while cond ... end
+if 也是表达式吗 || 是，有返回值：y = if x > 0 "pos" else "neg" end
+begin 块 || 把多个表达式组成一个，值为最后一个表达式
+let 块 || 创建新的局部作用域
+for 循环内定义的变量在循环外 || 不可见（循环体是新的局部作用域）
+脚本顶层在 for 中修改全局变量 || 需要 global x（REPL 中有软作用域规则不需要）
+没有 do-while 的替代 || while true ... cond \|\| break end
+遍历字典的键值 || for (k, v) in d
+迭代器协议 || iterate(itr) 和 iterate(itr, state)，返回 (值, 状态) 或 nothing
+
+@ Julia 1.5 函数
+> 定义：`function f(x) ... end` 或单行 `f(x) = x^2`；最后一个表达式就是返回值。
+> 关键字参数放在分号之后：`f(x; scale=1)`；可变参数 `f(args...)`。
+> 约定：会修改参数的函数名以 `!` 结尾，如 `sort!`、`push!`。
+> 参数按共享传递：函数内修改可变对象会影响调用者，重新绑定变量不会。
+单行函数定义 || f(x) = x^2
+函数的返回值 || 最后一个表达式的值，或 return 显式返回
+返回多个值 || return a, b（实际返回元组），调用 x, y = f()
+默认参数 || f(x, y=2) = x + y
+关键字参数 || f(x; scale=1.0) = x * scale
+调用时传关键字参数 || f(3; scale=2) 或 f(3, scale=2)
+必填关键字参数 || f(; name) 不给默认值
+可变参数 || f(args...) = sum(args)
+把数组展开传参 || f(v...)
+匿名函数 || x -> x^2
+多参数匿名函数 || (x, y) -> x + y
+函数名后加 ! 的约定 || 会修改（至少第一个）参数
+sort 和 sort! 的区别 || sort 返回新数组；sort! 原地排序
+函数内给数组元素赋值会影响调用者吗 || 会，数组按共享传递
+函数内 v = [0] 会影响调用者吗 || 不会，只是重新绑定局部变量
+do 语法 || map(v) do x; x^2; end 等价于 map(x -> x^2, v)
+函数组合 || (f ∘ g)(x) 等价于 f(g(x))
+管道 || x |> f 等价于 f(x)
+函数作为参数 || map(sqrt, v)
+闭包 || 捕获外部变量的函数
+声明参数类型 || f(x::Int) = ...
+声明返回类型 || f(x)::Float64 = ...
+运算符也是函数 || +(1, 2) 得到 3
+给运算符定义新方法 || Base.:+(a::Vec, b::Vec) = ...
+@inline 的作用 || 提示编译器内联
+递归函数 || fib(n) = n < 2 ? n : fib(n-1) + fib(n-2)
+nothing 是什么 || 无值，类型 Nothing；无返回值的函数返回 nothing
+函数的方法列表 || methods(f)

@@ -1,0 +1,280 @@
+// C++ 语法速刷 · 第 3 部分：模板、类型推导、STL
+= cpp | C++
+
+@ C++ 3.1 函数模板与类模板
+> 模板在使用时按实参实例化；定义通常放在头文件里。
+> 函数模板可以推导模板参数，类模板在 C++17 起支持类模板实参推导（CTAD）。
+> 非类型模板参数可以是整数、枚举、指针，C++20 起也可以是浮点和字面类类型。
+函数模板声明 || template<typename T> T max(T a, T b)
+typename 和 class 在模板参数中 || 等价
+max(1, 2.0) 对 template<class T> T max(T, T) || 推导冲突，编译错误
+显式指定模板参数 || max<double>(1, 2.0)
+类模板声明 || template<class T> class Stack { ... };
+CTAD 例子（C++17） || std::vector v{1, 2, 3}; 推导为 vector<int>
+非类型模板参数例子 || template<int N> struct Buf { char d[N]; };
+模板默认参数 || template<class T, class Alloc = std::allocator<T>>
+模板定义为什么通常放头文件 || 实例化时需要看到完整定义
+依赖名前需要 typename 的场景 || typename T::value_type x;
+依赖模板名需要 template 关键字 || t.template get<0>()
+全特化写法 || template<> struct Hash<int> { ... };
+偏特化写法 || template<class T> struct Is<T*> { ... };
+函数模板能偏特化吗 || 不能，用重载代替
+模板别名 || template<class T> using Vec = std::vector<T>;
+变量模板（C++14） || template<class T> constexpr T pi = T(3.14159);
+可变参数模板展开打印 || (std::cout << ... << args);
+折叠表达式求和 || (args + ...)
+折叠表达式四种形式 || (pack op ...)、(... op pack)、(pack op ... op init)、(init op ... op pack)
+模板实例化发生在什么时候 || 编译期，按实际使用的类型生成代码
+显式实例化声明 || extern template class std::vector<MyType>;
+
+@ C++ 3.2 类型推导：auto 与 decltype
+> `auto` 推导会去掉引用和顶层 const；要保留就写 `auto&` 或 `const auto&`。
+> `decltype(expr)`：对未加括号的名字给出声明类型；对表达式按值类别给出 T / T& / T&&。
+> `decltype(auto)` 按 decltype 规则推导，常用于完美返回。
+const int ci = 1; auto a = ci; a 的类型 || int（顶层 const 被去掉）
+const int ci = 1; auto& r = ci; r 的类型 || const int&
+int& ri = x; auto a = ri; a 的类型 || int（引用被去掉）
+auto* p = &x; p 的类型 || int*
+auto 推导数组 int arr[3]; auto a = arr; || int*（退化为指针）
+auto& a = arr;（arr 为 int[3]） || int(&)[3]
+decltype(auto) 的用途 || 按 decltype 规则推导返回类型，保留引用
+auto 用于 lambda 参数（C++14） || 泛型 lambda：[](auto x) { ... }
+函数参数用 auto（C++20） || 简写函数模板：void f(auto x)
+std::declval<T>() 的用途 || 在未求值上下文中“构造”T 的值，用于 decltype
+std::remove_cvref_t<T> || 去掉引用和 const/volatile（C++20）
+std::decay_t<T> 做什么 || 模拟按值传参的退化：去引用、去 cv、数组和函数转指针
+std::is_same_v<A, B> || 判断两个类型是否完全相同
+typeid 和 decltype 的区别 || typeid 运行期得到类型信息；decltype 编译期得到类型
+
+@ C++ 3.3 SFINAE、type_traits 与 concepts
+> SFINAE：模板参数替换失败不是错误，只是从候选集中移除。
+> `std::enable_if_t<cond, T>` 实现条件启用；C++20 用 concepts 和 `requires` 更清晰。
+> `<type_traits>` 提供编译期类型判断和变换。
+SFINAE 全称 || Substitution Failure Is Not An Error
+enable_if 限制只接受整数类型 || template<class T, std::enable_if_t<std::is_integral_v<T>, int> = 0>
+concept 定义 || template<class T> concept Number = std::is_arithmetic_v<T>;
+使用 concept 约束模板 || template<Number T> T add(T a, T b)
+requires 子句 || template<class T> requires std::integral<T> void f(T)
+requires 表达式检查成员 || requires(T t) { t.size(); }
+简写约束 auto（C++20） || void f(std::integral auto x)
+标准 concept：可比较全序 || std::totally_ordered<T>
+标准 concept：可调用 || std::invocable<F, Args...>
+std::is_integral_v<T> || T 是否整数类型（含 bool、char）
+std::is_trivially_copyable_v<T> || 是否可按位复制（memcpy 安全）
+std::conditional_t<B, X, Y> || B 为真得 X，否则得 Y
+std::is_base_of_v<B, D> || D 是否派生自 B（或同类）
+if constexpr 与 SFINAE 相比 || 在函数体内按类型分支，更易读
+std::void_t 的用途 || 检测表达式是否合法的 SFINAE 工具
+static_assert 搭配 type_traits || static_assert(std::is_copy_constructible_v<T>);
+
+@ C++ 3.4 lambda 与函数对象
+> 写法：`[捕获](参数) mutable noexcept -> 返回类型 { 函数体 }`。
+> 捕获：`[=]` 按值、`[&]` 按引用、`[x, &y]` 指定、`[this]` 捕获 this、`[*this]`（C++17）拷贝对象、`[v = std::move(v)]` 初始化捕获（C++14）。
+> 按值捕获的变量默认不可修改，要改加 `mutable`；按引用捕获要注意生命期。
+按引用捕获所有外部变量 || [&]
+按值捕获所有外部变量 || [=]
+只按引用捕获 sum || [&sum]
+lambda 中修改按值捕获的变量 || 加 mutable：[x]() mutable { ++x; }
+初始化捕获（移动进 lambda） || [p = std::move(ptr)] { ... }
+捕获 this 的成员访问 || [this] { return member; }
+C++20 中 [=] 隐式捕获 this || 已弃用，应显式写 [=, this]
+lambda 返回悬空引用的常见原因 || 按引用捕获的局部变量已销毁（如异步执行）
+递归 lambda 写法（C++14） || auto f = [&](auto&& self, int n) -> int { return n ? n * self(self, n - 1) : 1; };
+递归 lambda 用 std::function || std::function<int(int)> f = [&](int n) { return n ? n * f(n - 1) : 1; };
+递归 lambda 用 deducing this（C++23） || auto f = [](this auto&& self, int n) -> int { ... };
+无捕获 lambda 能转函数指针吗 || 能
+lambda 的类型 || 唯一的匿名闭包类型，用 auto 保存
+sort 按降序的 lambda || sort(v.begin(), v.end(), [](int a, int b) { return a > b; });
+按 pair 的 second 升序排序 || [](auto& a, auto& b) { return a.second < b.second; }
+立即调用的 lambda（IIFE） || const auto x = [&] { ... return v; }();
+std::bind 的现代替代 || lambda
+std::invoke 的用途 || 统一调用函数、成员函数指针、函数对象
+std::greater<>() 是什么 || 透明函数对象，用 > 比较，可用于降序排序
+lambda 在 constexpr 中（C++17） || lambda 隐式 constexpr（满足条件时）
+
+@ C++ 3.5 vector 深入
+> vector 元素连续存储；size 是元素个数，capacity 是已分配空间。
+> 扩容（通常 1.5 或 2 倍）会使所有迭代器、指针、引用失效；erase/insert 使其后的迭代器失效。
+> `emplace_back` 原地构造，`push_back` 拷贝或移动已有对象。
+v.size() 和 v.capacity() 的区别 || 元素个数 / 已分配可容纳的元素个数
+reserve(n) 之后 size 会变吗 || 不会，只改变容量
+resize(n) 对 size 的影响 || size 变为 n，多出来的元素值初始化
+shrink_to_fit() || 请求释放多余容量（非强制）
+clear() 后 capacity || 通常不变
+emplace_back 和 push_back 的区别 || emplace_back 用参数原地构造；push_back 接收已有对象
+删除所有等于 x 的元素（C++20） || std::erase(v, x);
+erase-remove 惯用法（C++20 前） || v.erase(remove(v.begin(), v.end(), x), v.end());
+边遍历边删除的正确写法 || it = v.erase(it); 否则 ++it
+vector<bool> 的特殊之处 || 按位压缩存储，元素不是真正的 bool&
+v.data() || 返回指向底层数组的指针
+v.front() 对空 vector || 未定义行为
+v.at(i) 越界 || 抛出 std::out_of_range
+插入到开头的复杂度 || O(n)
+assign(n, val) || 把内容替换为 n 个 val
+用迭代器区间构造 || vector<int> v(s.begin(), s.end());
+二维 vector 每行长度可以不同吗 || 可以（锯齿数组）
+swap 两个 vector 的复杂度 || O(1)，交换内部指针
+vector 存引用 vector<int&> || 不行，用 std::reference_wrapper<int> 或指针
+insert 区间 v.insert(v.end(), a.begin(), a.end()) || 把 a 追加到 v 末尾
+
+@ C++ 3.6 string 与 string_view
+> `std::string` 管理自己的内存；短字符串通常有 SSO（小字符串优化），不堆分配。
+> `std::string_view`（C++17）是不拥有数据的只读视图，生命期必须短于底层字符串。
+> 查找失败返回 `std::string::npos`。
+s.substr(pos, len) 返回 || 新的 string（拷贝）
+s.find("ab") 找不到返回 || std::string::npos
+从后往前查找 || s.rfind(x)
+判断前缀（C++20） || s.starts_with("ab")
+判断后缀（C++20） || s.ends_with(".txt")
+判断包含（C++23） || s.contains("ab")
+string 转 int || std::stoi(s)
+string 转 long long || std::stoll(s)
+string 转 double || std::stod(s)
+stoi("abc") 的结果 || 抛出 std::invalid_argument
+数字转 string || std::to_string(x)
+高性能无异常的数字解析 || std::from_chars（<charconv>）
+string 拼接 a + b 的复杂度 || O(|a| + |b|)，产生新字符串
+循环里 s = s + c 的问题 || 每次复制，O(n²)；用 s += c 或 push_back
+string 删除末尾字符 || s.pop_back()
+插入字符串 || s.insert(pos, "xy")
+替换子串 || s.replace(pos, len, "new")
+转小写 || transform(s.begin(), s.end(), s.begin(), ::tolower)
+按空格分词 || istringstream iss(s); while (iss >> w) ...
+按字符分割 || getline(iss, tok, ',')
+string_view 能修改内容吗 || 不能，只读
+string_view 指向临时 string 的问题 || 临时对象销毁后悬空
+string_view::substr 的复杂度 || O(1)，不拷贝
+c_str() 返回 || 以 '\0' 结尾的 const char*
+字符 c 是否是数字 || isdigit(c)（<cctype>）
+字符转数字 '7' → 7 || c - '0'
+字符串反转 || std::reverse(s.begin(), s.end())
+SSO 是什么 || 小字符串优化：短字符串直接存在对象内部，不分配堆内存
+string 比较 a < b || 按字典序
+
+@ C++ 3.7 关联容器与无序容器
+> `map`/`set` 基于红黑树，有序，操作 O(log n)；`unordered_map`/`unordered_set` 基于哈希表，平均 O(1)，最坏 O(n)。
+> `m[k]` 在键不存在时插入默认值；只查询用 `find`、`count` 或 `contains`（C++20）。
+> 删除元素只使指向该元素的迭代器失效（unordered 容器 rehash 会使所有迭代器失效）。
+m[k] 在键不存在时 || 插入值初始化的元素并返回引用
+只判断键是否存在（C++20） || m.contains(k)
+C++17 前判断键是否存在 || m.count(k) 或 m.find(k) != m.end()
+不插入地读取 const map || m.at(k)（不存在抛异常）或 find
+插入但不覆盖已有值 || m.insert({k, v}) 或 m.try_emplace(k, v)
+插入或覆盖（C++17） || m.insert_or_assign(k, v)
+insert 的返回值 || pair<iterator, bool>，bool 表示是否新插入
+map 按键有序遍历的顺序 || 键的升序（默认 std::less）
+降序 map || std::map<int, int, std::greater<int>>
+lower_bound(k) 返回 || 第一个键 ≥ k 的迭代器
+upper_bound(k) 返回 || 第一个键 > k 的迭代器
+map 中最大的键 || m.rbegin()->first
+set 删除最小元素 || s.erase(s.begin())
+multiset 只删除一个 x || s.erase(s.find(x))
+multiset 的 erase(x) || 删除所有等于 x 的元素
+遍历时删除 map 元素 || it = m.erase(it);
+修改 map 的键 || 不能直接改；C++17 用 extract 取出节点改键后再 insert
+unordered_map 预留桶 || m.reserve(n)
+unordered_map 的负载因子 || 元素数 / 桶数，超过 max_load_factor 会 rehash
+pair 作为 unordered_map 的键 || 需要自定义哈希函数
+unordered_map 遍历顺序 || 未指定，不可依赖
+map 的迭代器类型 || 双向迭代器，*it 是 pair<const K, V>
+std::flat_map（C++23） || 基于有序 vector 的关联容器，查找快、插入慢
+
+@ C++ 3.8 栈、队列、堆、deque、list
+> 适配器：`stack`、`queue`、`priority_queue` 包装底层容器，不支持迭代。
+> `priority_queue` 默认大根堆；小根堆用 `greater<T>`，或存负数。
+> `deque` 两端 O(1) 增删，支持随机访问，但元素不连续；`list` 是双向链表，任意位置 O(1) 插删。
+stack 取栈顶 || s.top()
+stack 的 pop() 返回值 || void，需要先 top() 再 pop()
+queue 取队首 / 队尾 || q.front() / q.back()
+priority_queue 默认是 || 大根堆（top 为最大值）
+小根堆声明 || priority_queue<int, vector<int>, greater<int>> pq;
+pair 的小根堆按 first 排 || priority_queue<pair<int,int>, vector<pair<int,int>>, greater<>>
+自定义比较的堆 || auto cmp = [](auto& a, auto& b) { return a.d > b.d; }; priority_queue<T, vector<T>, decltype(cmp)> pq(cmp);
+priority_queue 的 push / pop 复杂度 || O(log n)
+priority_queue 能修改已有元素的优先级吗 || 不能；常用懒删除（弹出时跳过过期项）
+从 vector 建堆 || std::make_heap(v.begin(), v.end()) 或用迭代器构造 priority_queue，O(n)
+deque 的两端操作 || push_front / push_back / pop_front / pop_back
+单调队列用什么容器 || deque
+list 的 splice || 把另一个 list 的节点移过来，O(1)
+list 排序 || l.sort()（std::sort 需要随机访问迭代器）
+forward_list || 单向链表，没有 size()
+stack 的默认底层容器 || deque
+清空 queue || q = {}; 或 swap 一个空 queue
+
+@ C++ 3.9 迭代器
+> 迭代器分类：输入、输出、前向、双向、随机访问、连续（C++20）。
+> `begin()` 指向首元素，`end()` 指向尾后位置（不可解引用）。
+> 迭代器失效是常见 bug：容器结构改变后继续使用旧迭代器是 UB。
+end() 能解引用吗 || 不能，它指向尾后位置
+反向迭代器遍历 || for (auto it = v.rbegin(); it != v.rend(); ++it)
+只读迭代器 || cbegin() / cend()
+随机访问迭代器支持的操作 || it + n、it[n]、it2 - it1、<
+std::advance(it, n) || 把迭代器前进 n 步（对非随机访问迭代器为 O(n)）
+std::next(it) / std::prev(it) || 返回前进 / 后退一步的新迭代器
+std::distance(a, b) || 两个迭代器之间的元素个数
+反向迭代器转正向 || rit.base()（指向下一个位置）
+插入迭代器 back_inserter(v) || 写入时调用 push_back
+迭代器下标 it - v.begin() || 得到元素下标
+map 的迭代器支持 it + 1 吗 || 不支持，只能 ++ 或 std::next
+unordered_map 插入元素后迭代器 || 若触发 rehash，全部失效
+vector 末尾 push_back 后 end() || 失效（即使没扩容）
+istream_iterator 读入 || vector<int> v(istream_iterator<int>(cin), {});
+
+@ C++ 3.10 algorithm 与 numeric
+> 算法作用于迭代器区间 `[first, last)`；C++20 的 `std::ranges::` 版本可直接传容器。
+> 有序区间的算法（二分、合并、集合运算）要求输入已排序。
+> 很多算法返回迭代器，要和 `end()` 比较。
+排序整个 vector || sort(v.begin(), v.end())
+ranges 排序（C++20） || std::ranges::sort(v)
+稳定排序 || stable_sort
+std::sort 的复杂度 || O(n log n)（introsort）
+只排好前 k 个 || partial_sort(v.begin(), v.begin() + k, v.end())
+找第 k 小（不完全排序） || nth_element(v.begin(), v.begin() + k, v.end())，平均 O(n)
+二分查找是否存在 || binary_search(v.begin(), v.end(), x)
+第一个 ≥ x 的位置 || lower_bound(v.begin(), v.end(), x)
+第一个 > x 的位置 || upper_bound(v.begin(), v.end(), x)
+有序数组中 x 出现的次数 || upper_bound(...) - lower_bound(...)
+去重（先排序） || v.erase(unique(v.begin(), v.end()), v.end())
+求和 || accumulate(v.begin(), v.end(), 0LL)
+accumulate 初值写 0 对 long long 求和的坑 || 结果类型是 int，会溢出；初值写 0LL
+求最大值 || *max_element(v.begin(), v.end())
+同时求最小和最大 || auto [mn, mx] = minmax_element(v.begin(), v.end());
+填充递增序列 0,1,2,... || iota(v.begin(), v.end(), 0)
+前缀和 || partial_sum(a.begin(), a.end(), p.begin())
+统计等于 x 的个数 || count(v.begin(), v.end(), x)
+按条件统计 || count_if(v.begin(), v.end(), pred)
+查找第一个满足条件的元素 || find_if(v.begin(), v.end(), pred)
+全部满足 / 存在 / 都不满足 || all_of / any_of / none_of
+反转 || reverse(v.begin(), v.end())
+旋转（左移 k 位） || rotate(v.begin(), v.begin() + k, v.end())
+下一个排列 || next_permutation(v.begin(), v.end())，返回是否还有下一个
+随机打乱 || shuffle(v.begin(), v.end(), std::mt19937{std::random_device{}()})
+两个有序区间合并 || merge(a.begin(), a.end(), b.begin(), b.end(), back_inserter(c))
+有序集合交集 || set_intersection(...)
+transform 把每个元素平方 || transform(v.begin(), v.end(), v.begin(), [](int x) { return x * x; })
+最大公约数（C++17） || std::gcd(a, b)（<numeric>）
+最小公倍数（C++17） || std::lcm(a, b)
+clamp（C++17） || std::clamp(x, lo, hi)
+复制满足条件的元素 || copy_if(a.begin(), a.end(), back_inserter(b), pred)
+按条件划分 || partition(v.begin(), v.end(), pred) 返回第二组起点
+reduce 与 accumulate 的区别 || reduce 不保证顺序，可并行（需结合律）
+并行排序（C++17） || sort(std::execution::par, v.begin(), v.end())
+
+@ C++ 3.11 ranges 与 views（C++20）
+> ranges 算法直接接收容器：`std::ranges::sort(v)`。
+> views 是惰性的视图，用 `|` 组合：`v | views::filter(f) | views::transform(g)`。
+> views 不拥有数据，底层容器要活得比视图久。
+取偶数并平方的视图 || v | std::views::filter([](int x){ return x % 2 == 0; }) | std::views::transform([](int x){ return x * x; })
+生成 0..9 的视图 || std::views::iota(0, 10)
+取前 3 个 || v | std::views::take(3)
+跳过前 3 个 || v | std::views::drop(3)
+反向视图 || v | std::views::reverse
+遍历 map 的所有键 || m | std::views::keys
+视图是惰性还是立即求值 || 惰性，遍历时才计算
+把视图变成 vector（C++23） || auto r = view | std::ranges::to<std::vector>();
+ranges::find 的投影参数 || std::ranges::find(people, "Ann", &Person::name)
+按成员排序（投影） || std::ranges::sort(v, {}, &P::age)
+enumerate（C++23） || for (auto [i, x] : std::views::enumerate(v))
+zip（C++23） || for (auto [a, b] : std::views::zip(x, y))
+std::span 是什么（C++20） || 连续序列的非拥有视图（指针 + 长度）
+span 作为函数参数的好处 || 一个签名接受数组、vector、array

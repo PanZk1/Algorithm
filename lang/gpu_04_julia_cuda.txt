@@ -1,0 +1,137 @@
+// GPU 速刷 · 第 4 部分：Julia CUDA.jl
+= gpu | GPU
+
+@ GPU 4.1 CUDA.jl 入门与 CuArray
+> `using CUDA`；`CuArray` 是显存上的数组，大多数数组操作和广播直接在 GPU 上运行。
+> 数据搬运：`CuArray(x)` 或 `cu(x)` 拷到 GPU（`cu` 会把 Float64 转成 Float32），`Array(d)` 拷回 CPU。
+> 禁止标量索引：`d[1]` 会逐元素在 CPU 与 GPU 间传输，非常慢；交互环境下会警告，脚本中可设 `CUDA.allowscalar(false)`。
+加载 CUDA.jl || using CUDA
+检查 GPU 是否可用 || CUDA.functional()
+查看 CUDA 版本和设备信息 || CUDA.versioninfo()
+CPU 数组拷到 GPU（保持类型） || d = CuArray(x)
+cu(x) 和 CuArray(x) 的区别 || cu 会把 Float64 转成 Float32（更适合 GPU）
+GPU 数组拷回 CPU || Array(d)
+在 GPU 上创建全零数组 || CUDA.zeros(Float32, n)
+在 GPU 上创建随机数组 || CUDA.rand(Float32, n)
+GPU 上的正态随机数 || CUDA.randn(Float32, n)
+GPU 上未初始化数组 || CuArray{Float32}(undef, n)
+GPU 上填充常数 || CUDA.fill(1f0, n)
+CuArray 的元素类型和维度写法 || CuArray{Float32, 2}
+标量索引 d[1] 的问题 || 每次访问都同步并在 CPU/GPU 间拷贝，极慢
+禁止标量索引 || CUDA.allowscalar(false)
+确实需要标量访问时 || CUDA.@allowscalar d[1]
+GPU 上的广播 || d .= d .* 2f0 .+ 1f0，自动编译成一个 GPU kernel
+GPU 数组的归约 || sum(d)、maximum(d)、mapreduce(f, +, d)
+GPU 上的矩阵乘法 || A * B（调用 CUBLAS）
+GPU 上解线性方程 || A \ b（调用 CUSOLVER）
+GPU 上排序 || sort!(d)
+GPU 上的 FFT || using CUDA.CUFFT; fft(d)（AbstractFFTs 接口）
+查看显存使用 || CUDA.memory_status()
+手动释放 GPU 数组 || CUDA.unsafe_free!(d)
+触发 GC 回收显存 || GC.gc(); CUDA.reclaim()
+为什么 GPU 上优先用 Float32 || 大多数 GPU 的 Float32 吞吐远高于 Float64
+1.0 和 1f0 在 GPU 代码中的区别 || 1.0 是 Float64 会让计算升到双精度；1f0 是 Float32
+
+@ GPU 4.2 写 kernel：@cuda 与索引
+> kernel 就是普通 Julia 函数，返回 `nothing`；用 `@cuda threads=... blocks=... f(args...)` 启动。
+> 索引函数：`threadIdx()`、`blockIdx()`、`blockDim()`、`gridDim()`，返回带 `.x .y .z` 的元组，**从 1 开始**。
+> 一维全局下标：`i = (blockIdx().x - 1) * blockDim().x + threadIdx().x`。
+> kernel 参数里的 CuArray 会自动转成设备端的 `CuDeviceArray`。
+启动 kernel || @cuda threads=256 blocks=cld(n, 256) kernel!(y, x)
+kernel 函数的返回值要求 || 返回 nothing（最后写 return 或 return nothing）
+CUDA.jl 中 threadIdx().x 从几开始 || 1
+CUDA.jl 一维全局下标 || i = (blockIdx().x - 1) * blockDim().x + threadIdx().x
+为什么要减 1 || blockIdx 从 1 开始，第一个 block 的偏移应为 0
+越界检查 || if i <= length(y) ... end
+向上取整除法 || cld(n, 256)
+二维启动配置 || @cuda threads=(16, 16) blocks=(cld(W, 16), cld(H, 16)) k!(A)
+CUDA.jl 中的 grid-stride 循环 || for i in index:stride:length(y)，其中 stride = gridDim().x * blockDim().x
+kernel 中的数组参数类型 || CuDeviceArray（由 CuArray 自动转换）
+kernel 中能分配新数组吗 || 不能动态分配 GPU 堆数组；用预分配的输出或共享内存
+CUDA.jl 中kernel 中打印 || @cuprintln("i = ", i)
+kernel 必须类型稳定吗 || 是，否则编译失败或报动态调用错误
+查看 kernel 的 LLVM IR || @device_code_llvm @cuda k!(y, x)
+查看 kernel 的 PTX || @device_code_ptx @cuda k!(y, x)
+查看 kernel 的 SASS || @device_code_sass @cuda k!(y, x)
+检查 kernel 的类型推断 || @device_code_warntype @cuda k!(y, x)
+只编译不启动 || k = @cuda launch=false kernel!(y, x)
+自动选择线程数 || config = launch_configuration(k.fun); threads = min(n, config.threads)
+用编译好的 kernel 启动 || k(y, x; threads, blocks)
+kernel 中使用 @inbounds || 去掉边界检查，提升性能
+kernel 抛出异常（如越界） || 报 KernelException，打印设备端错误信息
+kernel 中调用数学函数 || 直接用 sin、exp 等，会映射到 CUDA 的 libdevice
+
+@ GPU 4.3 同步、共享内存与原子操作
+> 等 GPU 完成：`synchronize()` 或 `CUDA.@sync`；计时用 `CUDA.@time` 或 `CUDA.@elapsed`。
+> block 内同步：`sync_threads()`；共享内存：`CuStaticSharedArray(T, dims)`、`CuDynamicSharedArray(T, dims)`（启动时给 `shmem=字节数`）。
+> 原子操作：`CUDA.@atomic a[i] += v`，或底层的 `CUDA.atomic_add!(pointer(a, i), v)`。
+等待 GPU 完成 || synchronize() 或 CUDA.@sync
+测量 GPU 代码时间 || CUDA.@time f()（会同步）
+只返回耗时（秒） || CUDA.@elapsed f()
+用 BenchmarkTools 测 GPU 代码 || @btime CUDA.@sync f($d)
+为什么测时间要同步 || kernel 启动是异步的，不同步只测到启动时间
+CUDA.jl 中block 内同步 || sync_threads()
+静态共享内存 || s = CuStaticSharedArray(Float32, 256)
+二维静态共享内存 || CuStaticSharedArray(Float32, (16, 16))
+动态共享内存 || s = CuDynamicSharedArray(Float32, n)
+启动时指定动态共享内存大小 || @cuda threads=256 shmem=256*sizeof(Float32) k!(...)
+CUDA.jl 中原子加 || CUDA.@atomic acc[1] += x
+底层原子加 || CUDA.atomic_add!(pointer(a, i), v)
+原子比较交换 || CUDA.atomic_cas!(ptr, cmp, val)
+warp 内 shuffle down || shfl_down_sync(0xffffffff, val, delta)
+warp 内 xor shuffle || shfl_xor_sync(0xffffffff, val, mask)
+warp 投票 || vote_all_sync(mask, pred)、vote_any_sync(mask, pred)、vote_ballot_sync(mask, pred)
+warp 同步 || sync_warp()
+内存栅栏 || threadfence()、threadfence_block()
+CUDA.jl 中的 warp 大小常量 || warpsize()
+lane 编号 || laneid()（从 1 开始）
+sync_threads 放在发散分支里 || 与 CUDA C++ 一样会死锁或未定义
+
+@ GPU 4.4 流、多设备与性能
+> 每个 Julia 任务（Task）有自己的默认流，`Threads.@spawn` 或 `@async` 中的 GPU 操作可以并发。
+> 多 GPU：`CUDA.device!(i)` 切换当前设备，`devices()` 列出设备。
+> 性能分析：`CUDA.@profile`（集成 NSight Systems），或在 nsys 下运行 `julia`。
+列出所有 GPU || collect(devices())
+切换当前 GPU || CUDA.device!(1)（从 0 开始编号）
+当前设备 || device()
+获取当前流 || stream()
+创建新流 || s = CuStream()
+在指定流中启动 kernel || @cuda stream=s k!(...)
+多个任务并发使用 GPU || 每个 Task 有独立的默认流，用 @async 或 Threads.@spawn
+把已有的 CPU 数组锁页 || CUDA.pin(x)
+统一内存数组 || cu(x; unified=true) 或 CuArray{T, N, CUDA.UnifiedMemory}
+性能分析 || CUDA.@profile f()
+在 Nsight Systems 下运行 Julia || nsys profile julia script.jl，配合 CUDA.@profile external=true
+NVTX 标记 || using NVTX; NVTX.@range "name" begin ... end
+广播融合的好处 || 多个点运算合成一个 kernel，减少显存读写
+d 是 Float32 数组时 d .+ 1.0 的问题 || 1.0 是 Float64，结果被提升为 Float64；写 1f0（整数 1 不会提升）
+GPU 上避免类型提升的写法 || 用 Float32 字面量（1f0）和 eltype(d)
+map 和广播在 GPU 上 || 都会生成 GPU kernel
+自定义 mapreduce || mapreduce(x -> x^2, +, d)
+预分配并原地运算 || y .= f.(x) 或 mul!(C, A, B)
+GPU 上的 accumulate（扫描） || accumulate(+, d) 或 cumsum(d)
+GPU 上的 findall || findall(d .> 0)（返回 CuArray 下标）
+随机数可复现 || CUDA.seed!(42)
+
+@ GPU 4.5 KernelAbstractions 与生态
+> KernelAbstractions.jl 写一次 kernel，可在 CPU、CUDA、AMDGPU、Metal、oneAPI 上运行。
+> 关键宏：`@kernel` 定义、`@index(Global)` 取下标、`@Const` 标记只读、`@localmem` 共享内存、`@synchronize` block 同步。
+> 其他 GPU 后端：AMDGPU.jl（ROCm）、Metal.jl（Apple）、oneAPI.jl（Intel）。
+KernelAbstractions 定义 kernel || @kernel function add!(c, a, b) i = @index(Global); c[i] = a[i] + b[i] end
+KA 中的全局下标 || @index(Global)
+KA 中的 block 内下标 || @index(Local)
+KA 中的组号 || @index(Group)
+KA 中标记只读参数 || @Const(a)
+KA 中的共享内存 || @localmem Float32 (256,)
+KA 中的组内同步 || @synchronize
+KA 启动 kernel || k = add!(CUDABackend(), 256); k(c, a, b; ndrange=length(c))
+KA 获取数组所在后端 || get_backend(a)
+KA 等待完成 || KernelAbstractions.synchronize(backend)
+AMD GPU 的 Julia 包 || AMDGPU.jl
+Apple GPU 的 Julia 包 || Metal.jl
+Intel GPU 的 Julia 包 || oneAPI.jl
+通用 GPU 数组接口 || GPUArrays.jl
+Julia 中的 GPU 深度学习框架 || Flux.jl、Lux.jl
+自动微分在 GPU 上 || Zygote.jl、Enzyme.jl
+GPU 上的稀疏矩阵 || CUDA.CUSPARSE 的 CuSparseMatrixCSR
+GPU 上的张量收缩 || cuTENSOR.jl 或 Tullio.jl

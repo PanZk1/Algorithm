@@ -1,0 +1,293 @@
+// Julia 语法速刷 · 第 3 部分：模块与包、元编程、错误处理、性能、并行、线性代数、与 C++ 对照
+= julia | Julia
+
+@ Julia 3.1 模块与包管理
+> `using M` 导入 M 导出的名字；`import M: f` 只导入指定名字，且允许为它添加方法。
+> 包管理：`]add Pkg`、`]rm`、`]up`、`]st`；每个项目有自己的环境（Project.toml + Manifest.toml）。
+> `include("file.jl")` 把文件内容直接插入当前位置求值。
+安装包 || 在 Pkg 模式输入 add Plots，或 using Pkg; Pkg.add("Plots")
+查看已安装的包 || ]st（status）
+更新包 || ]up
+删除包 || ]rm Plots
+激活当前目录的环境 || ]activate .
+按 Manifest 安装所有依赖 || ]instantiate
+Project.toml 和 Manifest.toml 的区别 || Project 列直接依赖和兼容范围；Manifest 锁定完整依赖树的精确版本
+using 和 import 的区别 || using 引入导出的名字；import 需显式指定，且可直接为其添加方法
+只导入某个函数 || using LinearAlgebra: norm
+定义模块 || module MyMod ... end
+导出名字 || export f, g
+导出但只公开不导出（1.11） || public f
+引用模块内未导出的名字 || MyMod.helper
+include 的作用 || 在当前模块中求值另一个文件的代码
+开发时自动重载修改 || Revise.jl
+创建新包 || ]generate MyPkg 或 PkgTemplates.jl
+运行包的测试 || ]test MyPkg
+@testset 和 @test || using Test; @testset "name" begin @test f(1) == 2 end
+测试是否抛出异常 || @test_throws DomainError sqrt(-1)
+预编译加速加载 || PrecompileTools.jl 的 @compile_workload
+基准测试工具 || BenchmarkTools.jl 的 @btime 和 @benchmark
+
+@ Julia 3.2 元编程与宏
+> 代码本身是数据：`:(a + b)` 得到 `Expr`；`eval` 在全局作用域求值表达式。
+> 宏在解析时运行，接收表达式返回新表达式；调用时前面加 `@`。
+> 宏要注意卫生（hygiene）：引用调用处的变量要用 `esc`。
+引用一个表达式 || :(a + b) 或 quote a + b end
+表达式的类型 || Expr
+查看表达式结构 || dump(ex) 或 ex.head、ex.args
+把字符串解析成表达式 || Meta.parse("1 + 2")
+求值表达式 || eval(ex)
+在表达式中插值 || :($x + 1)
+定义宏 || macro sayhi(name) return :(println("hi ", $(esc(name)))) end
+调用宏 || @sayhi x
+展开宏查看结果 || @macroexpand @time f()
+esc 的作用 || 让宏中的标识符引用调用处的变量，绕开卫生重命名
+宏和函数的区别 || 宏在编译前操作代码（表达式）；函数在运行时操作值
+计时 || @time f()，同时报告分配
+断言 || @assert x > 0 "msg"
+生成函数 || @generated function f(x) ... end，按类型生成代码
+字符串宏 || r"..." 实际是 @r_str 宏
+符号 || :name，类型 Symbol
+获取字段值（按符号） || getfield(p, :x) 或 getproperty(p, :x)
+
+@ Julia 3.3 错误处理
+> `try ... catch e ... finally ... end`；抛出用 `throw(异常)` 或 `error("消息")`。
+> 常见异常：`ArgumentError`、`BoundsError`、`DomainError`、`KeyError`、`MethodError`、`DimensionMismatch`。
+> 异常较慢，不要用于正常控制流。
+抛出通用错误 || error("something wrong")
+抛出参数错误 || throw(ArgumentError("bad n"))
+捕获异常 || try ... catch e ... end
+无论如何都执行 || finally
+判断异常类型 || e isa KeyError
+重新抛出 || rethrow()
+数组越界 || BoundsError
+sqrt(-1.0) || DomainError；复数要写 sqrt(complex(-1.0))
+没有匹配方法 || MethodError
+维度不匹配 || DimensionMismatch
+自定义异常 || struct MyErr <: Exception msg::String end
+打印异常堆栈 || showerror(stdout, e, catch_backtrace())
+警告信息 || @warn "msg"
+日志 || @info、@debug、@error
+
+@ Julia 3.4 输入输出
+> `readline`、`readlines`、`read(file, String)` 读文本；`open(f, "file", "w")` 写文件，用 do 块自动关闭。
+> 数据文件常用 CSV.jl + DataFrames.jl；序列化用 JLD2、Serialization。
+读一行标准输入 || readline()
+读整个文件为字符串 || read("a.txt", String)
+按行读文件 || for line in eachline("a.txt")
+所有行组成数组 || readlines("a.txt")
+写文件并自动关闭 || open("a.txt", "w") do io; println(io, "hi"); end
+追加写入 || open("a.txt", "a")
+文件是否存在 || isfile("a.txt")
+当前目录 || pwd()
+拼接路径 || joinpath("dir", "a.txt")
+列出目录 || readdir(".")
+读 CSV 为表格 || using CSV, DataFrames; df = CSV.read("a.csv", DataFrame)
+写字符串到缓冲区 || io = IOBuffer(); print(io, x); String(take!(io))
+标准错误输出 || println(stderr, "msg")
+序列化保存 Julia 对象 || using JLD2; @save "f.jld2" x
+运行外部命令 || run(`ls -l`)
+获取外部命令输出 || read(`git status`, String)
+
+@ Julia 3.5 性能要点
+> 核心原则：类型稳定、避免非常量全局变量、预分配、按列访问、用视图避免复制。
+> 工具：`@btime`（BenchmarkTools）、`@code_warntype`（找类型不稳定）、`@profile`、`@allocated`。
+> 性能关键代码放在函数里，不要在全局作用域写循环。
+性能代码为什么要写在函数里 || 全局作用域的变量类型不确定，无法特化编译
+非常量全局变量的问题 || 类型可能改变，每次访问都要动态派发
+修复全局变量性能 || 声明 const，或作为参数传入函数，或加类型注解 x::Int = 1
+查找类型不稳定 || @code_warntype f(x)，红色 Any 或 Union 是问题
+类型不稳定的例子 || f(x) = x > 0 ? x : 0.0（返回 Int 或 Float64）
+修复上例 || 返回 zero(x)，保持类型一致
+准确测量时间 || using BenchmarkTools; @btime f($x)
+@btime 中 $ 的作用 || 插值变量，避免把全局变量访问计入
+查看内存分配 || @allocated f(x) 或 @time 的分配报告
+预分配输出数组 || out = similar(x)，循环中原地写入
+关闭边界检查 || @inbounds（确认下标安全时）
+提示 SIMD 向量化 || @simd for i in eachindex(x)
+自动 SIMD 宏（包） || LoopVectorization.jl 的 @turbo
+小的固定大小数组 || StaticArrays.jl 的 SVector，分配在栈上
+容器元素类型写成 Any 的后果 || Vector{Any} 每个元素装箱，慢
+初始化空数组时指定类型 || Int[] 或 Vector{Float64}()
+避免切片复制 || @views 或 view
+矩阵遍历的高效顺序 || 内层循环行下标（列主序）
+字段类型用抽象类型的后果 || 访问需要动态派发；改用类型参数
+分析热点 || using Profile; @profile f(); 或 ProfileView.jl
+多次调用的第一次慢 || 首次 JIT 编译；测量时先跑一次热身
+@fastmath 的作用 || 允许不严格的浮点重排优化，可能改变结果
+减少编译延迟 || PackageCompiler.jl 生成系统镜像
+Julia 循环比向量化慢吗 || 不会；写成循环的函数通常和向量化一样快
+
+@ Julia 3.6 并行与并发
+> 多线程：启动时 `julia -t 8` 或 `-t auto`；`Threads.@threads` 并行 for，`Threads.@spawn` 起任务。
+> 分布式：`using Distributed; addprocs(4)`，`@distributed`、`pmap`。
+> 协程（Task）：`@async`、`Channel`；多线程共享数据要用原子操作或锁。
+启动 8 个线程 || julia -t 8（或环境变量 JULIA_NUM_THREADS）
+查看线程数 || Threads.nthreads()
+并行 for 循环 || Threads.@threads for i in 1:n ... end
+启动并行任务 || t = Threads.@spawn f(x); fetch(t)
+等待任务完成 || wait(t)
+原子变量 || a = Threads.Atomic{Int}(0); Threads.atomic_add!(a, 1)
+互斥锁 || lk = ReentrantLock(); lock(lk) do ... end
+多线程累加到同一变量的问题 || 数据竞争，结果错误
+避免数据竞争的累加 || 每个任务算局部和，最后合并
+当前线程编号 || Threads.threadid()（不要用它索引缓冲区，任务可能迁移）
+异步任务（协程） || @async f()
+等待一组异步任务 || @sync begin @async ...; @async ...; end
+Channel 的用途 || 任务之间传递数据的队列
+添加工作进程 || using Distributed; addprocs(4)
+所有进程都定义函数 || @everywhere f(x) = ...
+并行 map || pmap(f, xs)
+分布式归约 || @distributed (+) for i in 1:n ... end
+线程和进程的选择 || 共享内存、细粒度用线程；跨机器或需隔离用进程
+GPU 并行 || CUDA.jl（NVIDIA）、AMDGPU.jl、Metal.jl
+跨后端写一次内核 || KernelAbstractions.jl
+
+@ Julia 3.7 线性代数与数值
+> `using LinearAlgebra`：`dot`、`norm`、`det`、`inv`、`eigen`、`svd`、`qr`、`lu`、`cholesky`。
+> 解线性方程组用 `A \ b`，不要写 `inv(A) * b`。
+> 结构化矩阵（`Diagonal`、`Symmetric`、`Tridiagonal`）会自动选择更快的算法。
+解线性方程组 Ax = b || x = A \ b
+为什么不用 inv(A) * b || 更慢且数值不稳定
+点积 || dot(a, b) 或 a ⋅ b
+向量范数 || norm(v)
+行列式 || det(A)
+特征值分解 || eigen(A)，取 .values 和 .vectors
+奇异值分解 || svd(A)
+QR 分解 || qr(A)
+单位矩阵 || I（UniformScaling，自动适应大小）
+A + 2I 的含义 || A 加上 2 倍单位矩阵
+对角矩阵 || Diagonal(v)
+对称矩阵包装 || Symmetric(A)
+迹 || tr(A)
+矩阵秩 || rank(A)
+叉积 || cross(a, b) 或 a × b
+外积 || a * b'
+稀疏矩阵 || using SparseArrays; sparse(I, J, V)
+原地矩阵乘法 || mul!(C, A, B)
+BLAS 线程数 || BLAS.set_num_threads(n)
+随机数可复现 || using Random; Random.seed!(42)
+指定随机数生成器 || rng = MersenneTwister(1); rand(rng, 3)
+统计函数 || using Statistics; mean(v)、std(v)、median(v)
+
+@ Julia 3.8 与 C++ 对照
+> 下标：C++ 从 0 开始，Julia 从 1 开始；Julia 区间 `a:b` 包含两端。
+> 内存布局：C++ 原生二维数组行主序，Julia 列主序。
+> 多态：C++ 用虚函数（单派发）和模板（编译期）；Julia 用多重派发 + JIT 特化，二者兼得。
+> 所有权：C++ 手动或 RAII 管理内存；Julia 有垃圾回收。
+C++ 的 for (int i = 0; i < n; ++i) 在 Julia 中 || for i in 1:n
+C++ 的 v.push_back(x) 在 Julia 中 || push!(v, x)
+C++ 的 v.size() 在 Julia 中 || length(v)
+C++ 的 v.back() 在 Julia 中 || v[end] 或 last(v)
+C++ 的 sort(v.begin(), v.end()) 在 Julia 中 || sort!(v)
+C++ 的 unordered_map<string,int> 在 Julia 中 || Dict{String, Int}
+C++ 的 m.count(k) 在 Julia 中 || haskey(m, k)
+C++ 的 auto [a, b] = p; 在 Julia 中 || a, b = p
+C++ 的 lambda [](int x){ return x * x; } 在 Julia 中 || x -> x * x
+C++ 的 std::accumulate 在 Julia 中 || sum 或 reduce/foldl
+C++ 的 std::transform 在 Julia 中 || map 或广播 f.(v)
+C++ 的 nullptr / std::optional 在 Julia 中 || nothing / Union{T, Nothing}
+C++ 的 template<class T> 在 Julia 中 || 不需要：函数对任意类型泛型，按调用类型自动特化
+C++ 的虚函数在 Julia 中 || 多重派发的方法
+C++ 的 struct（值类型） 在 Julia 中 || struct（不可变）
+C++ 的 class 有可变成员 在 Julia 中 || mutable struct
+C++ 的 const 引用传参 在 Julia 中 || 默认就是按共享传递，不复制
+C++ 的 std::vector<std::vector<int>> 在 Julia 中 || Vector{Vector{Int}}，或用 Matrix{Int}
+C++ 的 a / b（整数）在 Julia 中 || a ÷ b 或 div(a, b)
+C++ 的 a % b（负数结果）在 Julia 中 || a % b 或 rem(a, b)，同样带被除数的符号
+C++ 的 std::priority_queue 在 Julia 中 || DataStructures.jl 的 BinaryMaxHeap 或 PriorityQueue
+C++ 的 std::string::substr(i, n) 在 Julia 中 || s[i+1:i+n]（ASCII 时），注意 1 起始
+C++ 的 printf("%.2f") 在 Julia 中 || @printf("%.2f", x)
+C++ 的 assert 在 Julia 中 || @assert
+C++ 的 throw std::runtime_error 在 Julia 中 || error("msg")
+C++ 的 std::thread 在 Julia 中 || Threads.@spawn
+C++ 的 std::atomic<int> 在 Julia 中 || Threads.Atomic{Int}
+C++ 的 INT_MAX 在 Julia 中 || typemax(Int32)；Julia 默认 Int 是 Int64，用 typemax(Int)
+C++ 的 long long 溢出 在 Julia 中 || Int64 同样回绕；需要时用 Int128 或 BigInt
+C++ 的 std::array<double,3> 在 Julia 中 || SVector{3, Float64}（StaticArrays）或 NTuple{3, Float64}
+C++ 调用 Julia 或 Julia 调用 C 的方式 || Julia 用 ccall / @ccall 直接调用 C 函数
+用 @ccall 调用 C 标准库的 strlen || @ccall strlen("abc"::Cstring)::Csize_t
+C++ 库在 Julia 中的封装工具 || CxxWrap.jl
+
+@ Julia 3.9 常见陷阱
+> 1 起始下标、列主序、`/` 返回浮点、整数溢出静默回绕、字符串字节索引，是从 C++ 转来最常踩的坑。
+> 数组变量赋值只是绑定同一对象；`fill([], n)` 的所有元素是同一个数组。
+> 全局作用域写循环慢、软作用域规则在脚本中需要 `global`。
+fill([], 3) 的陷阱 || 三个元素是同一个数组，修改一个全变；用 [[] for _ in 1:3]
+zeros(3) 的元素类型 || Float64；整数要写 zeros(Int, 3)
+[1:3] 的结果 || 包含一个 range 的向量；要展开写 collect(1:3) 或 [1:3;]
+v[0] || BoundsError（下标从 1 开始）
+for i in 0:n-1 改写成 Julia || for i in 1:n 或 eachindex(v)
+x = x + 1 在脚本 for 循环中修改全局 x || 需要 global x
+a = b 对数组是拷贝吗 || 不是，同一个对象
+a .= b 和 a = b 的区别 || a .= b 把 b 的值写入 a 已有的内存
+push! 到函数参数里的数组 || 会修改调用者的数组
+用 == 比较浮点数 || 会受舍入误差影响，用 ≈
+n = -1; 2^n || 报 DomainError：整数不能取负整数次幂；写 2.0^n
+2^-1（字面量负指数） || 0.5，字面量指数会被特殊处理（literal_pow）
+2^63 对 Int || 溢出回绕为负数，不报错
+字符串用 + 拼接 || MethodError，用 *
+修改字符串的某个字符 || 字符串不可变，先 collect 成 Vector{Char} 再 String(...)
+Int 和 Int64 的关系 || 64 位系统上 Int 就是 Int64
+max(v) 对数组 || 报错；用 maximum(v)
+sum([]) || 报错（无法确定零元素）；用 sum(Int[]) 或 sum(v; init=0)
+length 对字典 || 键值对的个数
+dict 的遍历顺序 || 不保证顺序
+在循环中给数组 v = [v; x] || 每次复制，O(n²)；用 push!
+在函数中返回不同类型 || 类型不稳定，变慢
+abstract 类型的字段 || 访问变慢，用类型参数
+Vector{Real} 的性能 || 元素装箱，慢；用 Vector{Float64}
+@inbounds 用错的后果 || 越界读写不报错，内存损坏
+多线程中用 threadid() 索引缓冲区 || 任务可能迁移线程，结果错误
+1:0 是什么 || 空范围
+范围 a:b 包含 b 吗 || 包含
+ones(2,2) * [1, 1] 的结果形状 || 长度 2 的向量
+A[:, 1] 修改后影响 A 吗 || 不影响（是拷贝）；用 view 才会
+@view A[:, 1] .= 0 的效果 || 原地把第一列清零
+函数名不加 ! 却修改参数 || 合法但违反约定
+missing 参与比较 missing == 1 || 返回 missing，用 isequal 或 ismissing
+nothing 打印 || 显示为 nothing；print(nothing) 输出 nothing
+'abc' 写法 || 报错，单引号只能是一个字符
+三元运算符两侧需要空格吗 || 需要：a ? b : c
+负数字面量和减号 x -1 在数组中 || [x -1] 是两个元素；[x - 1] 是一个
+矩阵的 [1 2] 和 [1, 2] || 1×2 矩阵 vs 长度 2 的向量
+
+@ Julia 3.10 惯用写法
+> 用迭代器和生成器避免中间数组；用 `do` 块管理资源；用 `eachindex`/`axes` 写不依赖起始下标的代码。
+> 优先组合小函数和广播，必要时写朴素循环（同样快）。
+不依赖起始下标的遍历 || for i in eachindex(v)
+二维数组的行列下标范围 || axes(A, 1) 和 axes(A, 2)
+与 v 同类型同形状的未初始化数组 || similar(v)
+零值和单位值 || zero(x)、one(x)
+同类型的零元素累加器 || s = zero(eltype(v))
+打开文件后自动关闭 || open(path) do io ... end
+计时某段代码 || @time begin ... end
+惰性的映射 || Iterators.map(f, v) 或生成器 (f(x) for x in v)
+迭代器工具 || Iterators.take、drop、partition、flatten、product
+分组遍历每 k 个 || Iterators.partition(v, k)
+所有 (i, j) 组合 || Iterators.product(1:m, 1:n)
+展开嵌套数组 || reduce(vcat, vv) 或 collect(Iterators.flatten(vv))
+数组的数组转矩阵 || reduce(hcat, vv)
+按条件把数组分两组 || filter 两次，或 partition（自定义）
+计数字典 || countmap(v)（StatsBase.jl）
+最小值的元素按函数比较 || argmin(f, v)（1.7 起返回使 f 最小的元素）
+带初值的 reduce || reduce(+, v; init=0)
+字符串插值调用函数 || "len = $(length(v))"
+多返回值解构 || q, r = divrem(7, 3)
+同时求商和余数 || divrem(a, b)
+@show 多个变量 || @show a b
+条件赋值 || x = cond ? a : b
+短路调用 || isempty(v) && return 0
+区间内均匀取 n 个点 || range(0, 1, length=11)
+四舍五入保留两位 || round(x, digits=2)
+有效数字 || round(x, sigdigits=3)
+数字转二进制字符串 || string(5, base=2) 得到 "101"
+补零 || lpad(7, 3, '0') 得到 "007"
+数组的副本并排序 || sort(v)
+原地翻转 || reverse!(v)
+在有序数组中二分查找 || searchsortedfirst(v, x)
+有序数组中 x 的所有位置 || searchsorted(v, x)
+二维数组按行排序 || sortslices(A, dims=1)
+数组每行求最大值 || maximum(A, dims=2)
+对矩阵的每列应用函数 || map(f, eachcol(A))
+对矩阵的每行应用函数 || map(f, eachrow(A))
+沿某维拼接多个矩阵 || cat(A, B; dims=3)

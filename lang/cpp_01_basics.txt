@@ -1,0 +1,195 @@
+// C++ 语法速刷 · 第 1 部分：类型、变量、运算符、控制流、函数
+= cpp | C++
+
+@ C++ 1.1 基本类型与大小
+> 标准只规定最小范围：`char` ≥ 8 位，`short`/`int` ≥ 16 位，`long` ≥ 32 位，`long long` ≥ 64 位；主流 64 位平台上 int 是 32 位。
+> 要固定宽度就用 `<cstdint>` 里的 `int32_t`、`uint64_t` 等。
+> `char` 是否有符号由实现决定；`signed char`、`unsigned char`、`char` 是三个不同类型。
+> `bool` 只有 true / false，转成整数是 1 / 0。
+sizeof(char) 等于多少 || 恒为 1
+64 位 Linux 上 sizeof(long) || 8（Windows 上是 4）
+固定 32 位有符号整数类型 || int32_t（<cstdint>）
+固定 64 位无符号整数类型 || uint64_t
+char 默认有符号吗 || 由实现决定，x86 上通常有符号，ARM 上通常无符号
+int 的典型取值范围 || -2^31 到 2^31-1（约 ±21 亿）
+INT_MAX 在哪个头文件 || <climits>
+用模板方式获取 int 最大值 || std::numeric_limits<int>::max()（<limits>）
+double 大约有几位十进制有效数字 || 15–17 位
+float 大约有几位十进制有效数字 || 6–9 位
+long double 的精度 || 至少和 double 一样，x86 上常为 80 位扩展精度
+sizeof(bool) || 实现定义，通常为 1
+size_t 是什么 || sizeof 的结果类型，无符号整数，64 位平台通常 64 位
+ptrdiff_t 是什么 || 两个指针相减的结果类型，有符号
+wchar_t、char16_t、char32_t 的用途 || 宽字符 / UTF-16 / UTF-32 字符
+char8_t 从哪个标准开始 || C++20，用于 UTF-8 字符
+void 能定义变量吗 || 不能，void 是不完整类型
+std::byte 的用途 || 表示原始字节，只支持位运算，不当作数字（C++17，<cstddef>）
+
+@ C++ 1.2 字面量
+> 整数字面量后缀：`u` 无符号、`l` long、`ll` long long，可组合如 `10ull`。
+> 进制：`0x` 十六进制、`0` 八进制、`0b` 二进制（C++14）；数字分隔符 `1'000'000`（C++14）。
+> 浮点字面量默认 double，`f` 后缀是 float，`L` 是 long double。
+> 字符串字面量类型是 `const char[N]`（含结尾 '\0'）；原始字符串 `R"(...)"` 不转义。
+10ull 的类型 || unsigned long long
+0x1F 的十进制值 || 31
+017 的十进制值 || 15（以 0 开头是八进制）
+0b1010 的值 || 10（二进制字面量，C++14）
+1'000'000 合法吗 || 合法，单引号是数字分隔符（C++14）
+3.14 的类型 || double
+3.14f 的类型 || float
+1e-9 表示什么 || 10^-9，类型 double
+"abc" 的类型 || const char[4]（含 '\0'）
+sizeof("abc") || 4
+原始字符串字面量写法 || R"(C:\path\no\escape)"
+'a' 的类型（C++） || char（C 语言里是 int）
+"abc"s 的类型 || std::string（需 using namespace std::string_literals）
+"abc"sv 的类型 || std::string_view（C++17）
+100ms 是什么 || std::chrono::milliseconds 字面量（std::chrono_literals）
+nullptr 的类型 || std::nullptr_t
+true + true 的值 || 2（bool 提升为 int）
+'\n' 和 "\n" 的区别 || 前者是 char，后者是 const char[2]
+
+@ C++ 1.3 变量、初始化与作用域
+> 初始化方式：`int a = 1;`（拷贝初始化）、`int a(1);`（直接初始化）、`int a{1};`（列表初始化，禁止窄化）。
+> 局部内置类型不初始化时值不确定，读取是未定义行为；全局/static 变量零初始化。
+> 花括号初始化 `{}` 会值初始化（内置类型为 0）。
+> 内层作用域的同名变量会遮蔽外层变量。
+int x{3.5}; 能编译吗 || 不能，列表初始化禁止窄化转换
+int x = 3.5; 结果 || 编译通过（可能警告），x = 3（截断）
+int x{}; x 的值 || 0（值初始化）
+函数内 int x; 后直接读 x || 未定义行为（值不确定）
+全局 int g; 的初始值 || 0（静态存储期零初始化）
+函数内 static int cnt = 0; 何时初始化 || 第一次执行到这行时，且只初始化一次（线程安全）
+int a = 1, b; 中 b 被初始化了吗 || 没有，初始化只作用于 a
+auto x{5}; x 的类型（C++17） || int
+auto x = {5}; x 的类型 || std::initializer_list<int>
+vector<int> v(3, 1) 和 v{3, 1} 的区别 || 前者 3 个 1；后者两个元素 3 和 1
+内层作用域定义同名变量 || 遮蔽外层变量
+:: 前缀访问什么 || 全局作用域的名字，如 ::x
+最令人烦恼的解析（most vexing parse）例子 || Widget w(); 被解析成函数声明
+避免 most vexing parse 的写法 || Widget w{}; 或 Widget w;
+if 语句里带初始化（C++17） || if (auto it = m.find(k); it != m.end()) { ... }
+switch 语句里带初始化（C++17） || switch (auto c = get(); c) { ... }
+结构化绑定 auto [a, b] = p; 要求 || p 是数组、tuple-like 或所有非静态成员都是 public 的类
+结构化绑定按引用绑定 || auto& [k, v] = *it;
+
+@ C++ 1.4 const、constexpr 与 volatile
+> `const` 表示只读；`constexpr` 表示可在编译期求值；`consteval`（C++20）表示必须在编译期求值；`constinit`（C++20）保证静态变量编译期初始化。
+> 读指针声明从右往左读：`const int* p` 指向常量，`int* const p` 是常量指针。
+> 顶层 const 修饰对象本身，底层 const 修饰所指对象。
+const int* p 中什么不可改 || 通过 p 不能修改所指的 int，p 本身可改
+int* const p 中什么不可改 || 指针 p 本身不可改，所指 int 可改
+const int* const p || 指针和所指对象都不能通过 p 修改
+int const* p 等价于 || const int* p
+constexpr int f(int x) 是什么意思 || 参数是常量时可在编译期求值，也可运行期调用
+consteval 函数（C++20） || 立即函数，每次调用都必须在编译期求值
+constinit（C++20）的作用 || 保证静态/线程存储期变量在编译期初始化，但变量本身可修改
+const 成员函数 void f() const 意味着 || 不修改对象的非 mutable 成员，可被 const 对象调用
+mutable 成员的作用 || 允许在 const 成员函数中修改它（如缓存、锁）
+const 对象能调用非 const 成员函数吗 || 不能
+constexpr 变量必须 || 用常量表达式初始化，隐含 const
+if constexpr 的作用（C++17） || 编译期分支，未选分支不实例化
+const_cast 能做什么 || 去掉或加上 const/volatile；修改原本是 const 的对象是 UB
+volatile 的含义 || 每次访问都真正读写内存，不被优化掉；不提供线程同步
+多线程共享变量用 volatile 够吗 || 不够，应使用 std::atomic 或锁
+const int& r = 42; 合法吗 || 合法，const 引用可绑定临时对象并延长其生命期
+int& r = 42; 合法吗 || 不合法，非 const 左值引用不能绑定右值
+顶层 const 是什么 || 修饰对象本身的 const，如 int* const p 中的 const
+static_assert 的用途 || 编译期断言：static_assert(sizeof(int) == 4, "msg");
+
+@ C++ 1.5 类型转换
+> 隐式转换：整数提升、算术转换（混合运算时转为更宽类型）、有符号与无符号混合时有符号转为无符号。
+> 显式转换优先用四种命名转换：`static_cast`、`const_cast`、`reinterpret_cast`、`dynamic_cast`；避免 C 风格 `(T)x`。
+int 和 unsigned 比较 -1 < 1u 的结果 || false，-1 转成 unsigned 变成很大的数
+char + char 的结果类型 || int（整数提升）
+int / int 的结果 || 整数除法，向零截断
+7 / 2 和 7.0 / 2 || 3 和 3.5
+-7 / 2 的结果（C++11 起） || -3（向零截断）
+-7 % 2 的结果 || -1（余数符号与被除数相同）
+double 转 int 的规则 || 截断小数部分；超出范围是 UB
+static_cast 的用途 || 编译期检查的常规转换：数值类型、void* 转回、基类转派生类（不检查）
+dynamic_cast 的用途 || 多态类型的安全向下转换，失败时指针返回 nullptr、引用抛 bad_cast
+dynamic_cast 要求 || 源类型是多态类型（至少一个虚函数）
+reinterpret_cast 的用途 || 按位重新解释，如指针和整数互转；极易 UB
+C 风格转换 (int)x 的问题 || 可能静默做 const_cast/reinterpret_cast，不易查找
+std::bit_cast（C++20） || 按位复制成另一类型，大小必须相同，安全替代类型双关
+浮点转整数四舍五入 || std::lround(x) 或 (int)std::round(x)
+std::to_underlying（C++23） || 把枚举转成底层整数类型
+int 转 enum class || static_cast<Color>(i)
+bool 转换：if (ptr) 何时为真 || ptr 不为空指针
+有符号整数溢出 || 未定义行为
+无符号整数溢出 || 定义良好，按 2^N 取模回绕
+大数相乘防溢出 || 先转成 long long：1LL * a * b
+
+@ C++ 1.6 运算符与求值顺序
+> 优先级记忆：后缀 > 一元 > 乘除 > 加减 > 移位 > 比较 > 相等 > 位与 > 位异或 > 位或 > 逻辑与 > 逻辑或 > 三目 > 赋值 > 逗号。
+> `&&`、`||`、`,`、`?:` 保证从左到右求值且短路；大部分其他运算符的操作数求值顺序未指定。
+> C++17 起：`a << b`、`a = b`（右侧先）、`a[b]`、`a.b`、函数调用的函数名先于参数等有明确顺序。
+a & b == c 实际是 || a & (b == c)，== 优先级高于 &
+x << 1 + 1 实际是 || x << 2，加法优先于移位
+i++ 和 ++i 的区别 || 后置返回旧值（拷贝），前置返回自增后的引用
+i = i++ + 1; 在 C++17 中 || 定义良好但难读，应避免
+f(i++, i++) 的参数求值顺序 || 未指定（C++17 起保证不交错，但先后仍未指定）
+&& 的短路 || 左侧为 false 时不再求值右侧
+p && p->val 为什么安全 || 短路保证 p 为空时不访问 p->val
+三目运算符 a ? b : c 的结合性 || 右结合
+逗号运算符的值 || 最右侧表达式的值
+x ^ y 是幂运算吗 || 不是，是按位异或；幂用 std::pow
+-x 当 x 是 INT_MIN || 溢出，未定义行为
+1 << 31 对 int || C++20 前为 UB，C++20 起定义为 INT_MIN
+1 << 40 对 int || UB，移位量 ≥ 类型位宽
+右移负数 -8 >> 1 || C++20 起保证算术右移，结果 -4
+取整除向上取整 ceil(a/b)（正整数） || (a + b - 1) / b
+三路比较运算符 <=>（C++20） || 返回 strong_ordering 等，可自动生成 <、>、<=、>=
+sizeof 是运算符还是函数 || 运算符，编译期求值
+sizeof(arr) / sizeof(arr[0]) 何时失效 || arr 退化为指针时（如作为函数参数）
+std::size(arr)（C++17） || 返回数组元素个数，对指针编译报错
+
+@ C++ 1.7 控制流
+> range-for：`for (auto& x : v)` 修改元素；`for (const auto& x : v)` 只读且不拷贝。
+> `switch` 只能用于整数/枚举类型，case 需要常量，不写 break 会贯穿；用 `[[fallthrough]]` 标明故意贯穿。
+> `goto` 只在跳出多层循环等少数场景使用。
+range-for 修改 vector 元素 || for (auto& x : v) x *= 2;
+range-for 只读大对象不拷贝 || for (const auto& s : names)
+for (auto x : v) 修改 x 会影响 v 吗 || 不会，x 是拷贝
+range-for 中对 vector push_back || 可能使迭代器失效，UB
+switch 能用于 string 吗 || 不能，只支持整型和枚举
+case 后忘写 break || 会贯穿执行下一个 case
+标明故意贯穿的属性 || [[fallthrough]];
+case 里定义变量要注意 || 用花括号包起来，否则跳过初始化会编译错误
+跳出两层循环的写法 || 用 flag、把循环放进函数 return，或 goto
+do { } while (cond); 至少执行几次 || 1 次
+continue 在 for 循环中跳到哪 || 执行递增表达式后再判断条件
+无限循环写法 || for (;;) 或 while (true)
+range-for 遍历 map 并拿到键值 || for (auto& [k, v] : m)
+range-for 带初始化语句（C++20） || for (auto v = get(); auto& x : v)
+倒序遍历下标 i 用 size_t 的陷阱 || for (size_t i = n - 1; i >= 0; --i) 永不结束
+[[likely]] / [[unlikely]]（C++20） || 提示分支概率，帮助优化
+
+@ C++ 1.8 函数
+> 参数传递：小类型按值；大对象只读用 `const T&`；要修改用 `T&`；要接管所有权用按值 + `std::move`。
+> 函数重载按参数类型和个数区分，不能只靠返回值区分。
+> 默认参数只在声明中写一次，且必须从右往左连续。
+> `inline` 现在主要表示“允许多个翻译单元有相同定义”，不再是内联提示的保证。
+大对象只读参数的写法 || const T& x
+函数要修改调用者的变量 || 用引用参数 T& x
+只靠返回类型不同能重载吗 || 不能
+默认参数写在哪里 || 函数声明里（通常在头文件），只写一次
+void f(int a = 1, int b); 合法吗 || 不合法，默认参数必须从右往左连续
+返回局部变量的引用 || 悬空引用，UB
+返回局部对象按值时的优化 || RVO/NRVO，C++17 起返回纯右值保证拷贝省略
+尾置返回类型写法 || auto f(int x) -> int
+返回类型推导 || auto f() { return 1; } 推导为 int
+[[nodiscard]] 的作用 || 返回值被忽略时编译器警告
+noexcept 的作用 || 声明不抛异常；抛出时调用 std::terminate
+函数指针声明 || int (*fp)(int, int) = add;
+std::function 的用途 || 类型擦除的可调用对象包装：std::function<int(int)>
+可变参数模板函数声明 || template<class... Args> void f(Args... args)
+求参数包大小 || sizeof...(Args)
+递归函数的栈溢出风险 || 递归过深会栈溢出，深度大时改迭代
+inline 函数定义放在哪里 || 头文件中，多个翻译单元包含不违反 ODR
+static 修饰全局函数 || 内部链接，仅本翻译单元可见
+main 的合法签名 || int main() 或 int main(int argc, char* argv[])
+main 不写 return 时返回 || 0
+[[noreturn]] 的含义 || 函数不会返回，如 std::exit
+函数重载决议中 f(0) 在 f(int) 和 f(char*) 间选 || f(int)；空指针应传 nullptr

@@ -1,0 +1,136 @@
+// GPU 速刷 · 第 5 部分：CUDA C++ ↔ Julia CUDA.jl 语法对照
+= gpu | GPU
+
+@ GPU 5.1 对照：kernel 定义与启动
+> CUDA C++ 用限定符 `__global__` 区分 kernel；Julia 中 kernel 是普通函数，被 `@cuda` 启动时才编译成 GPU 代码。
+> C++ 的 `<<<blocks, threads>>>` 对应 Julia 的 `@cuda blocks=... threads=...`（关键字，顺序无关）。
+> 两边的启动都是异步的。
+CUDA C++ 的 __global__ void k(float* y) 在 Julia 中 || function k(y) ... return nothing end（普通函数）
+CUDA C++ 的 k<<<B, T>>>(y) 在 Julia 中 || @cuda blocks=B threads=T k(y)
+CUDA C++ 的 k<<<B, T, shm>>>(y) 在 Julia 中 || @cuda blocks=B threads=T shmem=shm k(y)
+CUDA C++ 的 k<<<B, T, 0, s>>>(y) 在 Julia 中 || @cuda blocks=B threads=T stream=s k(y)
+CUDA C++ 的 dim3 block(16, 16) 在 Julia 中 || threads=(16, 16)
+CUDA C++ 的 __device__ 函数 在 Julia 中 || 普通 Julia 函数，被 kernel 调用时自动编译到 GPU
+CUDA C++ 的 __host__ __device__ 在 Julia 中 || 不需要，同一函数可在 CPU 和 GPU 上用
+CUDA C++ 的 cudaDeviceSynchronize() 在 Julia 中 || synchronize() 或 device_synchronize()
+CUDA C++ 的 (n + 255) / 256 在 Julia 中 || cld(n, 256)
+CUDA C++ 的 cudaOccupancyMaxPotentialBlockSize 在 Julia 中 || launch_configuration(k.fun)
+CUDA C++ 的模板 kernel template<class T> 在 Julia 中 || 不需要：kernel 按参数类型自动特化
+CUDA C++ 的 printf 在 kernel 中 在 Julia 中 || @cuprintln 或 @cuprintf
+CUDA C++ 的 assert 在 kernel 中 在 Julia 中 || @cuassert
+CUDA C++ 的 nvcc -arch=sm_80 在 Julia 中 || 自动按当前设备编译，无需手动指定
+CUDA C++ 查看 PTX（nvcc -ptx） 在 Julia 中 || @device_code_ptx
+CUDA C++ 查看 SASS（cuobjdump） 在 Julia 中 || @device_code_sass
+CUDA C++ 的 __launch_bounds__ 在 Julia 中 || @cuda maxthreads=... 或 minthreads/blocks_per_sm 关键字
+CUDA C++ 的 -maxrregcount 在 Julia 中 || @cuda maxregs=N
+CUDA C++ 的 --use_fast_math 在 Julia 中 || @cuda fastmath=true，或在代码中用 @fastmath
+
+@ GPU 5.2 对照：索引
+> 最大的差别：CUDA C++ 的 `threadIdx.x` 从 0 开始；CUDA.jl 的 `threadIdx().x` 从 1 开始，而且是函数调用（带括号）。
+> 全局下标：C++ `blockIdx.x * blockDim.x + threadIdx.x`（0 起）；Julia `(blockIdx().x - 1) * blockDim().x + threadIdx().x`（1 起）。
+> Julia 数组列主序：二维时让 `threadIdx().x` 对应**行**下标（第一维），访问才合并。
+CUDA C++ 的 threadIdx.x 在 Julia 中 || threadIdx().x（从 1 开始）
+CUDA C++ 的 blockIdx.x 在 Julia 中 || blockIdx().x（从 1 开始）
+CUDA C++ 的 blockDim.x 在 Julia 中 || blockDim().x
+CUDA C++ 的 gridDim.x 在 Julia 中 || gridDim().x
+CUDA C++ 的 warpSize 在 Julia 中 || warpsize()
+CUDA C++ 的 threadIdx.x % 32（lane） 在 Julia 中 || laneid()（从 1 开始）
+CUDA C++ 全局下标 blockIdx.x * blockDim.x + threadIdx.x 在 Julia 中 || (blockIdx().x - 1) * blockDim().x + threadIdx().x
+CUDA C++ 的越界检查 if (i < n) 在 Julia 中 || if i <= n
+CUDA C++ 的 grid-stride：i += blockDim.x * gridDim.x 在 Julia 中 || for i in idx:(blockDim().x * gridDim().x):n
+CUDA C++ 二维行主序 a[y * W + x] 在 Julia 中 || A[i, j]，列主序，i（第一维）连续
+Julia 二维 kernel 中哪个线程维应对应第一维下标 || threadIdx().x 对应 i（行下标），保证合并访问
+CUDA C++ 中 tid == 0 的线程 在 Julia 中 || threadIdx().x == 1
+CUDA C++ 中 lane == 0 在 Julia 中 || laneid() == 1
+C++ 共享内存 s[threadIdx.x] 在 Julia 中 || s[threadIdx().x]（同样 1 起始，自然对应）
+C++ 归约中 if (tid < s) 在 Julia 中 || if threadIdx().x <= s
+
+@ GPU 5.3 对照：内存管理
+> C++ 手动 `cudaMalloc`/`cudaMemcpy`/`cudaFree`；Julia 用 `CuArray` 自动管理，GC 回收。
+> 拷贝方向由构造和转换表达：`CuArray(x)`（上传）、`Array(d)`（下载）、`copyto!(dst, src)`（任意方向）。
+CUDA C++ 的 cudaMalloc(&d, n*sizeof(float)) 在 Julia 中 || d = CuArray{Float32}(undef, n)
+CUDA C++ 的 cudaFree(d) 在 Julia 中 || 由 GC 自动回收；需要立刻释放用 CUDA.unsafe_free!(d)
+CUDA C++ 的 cudaMemcpy(d, h, ..., HostToDevice) 在 Julia 中 || d = CuArray(h) 或 copyto!(d, h)
+CUDA C++ 的 cudaMemcpy(h, d, ..., DeviceToHost) 在 Julia 中 || h = Array(d) 或 copyto!(h, d)
+CUDA C++ 的 cudaMemset(d, 0, bytes) 在 Julia 中 || fill!(d, 0)（可以设任意值）
+CUDA C++ 的 cudaMemcpyAsync 在 Julia 中 || copyto!（在当前任务的流上异步执行，必要时同步）
+CUDA C++ 的 cudaMallocManaged 在 Julia 中 || cu(x; unified=true)
+CUDA C++ 的 cudaMallocHost（锁页） 在 Julia 中 || CUDA.pin(x) 或 HostMemory 类型的 CuArray
+CUDA C++ 的 cudaMemGetInfo 在 Julia 中 || CUDA.memory_status() 或 CUDA.available_memory()
+CUDA C++ 的 __constant__ 内存 在 Julia 中 || CuConstantMemory（较少用；常改用 kernel 参数或元组）
+CUDA C++ 的 float* 设备指针参数 在 Julia 中 || CuDeviceArray（CuArray 传入 kernel 时自动转换）
+CUDA C++ 的 thrust::device_vector 在 Julia 中 || CuArray
+CUDA C++ 的 cudaSetDevice(i) 在 Julia 中 || CUDA.device!(i)
+CUDA C++ 的 cudaGetDeviceCount 在 Julia 中 || length(devices())
+
+@ GPU 5.4 对照：同步、共享内存、原子、warp
+> 名字基本一一对应，只是 Julia 去掉了双下划线并改成小写函数。
+> 共享内存从声明语句变成构造调用：`CuStaticSharedArray(T, dims)`。
+CUDA C++ 的 __syncthreads() 在 Julia 中 || sync_threads()
+CUDA C++ 的 __syncwarp() 在 Julia 中 || sync_warp()
+CUDA C++ 的 __syncthreads_count(p) 在 Julia 中 || sync_threads_count(p)
+CUDA C++ 的 __syncthreads_or(p) 在 Julia 中 || sync_threads_or(p)
+CUDA C++ 的 __threadfence() 在 Julia 中 || threadfence()
+CUDA C++ 的 __shared__ float s[256]; 在 Julia 中 || s = CuStaticSharedArray(Float32, 256)
+CUDA C++ 的 __shared__ float t[16][16]; 在 Julia 中 || t = CuStaticSharedArray(Float32, (16, 16))
+CUDA C++ 的 extern __shared__ float s[]; 在 Julia 中 || s = CuDynamicSharedArray(Float32, n)
+CUDA C++ 的 atomicAdd(&a[i], v) 在 Julia 中 || CUDA.@atomic a[i] += v
+CUDA C++ 的 atomicMax(&m, v) 在 Julia 中 || CUDA.@atomic m[1] = max(m[1], v)，或 CUDA.atomic_max!(pointer(m), v)
+CUDA C++ 的 atomicCAS 在 Julia 中 || CUDA.atomic_cas!(ptr, cmp, new)
+CUDA C++ 的 atomicExch 在 Julia 中 || CUDA.atomic_xchg!(ptr, val)
+CUDA C++ 的 __shfl_sync(m, v, src) 在 Julia 中 || shfl_sync(m, v, src)（src 为 1 起始的 lane）
+CUDA C++ 的 __shfl_down_sync(m, v, d) 在 Julia 中 || shfl_down_sync(m, v, d)
+CUDA C++ 的 __shfl_up_sync(m, v, d) 在 Julia 中 || shfl_up_sync(m, v, d)
+CUDA C++ 的 __shfl_xor_sync(m, v, x) 在 Julia 中 || shfl_xor_sync(m, v, x)
+CUDA C++ 的 __ballot_sync 在 Julia 中 || vote_ballot_sync(mask, pred)
+CUDA C++ 的 __all_sync / __any_sync 在 Julia 中 || vote_all_sync / vote_any_sync
+CUDA C++ 的 0xffffffff 掩码 在 Julia 中 || 0xffffffff（同样写法，类型 UInt32）
+CUDA C++ 的 __popc(x) 在 Julia 中 || count_ones(x)
+CUDA C++ 的 __clz(x) 在 Julia 中 || leading_zeros(x)
+CUDA C++ 的 __ffs(x) 在 Julia 中 || trailing_zeros(x) + 1（x ≠ 0 时）
+CUDA C++ 的 __expf(x) 在 Julia 中 || @fastmath exp(x)（kernel 内）
+CUDA C++ 的 __fdividef 在 Julia 中 || @fastmath a / b
+
+@ GPU 5.5 对照：流、事件、计时、库
+> 流和事件：`cudaStream_t` → `CuStream`，`cudaEvent_t` → `CuEvent`。
+> 计时直接用 `CUDA.@elapsed`，内部就是用事件计时。
+> 库：cuBLAS / cuFFT / cuSPARSE / cuSOLVER / cuRAND 在 Julia 中大多通过标准接口（`*`、`\`、`fft`、`rand`）自动调用。
+CUDA C++ 的 cudaStreamCreate 在 Julia 中 || s = CuStream()
+CUDA C++ 的 cudaStreamSynchronize(s) 在 Julia 中 || synchronize(s)
+CUDA C++ 的 cudaEventCreate / Record / ElapsedTime 在 Julia 中 || CUDA.@elapsed（或 CuEvent + record + elapsed）
+CUDA C++ 的 cudaGetLastError 在 Julia 中 || 错误自动转换成 Julia 异常（CuError）
+CUDA C++ 的 cudaGetErrorString 在 Julia 中 || 异常消息中已包含
+CUDA C++ 的 cublasSgemm 在 Julia 中 || C = A * B 或 mul!(C, A, B)
+CUDA C++ 的 cublasSaxpy 在 Julia 中 || CUBLAS.axpy!(n, α, x, y)，或广播 y .+= α .* x
+CUDA C++ 的 cufftExecC2C 在 Julia 中 || fft(d)（using CUDA.CUFFT）
+CUDA C++ 的 cusolverDnSgetrf（LU） 在 Julia 中 || lu(A)（A 为 CuArray）
+CUDA C++ 的 curandGenerateUniform 在 Julia 中 || CUDA.rand(Float32, n) 或 rand!(d)
+CUDA C++ 的 thrust::sort 在 Julia 中 || sort!(d)
+CUDA C++ 的 thrust::reduce 在 Julia 中 || sum(d) 或 reduce(+, d)
+CUDA C++ 的 thrust::transform 在 Julia 中 || map(f, d) 或 f.(d)
+CUDA C++ 的 thrust::inclusive_scan 在 Julia 中 || accumulate(+, d)
+CUDA C++ 的 cub::DeviceReduce::Max 在 Julia 中 || maximum(d)
+CUDA C++ 的 thrust::count_if 在 Julia 中 || count(pred, d)
+CUDA C++ 的 nvtxRangePush 在 Julia 中 || NVTX.@range "name" begin ... end
+CUDA C++ 的 nsys profile ./app 在 Julia 中 || CUDA.@profile f()，或 nsys profile julia script.jl
+CUDA C++ 的 cudaGraph 在 Julia 中 || CUDA.capture 录制、CUDA.launch 回放（CUDA.jl 实验性支持）
+
+@ GPU 5.6 对照：完整例子
+> 同一个 SAXPY：C++ 要分配、拷贝、启动、拷回、释放；Julia 一行广播即可，也可以写同等的手写 kernel。
+> 手写 kernel 的四要素在两边一致：算下标、越界检查、计算、写回。
+SAXPY 的 C++ kernel 主体 || int i = blockIdx.x * blockDim.x + threadIdx.x; if (i < n) y[i] = a * x[i] + y[i];
+SAXPY 的 Julia kernel 主体 || i = (blockIdx().x - 1) * blockDim().x + threadIdx().x; i <= length(y) && (y[i] = a * x[i] + y[i]); return
+SAXPY 在 Julia 中最简写法 || y .= a .* x .+ y（y、x 为 CuArray）
+Julia SAXPY 中 a 应写成 || 2f0 这样的 Float32，避免提升为 Float64
+C++ 中把结果拷回并打印第一个元素 || cudaMemcpy(h, d, bytes, cudaMemcpyDeviceToHost); printf("%f", h[0]);
+Julia 中把结果拷回并取第一个元素 || Array(d)[1]
+block 内求和：C++ 共享内存声明 + 循环 || __shared__ float s[256]; s[tid] = v; __syncthreads(); for (int k = 128; k > 0; k >>= 1) { if (tid < k) s[tid] += s[tid + k]; __syncthreads(); }
+block 内求和：Julia 写法 || s = CuStaticSharedArray(Float32, 256); s[t] = v; sync_threads(); k = 128; while k > 0; t <= k && (s[t] += s[t + k]); sync_threads(); k >>= 1; end
+warp 求和：C++ || for (int o = 16; o > 0; o >>= 1) v += __shfl_down_sync(0xffffffff, v, o);
+warp 求和：Julia || o = 16; while o > 0; v += shfl_down_sync(0xffffffff, v, o); o >>= 1; end
+矩阵 tile 加载：C++ || tile[ty][tx] = A[row * K + k0 + tx];
+矩阵 tile 加载：Julia（列主序） || tile[tx, ty] = A[row, k0 + ty]（让 tx 对应第一维以合并）
+二维 kernel 的启动：C++ || dim3 t(16, 16), b((W + 15) / 16, (H + 15) / 16); k<<<b, t>>>(...);
+二维 kernel 的启动：Julia || @cuda threads=(16, 16) blocks=(cld(H, 16), cld(W, 16)) k!(A)
+直方图：C++ 共享内存原子 || atomicAdd(&sh[bin], 1);
+直方图：Julia 共享内存原子 || CUDA.@atomic sh[bin] += 1

@@ -1,0 +1,94 @@
+// GPU 速刷 · 第 8 部分：找 bug、读 kernel、工程实践
+= gpu | GPU
+
+@ GPU 8.1 找 bug：CUDA C++
+> 最常见的 GPU bug：缺越界检查、`__syncthreads` 放在分支里、共享内存读写竞争、忘记同步就读结果、host 指针传给 kernel、整数溢出的下标、block 大小超过 1024。
+> 先跑 `compute-sanitizer`，再看结果。
+找 bug：int i = blockIdx.x * blockDim.x + threadIdx.x; y[i] = x[i]; || 缺 if (i < n)，最后一个 block 越界
+找 bug：if (tid < 128) { s[tid] += s[tid + 128]; __syncthreads(); } || __syncthreads 在分支内，部分线程到不了，死锁或 UB
+找 bug：s[tid] = x[i]; y[i] = s[(tid + 1) % 256]; || 写共享内存后没有 __syncthreads 就读别的线程写的值
+找 bug：kernel<<<b, t>>>(d); printf("%f", h[0]); || 没有把结果拷回 h（也没同步），读到的是旧数据
+找 bug：float* h = new float[n]; kernel<<<b, t>>>(h); || 把 host 指针传给 kernel，非法访问
+找 bug：kernel<<<1, 2048>>>(...); || 每个 block 最多 1024 线程，启动失败（cudaErrorInvalidConfiguration）
+找 bug：int idx = blockIdx.x * blockDim.x + threadIdx.x; 处理 30 亿个元素 || int 溢出；用 size_t 或 long long 计算下标
+找 bug：cudaMalloc(&d, n); 存 n 个 float || 少乘 sizeof(float)，只分配了 n 字节
+找 bug：cudaMemset(d, 1, n * sizeof(float)); 想把 float 设为 1 || memset 按字节，结果不是 1.0f；用 kernel 或 thrust::fill
+找 bug：kernel 后立刻计时结束 t1 = clock(); || 启动异步，没同步，只测到启动时间
+找 bug：多个线程 sum += x[i]; 写同一个全局变量 || 数据竞争；用 atomicAdd 或归约
+找 bug：__shared__ float s[256]; 但 block 大小是 512 || 共享数组越界
+找 bug：for (int s = blockDim.x / 2; s > 0; s >>= 1) { if (tid < s) a[tid] += a[tid + s]; } 没有同步 || 每一步之间缺 __syncthreads
+找 bug：v += __shfl_down_sync(0xffffffff, v, o); 但只有 if (lane < 16) 的线程执行 || 掩码声明全 warp，实际只有部分线程参与，UB
+找 bug：cudaMemcpyAsync 用普通 malloc 的 host 内存 || 不是锁页内存，退化为同步，无法与计算重叠
+找 bug：在默认流里拷贝、在自建流里计算，期待重叠 || legacy 默认流会和其他流隐式同步
+找 bug：kernel 内 float a = 1.0 / x; || 1.0 是 double，触发双精度运算，变慢；写 1.0f
+找 bug：kernel 内大量 sinf、expf 太慢 || 精度允许时用 __sinf、__expf 或 --use_fast_math
+找 bug：二维 kernel 中 x 对应行下标访问 a[x * W + y] || 相邻线程跨步 W，不合并；让 x 对应列
+找 bug：tile[threadIdx.x][threadIdx.y] = A[...]，再按行读 || 可能 bank 冲突，tile 宽度加 1 做 padding
+找 bug：kernel 报 illegal memory access，之后所有调用都失败 || 粘性错误，进程需要重启；用 compute-sanitizer 定位越界
+找 bug：寄存器用量 255 仍有 local memory 读写 || 寄存器溢出或局部数组动态下标；减少局部数组或改用共享内存
+找 bug：atomicAdd 到同一个地址，百万个线程 || 争用串行化；先 warp/block 内归约
+找 bug：block 归约结果只有 block 0 正确 || 可能忘了每个 block 用自己的偏移，或最后合并缺失
+找 bug：使用 cudaMallocManaged 后 CPU 立刻读结果为 0 || 读之前没 cudaDeviceSynchronize
+找 bug：cudaFree 后又在 kernel 中使用该指针 || use-after-free，非法地址
+找 bug：kernel 递归调用或用虚函数 || 递归受栈限制；跨 host/device 构造的对象虚函数表不可用
+
+@ GPU 8.2 找 bug：Julia CUDA.jl
+> CUDA.jl 特有的坑：1 起始下标的偏移错、Float64 字面量、标量索引、kernel 不返回 nothing、类型不稳定导致编译失败、在 kernel 中分配数组。
+找 bug：i = blockIdx().x * blockDim().x + threadIdx().x || 少了 -1，下标整体偏移一个 block
+找 bug：i = (blockIdx().x - 1) * blockDim().x + threadIdx().x - 1 || 多减了 1，Julia 下标从 1 开始，会访问 a[0]
+找 bug：kernel 最后一行是 y[i] = x[i] || kernel 必须返回 nothing，最后加 return
+找 bug：for i in 1:length(d); d[i] += 1; end（d 是 CuArray，在 CPU 上执行） || 标量索引，极慢；用 d .+= 1
+找 bug：d .* 0.5（d 是 CuArray{Float32}） || 0.5 是 Float64，结果变成 Float64；写 0.5f0
+找 bug：kernel 中 tmp = zeros(Float32, 4) || kernel 中不能分配堆数组；用 CuStaticSharedArray、元组或 MVector
+找 bug：kernel 报 InvalidIRError: dynamic function invocation || 类型不稳定或调用了无法在 GPU 上编译的函数
+找 bug：kernel 中 println(i) || 用 @cuprintln
+找 bug：@cuda threads=2048 k!(d) || 超过每 block 1024 线程上限
+找 bug：@time k!(d) 显示几微秒 || 没同步；用 CUDA.@time 或 CUDA.@sync
+找 bug：cu(x) 之后结果精度变低 || cu 把 Float64 转成 Float32；需要双精度用 CuArray(x)
+找 bug：二维 kernel 中 threadIdx().x 对应列 j，访问 A[i, j] || 列主序下应让 x 对应 i（第一维）
+找 bug：CUDA.@atomic s += 1（s 是普通变量） || @atomic 要作用在数组元素上：a[1] += 1
+找 bug：kernel 内调用 sort!(v) || 不能在 kernel 中调用会分配内存的库函数
+找 bug：sync_threads() 写在 if threadIdx().x <= 128 中 || 同 CUDA C++，分支内同步会死锁
+找 bug：kernel 用全局变量 const scale = 2.0 || 全局 Float64 常量会把计算升到双精度；用 2f0 或作为参数
+找 bug：在 Threads.@spawn 中用 GPU 后没有 synchronize() 就读结果 || 每个任务有自己的流，读前需同步
+
+@ GPU 8.3 读 kernel：说出它在做什么
+> 先看下标怎么算、读哪里、写哪里、有没有共享内存和同步、最后结果放在哪个线程。
+读 kernel：y[i] = a * x[i] + y[i] || SAXPY
+读 kernel：c[i] = a[i] + b[i] || 向量加法
+读 kernel：out[col * H + row] = in[row * W + col] || 矩阵转置（朴素版）
+读 kernel：s[tid] = x[i]; __syncthreads(); for (k = blockDim.x/2; k > 0; k >>= 1) { if (tid < k) s[tid] += s[tid+k]; __syncthreads(); } if (tid == 0) out[blockIdx.x] = s[0]; || block 内求和归约，每 block 输出一个部分和
+读 kernel：atomicAdd(&hist[data[i]], 1) || 直方图
+读 kernel：if (pred(x[i])) out[atomicAdd(&cnt, 1)] = x[i]; || 流压缩（顺序不保证）
+读 kernel：for (k = 0; k < K; ++k) sum += A[row * K + k] * B[k * N + col]; C[row * N + col] = sum; || 朴素矩阵乘法
+读 kernel：out[i] = (in[i-1] + in[i] + in[i+1]) / 3 || 一维 3 点平均（stencil）
+读 kernel：v = max(v, __shfl_xor_sync(0xffffffff, v, o)) 循环 o = 16..1 || warp 内求最大值，所有 lane 都得到结果
+读 kernel：x = exp(x - rowmax); s = warpSum(x); y = x / s; || 一行的 softmax（每行一个 warp）
+读 kernel：curand_init(seed, i, 0, &st); out[i] = curand_uniform(&st); || 每个线程生成一个均匀随机数
+读 kernel：mean 和 var 先归约再 y = (x - mean) * rsqrt(var + eps) * g + b || LayerNorm
+读 kernel：dist[v] = min(dist[v], dist[u] + w) 用 atomicMin || 并行 Bellman-Ford / 最短路松弛
+读 kernel：分块把 A、B 读入 __shared__ tile 再累加 || 共享内存分块矩阵乘
+读 Julia kernel：y[i] = x[i] > 0 ? x[i] : 0f0 || ReLU
+读 Julia kernel：CUDA.@atomic out[1] += x[i] || 全局求和（原子，慢）
+读 Julia 广播：y .= 1f0 ./ (1f0 .+ exp.(-x)) || sigmoid，融合成一个 GPU kernel
+
+@ GPU 8.4 工程实践与选型
+> 先用库和高层抽象（cuBLAS、Thrust、CuArray 广播），只在瓶颈处手写 kernel。
+> 优化流程：正确性 → 测量 → 找瓶颈（带宽 / 计算 / 延迟）→ 针对性优化 → 再测量。
+GPU 优化的第一步 || 先确保结果正确，再用 profiler 找热点
+减少 CPU-GPU 传输的原则 || 数据尽量常驻 GPU，只在必要时拷回
+多个小 kernel 的问题 || 启动开销累积；考虑融合或用 CUDA Graph
+什么时候手写 kernel || 库没有覆盖、需要融合多个操作、或特殊访问模式
+验证 GPU 结果的方法 || 与 CPU 参考实现比较，允许浮点误差（相对误差阈值）
+为什么 GPU 结果每次运行可能略有不同 || 原子操作和归约顺序不确定，浮点加法不满足结合律
+确定性归约 || 固定归约顺序（不用原子），如两阶段树形归约
+数据布局选择 || 让 warp 内相邻线程访问相邻地址；多用 SoA
+预分配与复用显存 || 避免循环中反复 cudaMalloc；用内存池（cudaMallocAsync）
+调试 kernel 的最小化方法 || 缩小到一个 block、少量数据，打印或用 cuda-gdb
+CUDA 版本与驱动的关系 || 新的 CUDA Toolkit 需要足够新的驱动；驱动向后兼容旧 Toolkit
+查看驱动支持的最高 CUDA 版本 || nvidia-smi 右上角
+GPU 显存不足（OOM）的对策 || 减小批大小、混合精度、梯度检查点、分片、释放缓存
+PyTorch 释放未用缓存 || torch.cuda.empty_cache()
+Julia 中显存不够时 || 手动 CUDA.unsafe_free! 不用的数组，或调用 GC.gc(true)
+用 Julia 写 GPU 代码的优势 || 同一份泛型代码可跑 CPU/GPU，广播自动生成 kernel，无需单独编译
+用 CUDA C++ 的优势 || 生态最全、底层控制最细、最新硬件特性最先支持

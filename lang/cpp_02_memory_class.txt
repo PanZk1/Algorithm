@@ -1,0 +1,194 @@
+// C++ 语法速刷 · 第 2 部分：指针与引用、数组、内存、类
+= cpp | C++
+
+@ C++ 2.1 指针
+> 指针存地址：`int* p = &x;`，`*p` 解引用；空指针用 `nullptr`。
+> 指针算术以元素为单位：`p + 1` 前进 `sizeof(*p)` 字节；只能在同一数组内（含尾后一位）移动。
+> 野指针（未初始化）、悬空指针（指向已释放内存）、越界访问都是未定义行为。
+取变量 x 的地址 || &x
+声明指向 int 的指针并指向 x || int* p = &x;
+通过指针 p 修改所指值为 5 || *p = 5;
+int* a, b; 中 b 的类型 || int（* 只属于 a）
+空指针应写成 || nullptr（不要用 NULL 或 0）
+p + 1 前进多少字节 || sizeof(*p) 字节
+两个指针相减的结果 || 相隔的元素个数（ptrdiff_t），须指向同一数组
+p->x 等价于 || (*p).x
+指向指针的指针声明 || int** pp = &p;
+void* 能直接解引用吗 || 不能，需先转换成具体类型
+解引用空指针 || 未定义行为（通常崩溃）
+野指针是什么 || 未初始化的指针，指向随机地址
+悬空指针是什么 || 指向已释放或已销毁对象的指针
+delete 后把指针置空的意义 || 避免悬空指针被误用；delete nullptr 是安全的
+数组名在表达式中会 || 退化为指向首元素的指针（sizeof、& 除外）
+指向数组的指针声明 || int (*pa)[10] = &arr;
+指针数组声明 || int* arr[10];（10 个 int 指针）
+比较两个不相关对象的指针大小 || 内置 < 未指定；用 std::less<T*> 得到全序
+std::addressof(x) 的用途 || 取真实地址，即使 operator& 被重载
+指针转整数的类型 || uintptr_t（<cstdint>）
+
+@ C++ 2.2 引用与值类别
+> 引用是别名，必须初始化，不能重新绑定，不存在空引用。
+> 值类别：左值（有名字、可取地址）、纯右值（临时值）、将亡值（`std::move` 的结果）。
+> `T&&` 在具体类型上是右值引用；在模板 `template<class T> f(T&&)` 中是转发引用。
+引用必须在什么时候初始化 || 定义时
+引用能改绑到另一个对象吗 || 不能
+存在空引用吗 || 不存在（解引用空指针得到“空引用”是 UB）
+左值是什么 || 有身份、可取地址的表达式，如变量名
+纯右值例子 || 字面量 42、a + b、返回非引用的函数调用
+右值引用声明 || int&& r = 42;
+右值引用变量本身是左值还是右值 || 左值（它有名字）
+std::move 做了什么 || 只是转换成右值引用（xvalue），不移动任何东西
+template<class T> void f(T&& x) 中 T&& 叫 || 转发引用（万能引用）
+完美转发写法 || std::forward<T>(x)
+引用折叠规则 || 只要有一个 &，结果就是 &；只有 && && 才是 &&
+const T& 能绑定右值吗 || 能
+范围 for 中 auto&& x 的作用 || 可绑定任何值类别，常用于泛型代码
+std::ref(x) 的用途 || 生成 reference_wrapper，让按值传参的地方传引用（如 std::thread、bind）
+函数返回 T& 时调用结果是 || 左值
+decltype((x)) 对变量 x 的结果 || T&（加括号变成表达式，是左值）
+decltype(x) 对变量 x 的结果 || 声明类型 T
+
+@ C++ 2.3 数组与 C 字符串
+> 内置数组大小是类型的一部分，不能整体赋值和拷贝，传参会退化为指针。
+> 优先使用 `std::array`（固定大小）或 `std::vector`（动态大小）。
+> C 字符串以 '\0' 结尾；`strlen` 不计 '\0'，`sizeof` 计入。
+int a[5] = {1, 2}; 其余元素 || 被值初始化为 0
+int a[5] = {}; 的效果 || 全部为 0
+数组能用 = 整体赋值吗 || 不能
+数组作函数参数 void f(int a[]) 实际类型 || int*
+按引用传数组保留长度 || void f(int (&a)[5]) 或模板 template<size_t N> void f(int (&a)[N])
+二维数组 int g[3][4] 的内存布局 || 行主序，连续存放
+strlen("abc") || 3
+char s[] = "abc"; sizeof(s) || 4
+修改字符串字面量 char* p = "abc"; p[0]='x'; || UB；C++11 起也不允许 char* 指向字面量
+比较两个 C 字符串内容 || strcmp(a, b) == 0（== 比较的是地址）
+std::array 的优点 || 知道自己的大小、可拷贝赋值、支持迭代器，无额外开销
+std::array<int,3> a{}; 元素值 || 全 0
+变长数组 int a[n]（n 是变量）是标准 C++ 吗 || 不是，是 GCC 扩展；用 vector
+std::fill 把数组全设为 -1 || std::fill(std::begin(a), std::end(a), -1)
+memset(a, 0, sizeof a) 能把 int 数组设为 1 吗 || 不能，memset 按字节设置；只适合 0 或 -1
+
+@ C++ 2.4 动态内存与 RAII
+> `new`/`delete` 配对，`new[]`/`delete[]` 配对；混用是 UB。
+> 现代 C++ 几乎不直接写 new/delete，用容器和智能指针管理资源。
+> RAII：资源在构造时获取、析构时释放，异常也能正确清理。
+> 内存区域：栈（自动变量）、堆（动态分配）、静态区（全局/static）、代码区。
+动态分配一个 int 并初始化为 5 || int* p = new int(5);
+动态分配 10 个 int 的数组 || int* a = new int[10];
+释放 new[] 分配的数组 || delete[] a;
+new[] 分配却用 delete 释放 || 未定义行为
+new 失败时默认行为 || 抛出 std::bad_alloc
+new 失败返回空指针的写法 || new (std::nothrow) T
+内存泄漏是什么 || 动态分配的内存没有释放，也无法再访问
+RAII 的全称和含义 || Resource Acquisition Is Initialization：构造获取、析构释放
+栈对象何时销毁 || 离开作用域时，按构造的逆序
+定位 new（placement new） || new (buf) T(args) 在已有内存上构造对象
+定位 new 构造的对象如何销毁 || 显式调用析构 p->~T()，不能 delete
+malloc 和 new 的区别 || malloc 只分配内存不调用构造函数；new 分配并构造
+用 free 释放 new 的内存 || 未定义行为
+栈的典型大小 || 几 MB（Linux 默认约 8MB），大数组应放堆上
+double free 是什么 || 同一块内存释放两次，UB
+use-after-free 是什么 || 释放后继续访问，UB
+检测内存错误的工具 || AddressSanitizer（-fsanitize=address）、Valgrind
+std::lock_guard 体现了什么思想 || RAII：构造加锁、析构解锁
+
+@ C++ 2.5 类的基础
+> `struct` 默认成员 public，`class` 默认 private，其余完全相同。
+> 构造函数用成员初始化列表初始化成员；成员按声明顺序初始化，与初始化列表顺序无关。
+> 只要写了任何构造函数，编译器就不再生成默认构造函数。
+> `this` 是指向当前对象的指针。
+struct 和 class 的唯一区别 || 默认访问权限和默认继承方式（struct 为 public，class 为 private）
+成员初始化列表写法 || Point(int x, int y) : x_(x), y_(y) {}
+成员按什么顺序初始化 || 类中声明的顺序
+const 成员和引用成员必须在哪初始化 || 成员初始化列表（或默认成员初始化器）
+默认成员初始化器（C++11） || int count = 0; 直接写在类内
+定义了 Point(int, int) 后 Point p; 能编译吗 || 不能，没有默认构造函数了
+恢复编译器生成的默认构造 || Point() = default;
+explicit 构造函数的作用 || 禁止隐式转换和拷贝初始化，如 Point p = 5; 不再允许
+委托构造函数 || Point() : Point(0, 0) {}
+继承构造函数 || using Base::Base;
+this 的类型（非 const 成员函数中） || T*（const 成员函数中是 const T*）
+静态成员变量在类外定义（C++17 前） || int Counter::count = 0;
+inline static 成员（C++17） || 类内直接 inline static int count = 0;
+静态成员函数能访问 this 吗 || 不能
+友元函数 || friend 声明的函数可访问类的私有成员，但不是成员函数
+友元关系能继承或传递吗 || 都不能
+聚合类（aggregate）的初始化 || 无用户构造、成员全 public 等，可用 Point p{1, 2};
+指定初始化器（C++20） || Point p{.x = 1, .y = 2};
+空类的 sizeof || 1
+类的前置声明的用途 || 只用到指针或引用时无需完整定义，减少头文件依赖
+局部类和嵌套类 || 嵌套类定义在类内，可访问外围类的私有成员（C++11 起）
+
+@ C++ 2.6 特殊成员函数与五法则
+> 六个特殊成员：默认构造、析构、拷贝构造、拷贝赋值、移动构造、移动赋值。
+> 零法则：成员都用会自我管理的类型，就不用写任何特殊成员。
+> 五法则：自定义了析构、拷贝或移动中的任何一个，通常五个都要考虑。
+> 移动操作应标 `noexcept`，否则 vector 扩容时会退回拷贝。
+拷贝构造函数签名 || T(const T& other)
+拷贝赋值运算符签名 || T& operator=(const T& other)
+移动构造函数签名 || T(T&& other) noexcept
+移动赋值运算符签名 || T& operator=(T&& other) noexcept
+零法则（Rule of Zero） || 不手写特殊成员，让成员（容器、智能指针）自己管理资源
+五法则（Rule of Five） || 自定义析构/拷贝构造/拷贝赋值/移动构造/移动赋值之一，通常五个都要定义
+禁止拷贝的写法 || T(const T&) = delete; T& operator=(const T&) = delete;
+声明了析构函数后编译器还生成移动操作吗 || 不生成，移动会退化为拷贝
+移动构造为什么要 noexcept || vector 扩容时只有 noexcept 的移动才会被使用，否则用拷贝
+自赋值检查 || if (this != &other)
+拷贝并交换（copy-and-swap）惯用法 || operator=(T other) { swap(*this, other); return *this; }
+浅拷贝的问题 || 两个对象共享同一指针，析构时 double free
+移后源对象（moved-from）的状态 || 有效但未指定，只能赋值或析构
+std::string 被 move 后通常 || 变为空（标准未保证）
+T a = b; 调用哪个函数 || 拷贝构造（不是赋值）
+a = b;（a 已存在）调用哪个函数 || 拷贝赋值
+返回局部对象 return obj; 会调用拷贝吗 || 通常拷贝省略（NRVO）；否则优先移动
+return std::move(local); 的问题 || 阻止 NRVO，通常更慢
+析构函数应该抛异常吗 || 不应该，析构函数默认 noexcept
+
+@ C++ 2.7 继承与多态
+> 公有继承表示 is-a 关系；虚函数实现运行时多态，通过基类指针或引用调用。
+> 基类析构函数应为 virtual，否则通过基类指针 delete 派生对象是 UB。
+> `override` 让编译器检查是否真的重写了；`final` 禁止继续重写或继承。
+> 纯虚函数 `= 0` 使类成为抽象类，不能实例化。
+声明虚函数 || virtual void draw();
+重写时标明 override 的好处 || 签名不匹配时编译报错
+纯虚函数写法 || virtual void draw() = 0;
+抽象类能实例化吗 || 不能
+基类析构函数为什么要 virtual || 通过基类指针 delete 派生对象时才会调用派生类析构；否则 UB
+final 修饰类 || class D final : public B {} 禁止被继承
+final 修饰虚函数 || void f() override final; 禁止派生类再重写
+虚函数的实现机制 || 每个多态类有虚表（vtable），对象含虚表指针（vptr）
+构造函数中调用虚函数 || 调用的是当前类（正在构造的类）的版本，不会动态派发
+构造函数能是虚函数吗 || 不能
+对象切片（slicing）是什么 || 派生对象按值赋给基类对象，派生部分被切掉
+避免切片 || 通过指针或引用使用多态对象
+protected 成员 || 派生类可访问，外部不可访问
+private 继承表示 || 用……实现（is-implemented-in-terms-of），基类公有成员在派生类中变私有
+派生类同名函数隐藏基类重载 || 用 using Base::f; 引入基类重载
+多重继承的菱形问题 || 公共基类出现两份；用虚继承 virtual public 解决
+静态多态的实现 || 模板 / CRTP（奇异递归模板模式）
+CRTP 写法 || template<class D> struct Base {}; struct X : Base<X> {};
+虚函数能是模板函数吗 || 不能
+默认参数与虚函数 || 默认参数按静态类型绑定，不随动态类型变化
+typeid(*p).name() 用途 || 运行期类型信息（RTTI），多态类型时得到动态类型
+调用基类版本的虚函数 || Base::f();
+
+@ C++ 2.8 运算符重载
+> 能重载的大部分运算符都可以作为成员或非成员；`=`、`[]`、`()`、`->` 必须是成员。
+> 对称运算符（如 `+`、`==`）通常写成非成员，以支持左操作数的隐式转换。
+> C++20 中定义 `operator==` 自动得到 `!=`，定义 `operator<=>` 自动得到 `<`、`<=`、`>`、`>=`。
+必须作为成员函数重载的运算符 || =、[]、()、->
+重载 + 的惯用写法 || 先写 +=（成员），再用它实现非成员 +
+重载 << 输出 || friend ostream& operator<<(ostream& os, const T& t)
+前置 ++ 签名 || T& operator++()
+后置 ++ 签名 || T operator++(int)（int 只是区分标记）
+函数调用运算符 || R operator()(Args...)，使对象成为函数对象
+C++20 默认比较 || auto operator<=>(const T&) const = default;
+operator== = default 的效果 || 逐成员比较，并自动支持 !=
+不能重载的运算符 || ::、.、.*、?:、sizeof、typeid
+重载逻辑与、逻辑或运算符的问题 || 失去短路求值，两侧都会求值
+operator[] 通常提供哪两个版本 || 非 const 返回 T&，const 返回 const T&
+类型转换运算符 || explicit operator bool() const
+explicit operator bool 能用在 if 里吗 || 能，条件语句中允许“上下文转换”
+自定义类型做 unordered_map 的键需要 || operator== 和 std::hash 特化（或自定义哈希器）
+自定义类型放进 set / map 需要 || operator< 或自定义比较器（严格弱序）
+比较器写成 <= 的后果 || 不满足严格弱序，sort/set 行为未定义

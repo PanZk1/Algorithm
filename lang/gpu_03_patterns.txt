@@ -1,0 +1,162 @@
+// GPU 速刷 · 第 3 部分：并行模式与性能优化
+= gpu | GPU
+
+@ GPU 3.1 并行归约
+> 归约（求和、最大值）：每个线程先串行累加若干元素，再在 block 内树形归约，最后每 block 一个结果。
+> 经典优化步骤：避免发散的交错寻址 → 顺序寻址避免 bank 冲突 → 加载时先做一次加法 → 最后一个 warp 用 shuffle → 每线程处理多个元素。
+> 多 block 结果合并：第二次 kernel、原子加、或协作组 grid 同步。
+并行归约的时间复杂度（n 个元素，足够多线程） || O(log n) 步
+树形归约每一步活跃线程 || 减半
+交错寻址 if (tid % (2*s) == 0) 的问题 || warp 内严重发散
+顺序寻址 if (tid < s) 的好处 || 活跃线程连续，整 warp 一致，减少发散
+归约中共享内存 bank 冲突的来源 || 交错寻址时多个线程访问同一 bank 的不同地址
+加载时先做一次加法 || 每个线程读两个元素相加后写入共享内存，block 数减半
+最后 32 个元素的归约 || 用 warp shuffle，不需要 __syncthreads
+每个线程处理多个元素的好处 || 提高算术强度，减少同步和 block 数
+跨 block 合并结果的三种方式 || 再启动一次 kernel、对全局变量原子加、协作组 grid 同步
+浮点归约结果和 CPU 不完全一样的原因 || 加法顺序不同，浮点加法不满足结合律
+归约是计算受限还是带宽受限 || 带宽受限（每个元素只做一次加法）
+归约性能目标 || 接近显存带宽峰值
+用 CUB 做 block 归约 || cub::BlockReduce<float, 256>
+用 CUB 做整个数组求和 || cub::DeviceReduce::Sum
+用 Thrust 求和 || thrust::reduce(d.begin(), d.end())
+归约 kernel 的 block 数选择 || 约为 SM 数的若干倍，配合 grid-stride 循环
+
+@ GPU 3.2 前缀和（scan）与压缩
+> 扫描：inclusive（包含自身）和 exclusive（不含自身）。
+> Hillis-Steele 每步 O(n) 工作、log n 步，工作量 O(n log n)；Blelloch 上扫 + 下扫，工作量 O(n)。
+> 大数组：block 内扫描 → 各 block 总和再扫描 → 加回偏移；或单趟的 decoupled look-back（CUB）。
+inclusive scan 和 exclusive scan 的区别 || inclusive 第 i 项包含 a[i]；exclusive 只到 a[i-1]
+[1, 2, 3, 4] 的 exclusive scan || [0, 1, 3, 6]
+Hillis-Steele 扫描的工作量 || O(n log n)
+Blelloch 扫描的工作量 || O(n)，两趟：上扫（归约）和下扫
+大数组扫描的三阶段 || 每 block 扫描 → 扫描各 block 总和 → 把偏移加回各 block
+单趟扫描（CUB 的算法） || decoupled look-back：block 向前查看已完成的前驱结果
+流压缩（stream compaction） || 用谓词的 exclusive scan 得到输出位置，再分散写入
+基数排序依赖的原语 || scan（统计每个桶的偏移）
+CUB 设备级扫描 || cub::DeviceScan::ExclusiveSum
+Thrust 扫描 || thrust::inclusive_scan / thrust::exclusive_scan
+warp 级扫描 || __shfl_up_sync 循环 5 步
+分段扫描 || 每段独立扫描，用标志位标记段起点
+扫描的应用 || 流压缩、基数排序、稀疏矩阵、分配输出位置、多项式求值
+
+@ GPU 3.3 矩阵乘法与分块
+> 朴素 GEMM 每个线程读 2K 个全局元素算 1 个输出，算术强度低。
+> 共享内存分块：block 把 A、B 的 tile 读入共享内存，复用 TILE 次，全局访问减少约 TILE 倍。
+> 进一步：寄存器分块（每线程算多个输出）、双缓冲、向量化加载、Tensor Core。
+朴素矩阵乘每个输出元素读多少全局元素 || 2K 个（A 的一行和 B 的一列）
+共享内存分块的核心思想 || 一块数据读入共享内存后被 block 内多个线程复用
+TILE=16 时全局访问量减少约 || 16 倍
+分块 GEMM 中每轮的两次 __syncthreads || 加载 tile 后同步；计算完成、加载下一块前再同步
+寄存器分块 || 每个线程计算多个输出（如 8×8），在寄存器里复用数据
+GEMM 是计算受限还是带宽受限 || 大矩阵时计算受限（算术强度 O(N)）
+GEMM 的算术强度（N×N 方阵） || 约 2N³ FLOP / 3N² 元素，随 N 增长
+双缓冲在 GEMM 中 || 计算当前 tile 时预取下一个 tile，隐藏加载延迟
+B 矩阵读入共享内存时的 bank 冲突 || 按列读时可能冲突；用 padding（如 [TILE][TILE+1]）
+工业级 GEMM 用什么 || cuBLAS、CUTLASS
+CUTLASS 是什么 || NVIDIA 的 C++ 模板库，用于构建高性能 GEMM 和卷积
+矩阵乘法 C = αAB + βC 的 BLAS 名字 || GEMM
+cuBLAS 默认的存储顺序 || 列主序（Fortran 风格）
+用行主序数据调用列主序 cuBLAS 的技巧 || 计算 Cᵀ = BᵀAᵀ，交换 A、B 的顺序
+批量小矩阵乘 || cublasGemmBatched 或 cublasGemmStridedBatched
+
+@ GPU 3.4 共享内存 bank 冲突
+> 共享内存分为 32 个 bank，每个 bank 宽 4 字节；相邻 4 字节字落在相邻 bank。
+> 同一 warp 中多个线程访问同一 bank 的不同地址会串行化（n 路冲突慢 n 倍）；访问同一地址是广播，不冲突。
+> 常用解法：padding（多加一列）、改变访问模式、swizzle（异或重排）。
+共享内存有多少个 bank || 32
+每个 bank 的宽度 || 4 字节（32 位）
+地址 addr（字节）所在的 bank || (addr / 4) % 32
+float s[32][32] 中按列访问 s[threadIdx.x][0] || 32 路 bank 冲突
+解决上面冲突的 padding || 声明成 s[32][33]
+多个线程读同一地址 || 广播，不冲突
+2 路 bank 冲突的代价 || 访问被拆成 2 次，约慢 2 倍
+s[threadIdx.x * 2]（float） || 2 路 bank 冲突
+s[threadIdx.x]（float） || 无冲突
+double 数组 s[threadIdx.x] 的访问 || 每个元素占两个 bank，硬件分两次半 warp 处理，通常无额外冲突
+swizzle 的思想 || 用异或等方式重排下标，把同列元素分散到不同 bank
+检测 bank 冲突的工具 || Nsight Compute 的共享内存指标（bank conflicts）
+转置用共享内存时的冲突来源 || 按行写入、按列读出
+共享内存和 L1 的关系 || 同一块片上存储，按配置分配
+设置共享内存与 L1 的划分偏好 || cudaFuncSetAttribute(k, cudaFuncAttributePreferredSharedMemoryCarveout, percent)
+
+@ GPU 3.5 卷积、stencil 与直方图
+> stencil（如热传导、图像模糊）：每个输出依赖邻域；把 tile 加上 halo（边界）读入共享内存复用。
+> 卷积核小且只读：放常量内存，warp 内同时读同一系数时广播。
+> 直方图：私有化（每 block 共享内存直方图）+ 合并，减少原子争用。
+stencil 计算的特点 || 每个输出点依赖固定邻域的输入点
+halo 区域是什么 || tile 之外、计算边界点需要的额外邻域数据
+为什么 stencil 用共享内存 || 邻域数据被多个线程重复读取，片上复用
+一维 3 点 stencil，tile 256，需要加载多少元素 || 258（左右各 1 个 halo）
+卷积核放常量内存的原因 || 只读、小、所有线程同时读同一系数时广播
+二维卷积的边界处理 || 补零、复制边界或镜像
+直方图的主要性能问题 || 原子操作争用（尤其数据分布集中时）
+私有化直方图 || 每个 block 在共享内存中统计，结束时合并到全局
+合并（coarsening）在直方图中 || 每个线程处理多个元素，减少私有直方图合并次数
+稀疏矩阵向量乘 SpMV 常用格式 || CSR（压缩行）、ELL、COO
+CSR 的三个数组 || row_ptr、col_idx、values
+SpMV 是计算受限还是带宽受限 || 带宽受限
+图算法在 GPU 上的难点 || 不规则访问、负载不均
+负载均衡的常用手段 || 按工作量而非按元素划分，或用 warp/block 协作处理大任务
+
+@ GPU 3.6 Roofline 模型与性能指标
+> 算术强度 AI = 浮点运算数 / 访问的字节数（FLOP/Byte）。
+> 可达性能 = min(峰值算力, AI × 峰值带宽)；转折点叫脊点（ridge point）。
+> 先判断 kernel 是带宽受限还是计算受限，再选优化方向。
+算术强度的定义 || 浮点运算次数 / 访存字节数（FLOP/Byte）
+Roofline 模型的可达性能 || min(峰值 FLOPS, 算术强度 × 峰值带宽)
+脊点（ridge point） || 峰值 FLOPS / 峰值带宽，低于它是带宽受限
+向量加法 c = a + b（float）的算术强度 || 1 FLOP / 12 字节 ≈ 0.083
+向量加法是带宽受限还是计算受限 || 带宽受限
+带宽受限 kernel 的优化方向 || 合并访问、减少访存次数（融合 kernel）、用共享内存复用、降低精度
+计算受限 kernel 的优化方向 || 用 Tensor Core、提高 ILP、减少指令、用快速数学函数
+kernel 融合的好处 || 中间结果留在寄存器，不写回显存，减少带宽和启动开销
+有效带宽计算 || (读字节数 + 写字节数) / 时间
+达到峰值带宽的多少算好 || 通常 70%–90%
+延迟受限 kernel 的特征 || 计算和带宽都没用满，并行度不够或依赖链长
+Little 定律在 GPU 中 || 需要的并行量 = 延迟 × 吞吐
+SOL（Speed Of Light）指标 || Nsight Compute 中计算与内存吞吐相对峰值的百分比
+H100 FP16 Tensor Core 稠密峰值约 || 约 990 TFLOPS（SXM）
+A100 FP16 Tensor Core 稠密峰值约 || 312 TFLOPS
+
+@ GPU 3.7 性能分析工具
+> Nsight Systems（nsys）：时间线，看 CPU/GPU 交互、拷贝与 kernel 重叠、空闲间隙。
+> Nsight Compute（ncu）：单个 kernel 的详细指标——占用率、内存吞吐、warp 停顿原因、指令统计。
+> 先用 nsys 找最耗时的部分，再用 ncu 深挖单个 kernel。
+看整体时间线的工具 || Nsight Systems（nsys）
+分析单个 kernel 细节的工具 || Nsight Compute（ncu）
+nsys 采集命令 || nsys profile -o report ./app
+ncu 采集命令 || ncu --set full -o report ./app
+只分析某个 kernel || ncu -k kernelName ./app
+NVTX 的作用 || 在代码中标记区间，在时间线上显示
+warp 停顿原因 “Long Scoreboard” 通常表示 || 等待全局内存（L1TEX）数据
+warp 停顿原因 “Barrier” 表示 || 等待 __syncthreads
+warp 停顿原因 “Math Pipe Throttle” 表示 || 计算单元饱和
+warp 停顿原因 “MIO Throttle” 常见原因 || 共享内存或特殊函数指令过多
+占用率达到理论值却仍慢 || 看停顿原因和内存吞吐，可能是访存模式差
+achieved occupancy 和 theoretical occupancy || 实际平均活跃 warp 比例 vs 资源允许的上限
+查看寄存器和共享内存用量的编译选项 || nvcc -Xptxas -v
+GPU 利用率 100%（nvidia-smi）说明什么 || 只表示有 kernel 在运行，不代表算力用满
+PyTorch 中的性能分析 || torch.profiler
+Julia 中的性能分析 || CUDA.@profile（集成 nsys）
+
+@ GPU 3.8 精度、快速数学与数值
+> 浮点格式：FP64、FP32、TF32（19 位）、FP16、BF16、FP8（E4M3、E5M2）。
+> `--use_fast_math` 启用快速但不太精确的内置函数（`__sinf`、`__expf`）、flush-to-zero 等。
+> 混合精度：低精度计算 + 高精度累加，配合损失缩放（训练）。
+FP16 的指数位和尾数位 || 5 位指数、10 位尾数
+BF16 的指数位和尾数位 || 8 位指数、7 位尾数（与 FP32 相同的范围）
+BF16 相比 FP16 的优点 || 动态范围和 FP32 一样，不易溢出
+TF32 是什么 || Tensor Core 内部格式：8 位指数、10 位尾数，用于 FP32 矩阵乘加速
+FP8 的两种格式 || E4M3（精度高）和 E5M2（范围大）
+哪个架构开始支持 FP8 Tensor Core || Hopper（H100）
+--use_fast_math 的效果 || 用快速近似函数、FTZ、近似除法与平方根
+__expf 和 expf 的区别 || __expf 是硬件近似，快但精度低
+FTZ 的含义 || Flush To Zero：非规格化数直接置零
+FMA 是什么 || 融合乘加 a*b+c，只舍入一次
+GPU 和 CPU 浮点结果不同的原因 || FMA 使用、运算顺序、快速数学函数
+混合精度训练的损失缩放 || 放大 loss 防止 FP16 梯度下溢
+Kahan 求和的用途 || 补偿浮点累加误差
+half 类型的头文件 || cuda_fp16.h（__half、__half2）
+__half2 的好处 || 一条指令处理两个 FP16
+整数除法和取模在 GPU 上 || 很慢；除以 2 的幂改用移位和按位与

@@ -1,0 +1,194 @@
+// Julia 语法速刷 · 第 2 部分：类型系统、多重派发、结构体、数组与广播、集合
+= julia | Julia
+
+@ Julia 2.1 类型系统
+> 类型构成一棵树，根是 `Any`；抽象类型不能实例化，只用于组织层次和派发；具体类型不能被继承。
+> 参数化类型：`Vector{Int}`、`Dict{String, Int}`；`Vector{Int}` 不是 `Vector{Real}` 的子类型（不变性）。
+> 用 `<:` 判断子类型，`isa` 判断值是否属于某类型。
+所有类型的根 || Any
+所有类型的底 || Union{}（没有值）
+判断子类型 || Int <: Integer 得到 true
+判断值是否属于类型 || 1 isa Int
+定义抽象类型 || abstract type Shape end
+声明子类型 || struct Circle <: Shape ... end
+具体类型能被继承吗 || 不能，只有抽象类型可以有子类型
+Vector{Int} <: Vector{Real} || false（参数化类型是不变的）
+表示“元素是 Real 子类型的 Vector” || Vector{<:Real}
+Union 类型 || Union{Int, Nothing}
+可能缺失的值的类型 || Union{T, Missing}
+查看父类型 || supertype(Int)
+查看子类型 || subtypes(Integer)
+Int 的类型层次 || Int64 <: Signed <: Integer <: Real <: Number <: Any
+类型本身的类型 || typeof(Int) 是 DataType
+类型参数约束 || struct P{T<:Real} x::T end
+where 语法 || f(x::Vector{T}) where {T<:Real} = ...
+类型别名 || const IntVec = Vector{Int}
+类型转换 || convert(Float64, 1)
+类型提升 || promote(1, 2.5) 得到 (1.0, 2.5)
+提升后的公共类型 || promote_type(Int, Float64) 得到 Float64
+元素类型 || eltype([1, 2]) 得到 Int64
+isbits 类型 || 不可变且不含引用的类型，可内联存储
+Nothing 和 Missing 的区别 || nothing 表示“没有值”；missing 表示“统计意义上的缺失”，参与运算会传播
+
+@ Julia 2.2 多重派发
+> 一个函数可以有多个方法；调用时根据所有参数的运行时类型选择最具体的方法。
+> 这是 Julia 组织代码的核心：为新类型添加方法即可融入已有函数（如 `Base.show`、`Base.+`）。
+> 方法歧义：两个方法同样具体时报 MethodError。
+多重派发是什么 || 根据所有参数的运行时类型选择方法
+和 C++ 虚函数的区别 || 虚函数只按接收者（第一个参数）的动态类型派发；Julia 按全部参数
+定义两个方法 || f(x::Int) = 1; f(x::Float64) = 2
+调用没有匹配方法的函数 || 报 MethodError
+同样具体的两个方法 || 方法歧义，调用时报 MethodError
+查看调用会选择哪个方法 || @which f(1)
+给已有函数加方法需要 || 先 import Base: show 或写 Base.show(...)
+自定义类型的打印 || Base.show(io::IO, x::MyType) = print(io, "...")
+自定义类型支持 + || Base.:+(a::V, b::V) = V(a.x + b.x)
+让自定义类型可迭代 || 定义 Base.iterate(x) 和 Base.iterate(x, state)
+让自定义类型支持索引 || 定义 Base.getindex(x, i)
+让自定义类型支持 length || 定义 Base.length(x)
+Holy trait 模式 || 用返回类型标记的函数做二次派发，模拟接口
+类型稳定的意思 || 返回值类型只由参数类型决定，不依赖参数的值
+函数屏障（function barrier） || 把类型不确定的数据传入一个内层函数，内层可被特化编译
+值类型派发 || f(::Val{true}) 和 f(::Val{false})
+抽象类型做参数注解会变慢吗 || 不会，编译时仍按具体类型特化
+
+@ Julia 2.3 结构体与构造函数
+> `struct` 默认不可变；`mutable struct` 可变。不可变结构体通常更快，可分配在栈上或内联。
+> 字段应标注具体类型或用类型参数，否则存取会变慢（抽象字段类型）。
+> 可以定义外部构造函数和内部构造函数（内部构造函数用 `new` 并可做校验）。
+定义不可变结构体 || struct Point x::Float64; y::Float64 end
+定义可变结构体 || mutable struct Counter n::Int end
+修改不可变结构体的字段 || 报错 setfield!: immutable struct
+不可变结构体里的数组字段内容能改吗 || 能，字段绑定不可变，但数组本身可变
+创建实例 || p = Point(1.0, 2.0)
+访问字段 || p.x
+列出字段名 || fieldnames(Point)
+参数化结构体 || struct Point{T} x::T; y::T end
+外部构造函数 || Point(x) = Point(x, 0.0)
+内部构造函数做校验 || struct Pos x::Int; Pos(x) = x > 0 ? new(x) : error("bad") end
+关键字构造 || Base.@kwdef struct Cfg n::Int = 1 end; Cfg(n=3)
+字段类型写成 Any 或抽象类型的后果 || 字段存储装箱，访问需要动态派发，变慢
+结构体相等比较默认 || ===（逐位或引用相等），可变结构体比较身份
+=== 和 == 的区别 || === 是身份/逐位相等；== 是值相等，可重载
+自定义 == 后还需要定义 || Base.hash，保证可作为 Dict 键
+复制可变结构体 || copy 需自定义；deepcopy(x) 深拷贝
+NamedTuple || (a = 1, b = "x")，不可变，按名字访问
+解构 NamedTuple 字段 || (; a, b) = nt
+
+@ Julia 2.4 数组基础
+> 下标从 1 开始，`end` 表示最后一个；数组按列主序存储（和 Fortran、MATLAB 一样，与 C++ 相反）。
+> `Vector{T}` 是一维，`Matrix{T}` 是二维，都是 `Array{T,N}`。
+> 切片 `A[:, 1]` 会复制；要视图用 `view` 或 `@views`。
+数组第一个元素的下标 || 1
+最后一个元素 || v[end]
+创建向量 || [1, 2, 3]
+创建 2×3 矩阵 || [1 2 3; 4 5 6]
+[1, 2, 3] 和 [1 2 3] 的区别 || 前者是列向量（Vector）；后者是 1×3 矩阵
+全零数组 || zeros(3) 或 zeros(Int, 3, 4)
+全一数组 || ones(2, 2)
+未初始化数组 || Vector{Float64}(undef, n)
+填充某个值 || fill(7, 3)
+随机数组 || rand(3)，正态分布 randn(3)
+范围转数组 || collect(1:5)
+1:5 是数组吗 || 不是，是 UnitRange，惰性、不分配内存
+数组长度 || length(v)
+矩阵尺寸 || size(A) 返回 (行, 列)
+行数 || size(A, 1)
+维数 || ndims(A)
+末尾追加 || push!(v, x)
+弹出末尾 || pop!(v)
+开头插入 / 删除 || pushfirst!(v, x) / popfirst!(v)
+在位置 i 插入 || insert!(v, i, x)
+删除位置 i || deleteat!(v, i)
+拼接两个向量 || vcat(a, b) 或 [a; b]
+追加另一个向量 || append!(a, b)
+水平拼接 || hcat(a, b) 或 [a b]
+Julia 数组的存储顺序 || 列主序
+双重循环遍历矩阵的高效顺序 || 外层循环列 j，内层循环行 i
+切片 A[:, 1] 会复制吗 || 会
+不复制的切片 || view(A, :, 1) 或 @view A[:, 1]
+整段代码中切片都用视图 || @views 宏
+改变形状 || reshape(v, 2, 3)，共享内存
+转置 || A'（共轭转置）或 transpose(A)
+展平成向量 || vec(A)
+逻辑索引 || v[v .> 0]
+查找满足条件的下标 || findall(x -> x > 0, v)
+第一个满足条件的下标 || findfirst(==(3), v)
+最大值及其下标 || findmax(v) 返回 (值, 下标)
+最大值的下标 || argmax(v)
+是否包含元素 || x in v 或 x ∈ v
+数组相等比较 || a == b
+复制数组 || copy(v)（浅拷贝）
+b = a 之后修改 b[1] || a 也会变（同一个数组）
+数组推导式 || [x^2 for x in 1:5]
+带条件的推导式 || [x for x in v if x > 0]
+二维推导式 || [i + j for i in 1:3, j in 1:3] 得到 3×3 矩阵
+生成器表达式 || sum(x^2 for x in v)，不分配中间数组
+排序 || sort(v)，降序 sort(v, rev=true)
+按函数排序 || sort(v, by = x -> x[2])
+排序后的下标 || sortperm(v)
+去重 || unique(v)
+求和、乘积 || sum(v)、prod(v)
+累积和 || cumsum(v)
+按维度求和 || sum(A, dims=1)（按列求和）
+统计个数 || count(>(0), v)
+映射 || map(f, v)
+过滤 || filter(x -> x > 0, v)
+归约 || reduce(+, v) 或 foldl(-, v)
+最大最小 || maximum(v)、minimum(v)、extrema(v)
+反转 || reverse(v)
+循环移位 || circshift(v, 1)
+任意 / 全部满足 || any(x -> x > 0, v) / all(...)
+多维下标遍历 || for I in CartesianIndices(A)
+安全的下标遍历 || for i in eachindex(v)
+OffsetArrays 的作用 || 允许自定义起始下标（如从 0 开始）
+
+@ Julia 2.5 广播（dot 语法）
+> 在函数名或运算符后加点就是逐元素操作：`sin.(v)`、`v .+ 1`、`a .* b`。
+> 连续的点运算会融合成一个循环，不产生中间数组；`@.` 把整个表达式都加点。
+> 广播会自动扩展大小为 1 的维度。
+对向量每个元素求平方 || v .^ 2
+对向量每个元素调用 f || f.(v)
+v + 1 对向量 || 报错 MethodError；应写 v .+ 1
+矩阵乘法和逐元素乘法 || A * B 是矩阵乘法；A .* B 是逐元素乘法
+整个表达式都逐元素 || @. y = a * x + b
+原地广播赋值 || y .= a .* x .+ b（不分配新数组）
+y = a .* x 和 y .= a .* x 的区别 || 前者新建数组；后者写入已有 y
+点运算融合 || sin.(x) .+ cos.(x) 只生成一个循环、一个结果数组
+列向量加行向量广播 || [1, 2] .+ [10 20] 得到 2×2 矩阵
+广播时让某个参数不参与遍历 || 用 Ref(x) 包起来
+比较运算的广播 || v .== 3 得到 BitVector
+广播给数组所有元素赋相同值 || v .= 0
+广播对字符串 || 字符串被当作标量
+broadcast 函数形式 || broadcast(f, a, b)
+
+@ Julia 2.6 字典、集合与元组
+> `Dict` 是哈希表，`Set` 是集合；元组 `Tuple` 不可变，常用于返回多个值。
+> `d[k]` 键不存在会报 KeyError；`get(d, k, 默认)` 安全读取。
+创建字典 || d = Dict("a" => 1, "b" => 2)
+带类型的空字典 || Dict{String, Int}()
+取值 || d["a"]
+键不存在时 d[k] || 报 KeyError
+带默认值读取 || get(d, k, 0)
+不存在则插入默认值并返回 || get!(d, k, 0)
+不存在则用函数计算默认值 || get!(() -> [], d, k)
+判断键是否存在 || haskey(d, k)
+删除键 || delete!(d, k)
+所有键 / 所有值 || keys(d) / values(d)
+计数 || d[k] = get(d, k, 0) + 1
+合并字典 || merge(d1, d2)
+有序字典 || OrderedDict（OrderedCollections.jl 包）
+Pair 是什么 || "a" => 1，有 first 和 second
+创建集合 || Set([1, 2, 3])
+集合插入 || push!(s, x)
+集合运算 || union(a, b)、intersect(a, b)、setdiff(a, b)
+元组 || (1, "a", 2.0)
+单元素元组 || (1,)
+元组可变吗 || 不可变
+元组解构 || a, b = (1, 2)
+交换两个变量 || a, b = b, a
+元组的类型 || Tuple{Int64, String}
+跳过不要的值 || _, b = f()
+默认字典 || DefaultDict（DataStructures.jl）
+堆和优先队列 || DataStructures.jl 的 BinaryMinHeap、PriorityQueue
+双端队列 || DataStructures.jl 的 Deque

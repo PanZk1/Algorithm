@@ -2,7 +2,7 @@
   "name": "刷题训练场",
   "short_name": "刷题",
   "lang": "zh-CN",
-  "description": "LeetCode 150 题按解题方法归类：新手入门、条件联想、C++ 知识卡、滚动考察与思路笔记",
+  "description": "LeetCode 150 题按解题方法归类，加 C++ / Julia 语法 1500 题与 GPU 1000 题速刷；FSRS 记忆模型安排复习",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

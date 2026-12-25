@@ -95,6 +95,53 @@ for ln, line in enumerate((ROOT / 'cpp_cards.txt').read_text(encoding='utf-8').s
         sys.exit(f'cpp_cards.txt:{ln}: need "question || answer" under an "@ category"')
     cards.append({'id': f'c{len(cards) + 1}', 'cat': cat, 'q': q.strip(), 'a': a.strip()})
 
+# ---------------------------------------------------------------- language cards (lang/*.txt)
+#   = lang | 显示名        语言（cpp / julia / gpu）
+#   @ 主题名               一个知识点主题
+#   > 知识点说明           主题下的讲解，速刷前先展示
+#   问题 || 答案           卡片；用 \\n 表示换行，内容里的 || 写成 \\|\\|
+LANGS, TOPICS, LCARDS = [], [], []
+_seen_q = {}
+for path in sorted((ROOT / 'lang').glob('*.txt')):
+    lang = topic = None
+    for ln, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+        line = line.rstrip()
+        where = f'lang/{path.name}:{ln}'
+        if not line.strip() or line.startswith('//'):
+            continue
+        if line.startswith('= '):
+            lid, _, name = [x.strip() for x in line[2:].partition('|')]
+            lang = lid
+            if lid not in [l['id'] for l in LANGS]:
+                LANGS.append({'id': lid, 'name': name or lid})
+            topic = None; continue
+        if lang is None:
+            sys.exit(f'{where}: file must start with "= lang | name"')
+        if line.startswith('@ '):
+            topic = {'id': f't{len(TOPICS) + 1}', 'lang': lang, 'name': line[2:].strip(), 'notes': []}
+            TOPICS.append(topic); continue
+        if topic is None:
+            sys.exit(f'{where}: need an "@ topic" first')
+        if line.startswith('> '):
+            topic['notes'].append(line[2:].strip()); continue
+        if line.count(' || ') != 1:
+            sys.exit(f'{where}: exactly one " || " separator expected: {line[:80]}')
+        q, sep, a = line.partition(' || ')
+        if not sep or not q.strip() or not a.strip():
+            sys.exit(f'{where}: need "question || answer", got: {line[:80]}')
+        q, a = [x.strip().replace('\\n', '\n').replace('\\|\\|', '||') for x in (q, a)]
+        key = (lang, q)
+        if key in _seen_q:
+            sys.exit(f'{where}: duplicate question (first at {_seen_q[key]}): {q[:60]}')
+        _seen_q[key] = where
+        cid = 'l' + hashlib.sha1(f'{lang}|{q}'.encode()).hexdigest()[:9]
+        LCARDS.append({'id': cid, 'lang': lang, 't': topic['id'], 'q': q, 'a': a})
+ORDER = ['cpp', 'julia', 'gpu']
+LANGS.sort(key=lambda l: ORDER.index(l['id']) if l['id'] in ORDER else 99)
+for t in TOPICS:
+    if not any(c['t'] == t['id'] for c in LCARDS):
+        sys.exit(f'topic "{t["name"]}" ({t["lang"]}) has no cards')
+
 # ---------------------------------------------------------------- compile + run
 PRELUDE = r'''
 #include <iostream>
@@ -184,8 +231,10 @@ data = {
     'problems': [{k: v for k, v in p.items() if not k.startswith('_') and k != 'test'} for p in problems],
     'signals': signals,
     'cards': cards,
+    'langs': LANGS, 'topics': TOPICS, 'lcards': LCARDS,
 }
 counts = {m: sum(1 for p in problems if p['module'] == m) for m in mod_ids}
+print('language cards:', ', '.join(f"{l['name']} {sum(1 for c in LCARDS if c['lang'] == l['id'])} 题 / {sum(1 for t in TOPICS if t['lang'] == l['id'])} 主题" for l in LANGS), f'(total {len(LCARDS)})', file=sys.stderr)
 print(f'{len(problems)} problems, {len(modules)} modules, {len(signals)} signals, {len(cards)} C++ cards', file=sys.stderr)
 print('  per module:', counts, file=sys.stderr)
 
@@ -197,7 +246,7 @@ VERSION = 'algo-' + hashlib.sha1(page.encode()).hexdigest()[:10]
 (OUT / 'index.html').write_text(page, encoding='utf-8')
 (OUT / 'manifest.webmanifest').write_text(json.dumps({
     'name': '刷题训练场', 'short_name': '刷题', 'lang': 'zh-CN',
-    'description': 'LeetCode 150 题按解题方法归类：新手入门、条件联想、C++ 知识卡、滚动考察与思路笔记',
+    'description': 'LeetCode 150 题按解题方法归类，加 C++ / Julia 语法 1500 题与 GPU 1000 题速刷；FSRS 记忆模型安排复习',
     'start_url': './', 'scope': './', 'display': 'standalone', 'orientation': 'portrait',
     'background_color': '#f1f3f6', 'theme_color': '#25324a',
     'icons': [{'src': 'icon-192.png', 'sizes': '192x192', 'type': 'image/png'},

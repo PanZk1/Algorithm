@@ -1,0 +1,237 @@
+// C++ 语法速刷 · 第 4 部分：智能指针、异常、现代特性、并发、编译与工程
+= cpp | C++
+
+@ C++ 4.1 智能指针
+> `unique_ptr` 独占所有权，只能移动不能拷贝，零额外开销。
+> `shared_ptr` 引用计数共享所有权；`weak_ptr` 不增加计数，用来打破循环引用。
+> 用 `make_unique` / `make_shared` 创建，不要手写 new。
+创建 unique_ptr || auto p = std::make_unique<T>(args...);
+创建 shared_ptr || auto p = std::make_shared<T>(args...);
+unique_ptr 能拷贝吗 || 不能，只能 std::move
+转移 unique_ptr 所有权 || auto q = std::move(p);（之后 p 为空）
+unique_ptr 管理数组 || std::unique_ptr<int[]> a = std::make_unique<int[]>(n);
+shared_ptr 的引用计数 || p.use_count()
+shared_ptr 循环引用的后果 || 计数永远不为 0，内存泄漏
+打破循环引用 || 一方改用 weak_ptr
+weak_ptr 访问对象 || if (auto sp = wp.lock()) { ... }
+weak_ptr 判断对象是否已销毁 || wp.expired()
+make_shared 的优点 || 对象和控制块一次分配，更快；异常安全
+自定义删除器 || std::unique_ptr<FILE, decltype(&fclose)> f(fopen(...), &fclose);
+release() 和 reset() 的区别 || release 放弃所有权并返回裸指针（不释放）；reset 释放当前对象
+get() 的用途 || 取裸指针，不转移所有权
+用同一个裸指针构造两个 shared_ptr || 两个独立控制块，double free
+在成员函数里安全地获取自身的 shared_ptr || 继承 enable_shared_from_this，调用 shared_from_this()
+函数参数只是使用对象，不涉及所有权 || 传 T& 或 T*，不要传智能指针
+函数要接管所有权 || 参数写 std::unique_ptr<T>（按值）
+shared_ptr 的线程安全 || 引用计数是原子的；对象本身的访问不是
+unique_ptr 的大小（默认删除器） || 与裸指针相同
+
+@ C++ 4.2 异常处理
+> `throw` 抛出，`try`/`catch` 捕获；按引用捕获：`catch (const std::exception& e)`。
+> 异常安全等级：不抛（nothrow）、强保证（失败则状态不变）、基本保证（不泄漏、状态有效）。
+> 栈展开时会调用已构造局部对象的析构函数，这就是 RAII 保证清理的原因。
+捕获所有标准异常 || catch (const std::exception& e) { e.what(); }
+捕获任何异常 || catch (...)
+为什么按引用捕获异常 || 避免切片和拷贝
+在 catch 中重新抛出当前异常 || throw;
+throw e; 和 throw; 的区别 || throw e 抛出拷贝（可能切片）；throw 重新抛出原对象
+标准异常基类 || std::exception（<exception>）
+逻辑错误类 || std::logic_error、invalid_argument、out_of_range
+运行时错误类 || std::runtime_error、overflow_error
+noexcept 函数中抛出异常 || 调用 std::terminate
+析构函数中抛异常且正在栈展开 || std::terminate
+构造函数抛异常时析构函数会调用吗 || 不会；已构造的成员和基类会被析构
+std::optional 与异常的选择 || “找不到”是正常情况用 optional；真正的错误用异常
+std::expected（C++23） || 值或错误：std::expected<int, std::string>
+保存异常稍后重抛 || std::exception_ptr ep = std::current_exception(); std::rethrow_exception(ep);
+noexcept(expr) 运算符 || 编译期判断表达式是否声明不抛
+函数 try 块 || 构造函数中捕获初始化列表的异常：T() try : m(...) {} catch (...) {}
+强异常保证的常用手段 || 拷贝并交换：先在副本上操作，成功后 swap
+
+@ C++ 4.3 optional、variant、any、tuple
+> `optional<T>` 表示可能没有值；`variant<A, B>` 类型安全的联合体；`any` 可存任意类型。
+> `tuple` 是任意多个值的组合，可用结构化绑定解包。
+optional 无值的写法 || std::nullopt
+判断 optional 是否有值 || if (opt) 或 opt.has_value()
+取 optional 的值，无值时给默认 || opt.value_or(0)
+无值时调用 opt.value() || 抛出 std::bad_optional_access
+无值时 *opt || 未定义行为
+optional 的单子操作（C++23） || opt.and_then(f).transform(g).or_else(h)
+variant 取当前存放的类型序号 || v.index()
+variant 按类型取值 || std::get<int>(v)，类型不对抛 bad_variant_access
+variant 安全取值 || if (auto p = std::get_if<int>(&v))
+访问 variant 的所有情况 || std::visit([](auto& x) { ... }, v);
+overloaded 惯用法 || template<class... Ts> struct overloaded : Ts... { using Ts::operator()...; };
+any 取值 || std::any_cast<int>(a)
+创建 tuple || auto t = std::make_tuple(1, "a", 2.0);
+按下标取 tuple 元素 || std::get<0>(t)
+tuple 解包 || auto [a, b, c] = t;
+tie 解包到已有变量 || std::tie(x, y) = f();
+tie 实现多关键字比较 || return std::tie(a.x, a.y) < std::tie(b.x, b.y);
+tuple 元素个数 || std::tuple_size_v<decltype(t)>
+pair 比较规则 || 先比 first，相等再比 second
+
+@ C++ 4.4 枚举、命名空间与属性
+> `enum class` 有作用域，不会隐式转换成整数，推荐使用；可以指定底层类型。
+> 命名空间避免名字冲突；头文件中不要写 `using namespace std;`。
+> 常用属性：`[[nodiscard]]`、`[[maybe_unused]]`、`[[deprecated]]`、`[[likely]]`。
+enum class 的优点 || 枚举值有作用域，不会隐式转成 int
+指定枚举的底层类型 || enum class Color : uint8_t { Red, Green };
+enum class 值转 int || static_cast<int>(Color::Red)
+using enum（C++20） || using enum Color; 之后可直接写 Red
+匿名命名空间的作用 || 内部链接，替代文件级 static
+内联命名空间 inline namespace || 其成员可通过外层命名空间直接访问，用于版本管理
+命名空间别名 || namespace fs = std::filesystem;
+嵌套命名空间简写（C++17） || namespace a::b::c { }
+头文件中 using namespace std; 的问题 || 污染所有包含它的文件的命名空间
+ADL（参数依赖查找） || 调用函数时也会在实参类型所在命名空间查找
+[[maybe_unused]] || 抑制未使用变量的警告
+[[deprecated("msg")]] || 使用时给出弃用警告
+[[no_unique_address]]（C++20） || 允许空成员不占空间
+
+@ C++ 4.5 并发：线程与同步
+> `std::thread` 创建线程，结束前必须 `join()` 或 `detach()`；C++20 的 `std::jthread` 析构时自动 join。
+> 数据竞争（两个线程无同步地访问同一位置且至少一个写）是未定义行为。
+> 加锁用 RAII：`lock_guard`、`unique_lock`、`scoped_lock`（多把锁避免死锁）。
+创建线程执行 f(1) || std::thread t(f, 1);
+等待线程结束 || t.join();
+thread 析构时仍 joinable || 调用 std::terminate
+jthread（C++20）的好处 || 析构自动 join，支持 stop_token 协作取消
+给线程函数传引用参数 || std::thread t(f, std::ref(x));
+互斥锁加锁的 RAII 写法 || std::lock_guard<std::mutex> lk(m);
+需要手动解锁或配合条件变量 || std::unique_lock<std::mutex> lk(m);
+同时锁多个互斥量避免死锁 || std::scoped_lock lk(m1, m2);
+读多写少的锁 || std::shared_mutex，读用 shared_lock，写用 unique_lock
+条件变量等待 || cv.wait(lk, [&] { return ready; });
+为什么 wait 要带谓词 || 防止虚假唤醒和丢失通知
+通知一个 / 所有等待者 || cv.notify_one() / cv.notify_all()
+只执行一次的初始化 || std::call_once(flag, f);
+数据竞争的后果 || 未定义行为
+死锁的四个条件 || 互斥、持有并等待、不可抢占、循环等待
+避免死锁的常用办法 || 固定加锁顺序，或用 scoped_lock 一次性加锁
+硬件线程数 || std::thread::hardware_concurrency()
+线程局部变量 || thread_local int x;
+C++20 的计数信号量 || std::counting_semaphore
+C++20 的 latch 和 barrier || latch 一次性倒计数；barrier 可重复使用的阶段同步
+
+@ C++ 4.6 原子操作与内存序
+> `std::atomic<T>` 提供无数据竞争的读写和读-改-写操作。
+> 默认内存序 `memory_order_seq_cst` 最强也最简单；`acquire`/`release` 配对建立先行发生关系；`relaxed` 只保证原子性。
+> 无锁不等于更快，先用锁写对，再测量。
+原子计数器自增 || std::atomic<int> c{0}; c.fetch_add(1); 或 ++c;
+比较并交换 || c.compare_exchange_strong(expected, desired)
+compare_exchange_weak 的特点 || 可能伪失败，适合放在循环里
+默认内存序 || memory_order_seq_cst（顺序一致）
+release 写、acquire 读的作用 || 读到写入值的线程能看到写之前的所有写操作
+memory_order_relaxed 保证什么 || 只保证该变量操作的原子性，不保证与其他内存操作的顺序
+atomic<T>::is_lock_free() || 判断是否用无锁指令实现
+atomic_flag || 保证无锁的最简单原子布尔，可做自旋锁
+std::atomic<std::shared_ptr<T>>（C++20） || 原子地读写 shared_ptr
+volatile 和 atomic 的区别 || volatile 只防止优化，不保证原子性和可见性顺序
+伪共享（false sharing） || 不同线程修改同一缓存行的不同变量，互相拖慢
+避免伪共享 || alignas(64) 或 std::hardware_destructive_interference_size 对齐
+
+@ C++ 4.7 异步：future、promise、async
+> `std::async` 启动任务并返回 `future`；`future.get()` 阻塞等待结果并只能调用一次。
+> `promise` 是写端，`future` 是读端；`packaged_task` 包装可调用对象。
+> C++20 起有协程（`co_await`、`co_yield`、`co_return`），但标准库支持到 C++23 才较完整。
+异步执行并获取结果 || auto f = std::async(std::launch::async, work); int r = f.get();
+std::async 不指定策略时 || 可能延迟到 get() 时才在当前线程执行
+future::get() 能调用几次 || 一次；多次读取用 shared_future
+promise 设置值 || p.set_value(v);
+从 promise 获取 future || auto f = p.get_future();
+在线程间传递异常 || p.set_exception(std::current_exception());
+带超时等待 future || f.wait_for(std::chrono::seconds(1))
+async 返回的 future 析构时 || 会阻塞等待任务完成
+协程的三个关键字 || co_await、co_yield、co_return
+C++23 的生成器 || std::generator<T>，配合 co_yield
+
+@ C++ 4.8 chrono、随机数与 IO
+> 计时用 `std::chrono::steady_clock`（单调）；墙钟时间用 `system_clock`。
+> 随机数用 `<random>`：引擎（如 `mt19937`）+ 分布；不要用 `rand() % n`。
+> 竞赛常用加速：`ios::sync_with_stdio(false); cin.tie(nullptr);`。
+测量代码耗时用哪个时钟 || std::chrono::steady_clock
+计算毫秒差 || duration_cast<milliseconds>(t1 - t0).count()
+线程休眠 100 毫秒 || std::this_thread::sleep_for(100ms);
+随机整数 [1, 6] || std::uniform_int_distribution<int> d(1, 6); d(rng);
+常用随机引擎 || std::mt19937（64 位用 mt19937_64）
+用随机设备做种子 || std::mt19937 rng(std::random_device{}());
+rand() % n 的问题 || 分布不均匀，质量差
+关闭 iostream 与 stdio 同步 || std::ios::sync_with_stdio(false);
+解除 cin 与 cout 的绑定 || std::cin.tie(nullptr);
+endl 和 '\n' 的区别 || endl 额外刷新缓冲区，频繁使用会慢
+读一整行 || std::getline(std::cin, line);
+cin >> 之后紧接 getline 读到空行的原因 || 残留的换行符；先 cin.ignore()
+输出保留两位小数 || std::cout << std::fixed << std::setprecision(2) << x;
+std::format（C++20） || std::format("{} + {} = {}", a, b, a + b)
+std::print（C++23） || std::print("x = {}\n", x);
+格式化宽度和补零 || std::format("{:05d}", 42) 得到 00042
+读文件 || std::ifstream in("a.txt"); while (std::getline(in, line)) ...
+写文件 || std::ofstream out("a.txt"); out << "hi\n";
+文件系统库遍历目录（C++17） || for (auto& e : std::filesystem::directory_iterator(p))
+stringstream 拼接字符串 || std::ostringstream os; os << a << b; os.str();
+
+@ C++ 4.9 编译、链接与 ODR
+> 编译流程：预处理 → 编译 → 汇编 → 链接。每个 .cpp 是一个翻译单元。
+> ODR（单一定义规则）：非 inline 的函数和变量在整个程序中只能定义一次。
+> 头文件放声明（以及 inline、模板、constexpr 定义），源文件放定义。
+编译的四个阶段 || 预处理、编译、汇编、链接
+翻译单元是什么 || 一个 .cpp 文件加上它包含的所有头文件，经预处理后的结果
+ODR 是什么 || 单一定义规则：每个非 inline 实体在程序中只能有一个定义
+头文件中定义普通全局函数被多处包含 || 链接错误：重复定义
+头文件中的全局变量怎么写 || 声明 extern int g;，在一个 .cpp 中定义；或 C++17 的 inline 变量
+extern 关键字 || 声明在别处定义的变量
+static 全局变量的链接性 || 内部链接
+undefined reference 错误通常意味着 || 声明了但没有定义，或没链接对应的库/目标文件
+头文件保护 || #pragma once 或 #ifndef X_H / #define X_H / #endif
+extern "C" 的作用 || 按 C 方式链接（不做名字修饰），用于和 C 互调
+名字修饰（name mangling） || 编译器把函数名和参数类型编码成唯一符号以支持重载
+静态库和动态库 || 静态库 .a/.lib 链接时拷入；动态库 .so/.dll 运行时加载
+-O2 的含义 || 开启常规优化
+-g 的含义 || 生成调试信息
+-Wall -Wextra || 开启常用警告
+指定 C++ 标准 || -std=c++20
+C++20 模块 || export module m; 和 import m; 替代头文件包含
+前向声明减少编译依赖 || 头文件里只声明 class Foo;，在 .cpp 中再包含完整定义
+Pimpl 惯用法 || 把实现放到私有指针指向的类中，隐藏细节、减少重编译
+CMake 添加可执行文件 || add_executable(app main.cpp)
+CMake 设置标准 || set(CMAKE_CXX_STANDARD 20)
+
+@ C++ 4.10 预处理器与宏
+> 预处理在编译前做文本替换：`#include`、`#define`、条件编译。
+> 宏没有作用域和类型检查，参数要加括号；能用 constexpr、inline、模板就别用宏。
+#include <x> 和 #include "x" 的区别 || 尖括号先在系统路径找；引号先在当前目录找
+宏 #define SQ(x) x*x，SQ(1+2) 的结果 || 1+2*1+2 = 5；应写 ((x)*(x))
+宏参数被求值多次的问题 || SQ(i++) 会自增两次
+条件编译 || #ifdef DEBUG ... #endif
+__FILE__ 和 __LINE__ || 当前文件名和行号
+判断 C++ 标准版本 || __cplusplus 宏，如 202002L 表示 C++20
+宏中把参数变成字符串 || #x
+宏中拼接记号 || a##b
+assert 在发布版本中 || 定义了 NDEBUG 时 assert 被移除
+std::source_location（C++20） || 替代 __FILE__/__LINE__ 的类型安全方式
+#pragma once 是标准吗 || 不是标准，但主流编译器都支持
+
+@ C++ 4.11 未定义行为与常见陷阱
+> 未定义行为（UB）意味着编译器可以假设它不会发生，优化后结果可能完全出乎意料。
+> 常见 UB：越界访问、空指针解引用、有符号溢出、使用未初始化变量、数据竞争、悬空引用、违反严格别名。
+> 用 `-fsanitize=address,undefined` 在测试时捕获。
+常见的未定义行为举例 || 数组越界、有符号溢出、解引用空指针、读未初始化变量
+严格别名规则 || 不能通过不相关类型的指针访问同一对象（char/byte 除外）
+有符号溢出检查 if (x + 1 < x) 可能被优化掉吗 || 会，编译器假设有符号溢出不发生
+检查 UB 的编译选项 || -fsanitize=undefined
+检查数据竞争 || -fsanitize=thread
+vector 越界的调试检查 || 用 at()，或开启库的调试模式（_GLIBCXX_DEBUG）
+返回局部变量的指针 || 悬空指针，UB
+迭代器失效后继续使用 || UB
+修改 const 对象 || UB
+未定义行为、未指定行为、实现定义行为的区别 || UB 任何结果；未指定是几种合法结果之一；实现定义是编译器需文档说明
+整数除以 0 || UB
+浮点除以 0 || IEEE 754 下得到 inf 或 NaN
+NaN == NaN || false；用 std::isnan 判断
+浮点数相等比较 || 用 fabs(a - b) < eps
+0.1 + 0.2 == 0.3 || false（二进制浮点误差）
+map 的 operator[] 用在 const map 上 || 编译错误，用 at 或 find
+在 range-for 中修改容器结构 || 可能迭代器失效，UB
+lambda 按引用捕获局部变量后异步执行 || 悬空引用
+std::sort 比较器不满足严格弱序 || UB，可能崩溃

@@ -1,0 +1,132 @@
+// GPU 速刷 · 第 7 部分：计算题（答案由脚本计算生成）
+= gpu | GPU
+
+@ GPU 7.1 算一算：启动配置与下标
+> 一维 block 数 = ⌈n / T⌉；CUDA C++ 下标 = blockIdx.x × blockDim.x + threadIdx.x（0 起）。
+> CUDA.jl 下标 = (blockIdx().x − 1) × blockDim().x + threadIdx().x（1 起）。
+> warp 数 = ⌈T / 32⌉。
+n = 1000，每 block 256 线程，需要多少个 block || 4
+n = 1024，每 block 256 线程，需要多少个 block || 4
+n = 1025，每 block 256 线程，需要多少个 block || 5
+n = 1000000，每 block 256 线程，需要多少个 block || 3907
+n = 1000000，每 block 512 线程，需要多少个 block || 1954
+n = 5000，每 block 128 线程，需要多少个 block || 40
+n = 100，每 block 32 线程，需要多少个 block || 4
+n = 33，每 block 32 线程，需要多少个 block || 2
+n = 4096，每 block 1024 线程，需要多少个 block || 4
+n = 123457，每 block 256 线程，需要多少个 block || 483
+n = 1048576，每 block 256 线程，需要多少个 block || 4096
+n = 999，每 block 100 线程，需要多少个 block || 10
+n = 50000，每 block 1024 线程，需要多少个 block || 49
+n = 7，每 block 256 线程，需要多少个 block || 1
+CUDA C++：blockIdx.x = 0，blockDim.x = 256，threadIdx.x = 5，全局下标 i || 5
+CUDA C++：blockIdx.x = 1，blockDim.x = 256，threadIdx.x = 0，全局下标 i || 256
+CUDA C++：blockIdx.x = 3，blockDim.x = 128，threadIdx.x = 7，全局下标 i || 391
+CUDA C++：blockIdx.x = 10，blockDim.x = 256，threadIdx.x = 255，全局下标 i || 2815
+CUDA C++：blockIdx.x = 2，blockDim.x = 512，threadIdx.x = 100，全局下标 i || 1124
+CUDA C++：blockIdx.x = 7，blockDim.x = 64，threadIdx.x = 63，全局下标 i || 511
+CUDA.jl：blockIdx().x = 1，blockDim().x = 256，threadIdx().x = 1，全局下标 i || 1
+CUDA.jl：blockIdx().x = 2，blockDim().x = 256，threadIdx().x = 1，全局下标 i || 257
+CUDA.jl：blockIdx().x = 3，blockDim().x = 128，threadIdx().x = 7，全局下标 i || 263
+CUDA.jl：blockIdx().x = 10，blockDim().x = 256，threadIdx().x = 256，全局下标 i || 2560
+CUDA.jl：blockIdx().x = 4，blockDim().x = 64，threadIdx().x = 64，全局下标 i || 256
+block 有 32 个线程，占用几个 warp || 1
+block 有 33 个线程，占用几个 warp || 2
+block 有 64 个线程，占用几个 warp || 2
+block 有 100 个线程，占用几个 warp || 4
+block 有 128 个线程，占用几个 warp || 4
+block 有 192 个线程，占用几个 warp || 6
+block 有 256 个线程，占用几个 warp || 8
+block 有 300 个线程，占用几个 warp || 10
+block 有 1000 个线程，占用几个 warp || 32
+block 有 1024 个线程，占用几个 warp || 32
+block 有 100 个线程，最后一个 warp 有几个活跃线程 || 4
+block 有 300 个线程，最后一个 warp 有几个活跃线程 || 12
+block 有 1000 个线程，最后一个 warp 有几个活跃线程 || 8
+图像 1920×1080，block 16×16，grid 尺寸 (x, y) || (120, 68)
+图像 1024×768，block 32×8，grid 尺寸 (x, y) || (32, 96)
+图像 500×500，block 16×16，grid 尺寸 (x, y) || (32, 32)
+图像 4096×4096，block 32×32，grid 尺寸 (x, y) || (128, 128)
+行主序二维数组宽 W = 10，坐标 x = 5、y = 2 的一维下标 || 25
+行主序二维数组宽 W = 1920，坐标 x = 0、y = 3 的一维下标 || 5760
+行主序二维数组宽 W = 256，坐标 x = 100、y = 1 的一维下标 || 356
+grid-stride 循环：gridDim.x = 432，blockDim.x = 256，步长 stride || 110592
+grid-stride 循环：gridDim.x = 80，blockDim.x = 1024，步长 stride || 81920
+grid-stride 循环：gridDim.x = 1000，blockDim.x = 256，步长 stride || 256000
+
+@ GPU 7.2 算一算：占用率
+> 假设：每 SM 65536 个寄存器、最多 2048 个线程（64 warp）、最多 32 个 block、共享内存 164KB；忽略分配粒度。
+> 每 SM 可驻留线程数 = min(2048, ⌊65536 / 每线程寄存器⌋, block 数上限 × block 大小)；占用率 = 可驻留 warp / 64。
+每线程 32 个寄存器，block 256 线程，每 SM 驻留几个 block、占用率 || 8 个 block，64 个 warp，占用率 100%
+每线程 64 个寄存器，block 256 线程，每 SM 驻留几个 block、占用率 || 4 个 block，32 个 warp，占用率 50%
+每线程 128 个寄存器，block 256 线程，每 SM 驻留几个 block、占用率 || 2 个 block，16 个 warp，占用率 25%
+每线程 255 个寄存器，block 128 线程，每 SM 驻留几个 block、占用率 || 2 个 block，8 个 warp，占用率 12%
+每线程 40 个寄存器，block 256 线程，每 SM 驻留几个 block、占用率 || 6 个 block，48 个 warp，占用率 75%
+每线程 32 个寄存器，block 1024 线程，每 SM 驻留几个 block、占用率 || 2 个 block，64 个 warp，占用率 100%
+每线程 64 个寄存器，block 128 线程，每 SM 驻留几个 block、占用率 || 8 个 block，32 个 warp，占用率 50%
+每线程 96 个寄存器，block 128 线程，每 SM 驻留几个 block、占用率 || 5 个 block，20 个 warp，占用率 31%
+每线程 16 个寄存器，block 64 线程，每 SM 驻留几个 block、占用率 || 32 个 block，64 个 warp，占用率 100%
+每线程 32 个寄存器，block 32 线程，每 SM 驻留几个 block、占用率 || 32 个 block，32 个 warp，占用率 50%
+每 block 用 48KB 共享内存、256 线程、每线程 32 寄存器，每 SM 驻留几个 block || 3 个 block（受共享内存限制），占用率 38%
+每 block 用 32KB 共享内存、256 线程、每线程 32 寄存器，每 SM 驻留几个 block || 5 个 block（受共享内存限制），占用率 62%
+每 block 用 100KB 共享内存、128 线程、每线程 32 寄存器，每 SM 驻留几个 block || 1 个 block（受共享内存限制），占用率 6%
+每 block 用 16KB 共享内存、128 线程、每线程 32 寄存器，每 SM 驻留几个 block || 10 个 block（受共享内存限制），占用率 62%
+
+@ GPU 7.3 算一算：bank 与扇区
+> bank = (字节地址 / 4) mod 32；float 数组 s[i] 的 bank = i mod 32。
+> warp 读 32 个 float、跨步 k 个元素时，涉及的 32 字节扇区数 = min(32, 4k)（k ≥ 1，起点对齐）。
+float s[]：s[0] 在哪个 bank || 0
+float s[]：s[1] 在哪个 bank || 1
+float s[]：s[31] 在哪个 bank || 31
+float s[]：s[32] 在哪个 bank || 0
+float s[]：s[33] 在哪个 bank || 1
+float s[]：s[64] 在哪个 bank || 0
+float s[]：s[100] 在哪个 bank || 4
+float s[]：s[257] 在哪个 bank || 1
+float s[]：s[1023] 在哪个 bank || 31
+float s[][32]：s[1][0] 在哪个 bank || 0
+float s[][33]：s[1][0] 在哪个 bank || 1
+float s[][32]：s[5][3] 在哪个 bank || 3
+float s[][33]：s[5][3] 在哪个 bank || 8
+float s[][17]：s[2][0] 在哪个 bank || 2
+warp 读 float，相邻线程跨步 1 个元素，涉及几个 32 字节扇区 || 4
+warp 读 float，相邻线程跨步 2 个元素，涉及几个 32 字节扇区 || 8
+warp 读 float，相邻线程跨步 4 个元素，涉及几个 32 字节扇区 || 16
+warp 读 float，相邻线程跨步 8 个元素，涉及几个 32 字节扇区 || 32
+warp 读 float，相邻线程跨步 16 个元素，涉及几个 32 字节扇区 || 32
+warp 读 float，相邻线程跨步 32 个元素，涉及几个 32 字节扇区 || 32
+warp 读 float，相邻线程跨步 64 个元素，涉及几个 32 字节扇区 || 32
+warp 读 float 跨步 1，有效带宽约为合并访问的几分之几 || 1（完全合并）
+warp 读 float 跨步 2，有效带宽约为合并访问的几分之几 || 1/2
+warp 读 float 跨步 4，有效带宽约为合并访问的几分之几 || 1/4
+warp 读 float 跨步 32，有效带宽约为合并访问的几分之几 || 1/8
+float s[]：线程 t 访问 s[t * 1]，几路 bank 冲突 || 无冲突
+float s[]：线程 t 访问 s[t * 2]，几路 bank 冲突 || 2 路
+float s[]：线程 t 访问 s[t * 4]，几路 bank 冲突 || 4 路
+float s[]：线程 t 访问 s[t * 8]，几路 bank 冲突 || 8 路
+float s[]：线程 t 访问 s[t * 32]，几路 bank 冲突 || 32 路
+float s[]：线程 t 访问 s[t * 3]，几路 bank 冲突 || 无冲突
+float s[]：线程 t 访问 s[t * 5]，几路 bank 冲突 || 无冲突
+float s[]：线程 t 访问 s[t * 33]，几路 bank 冲突 || 无冲突
+
+@ GPU 7.4 算一算：数据量、带宽与算术强度
+> float 4 字节，double 8 字节，half 2 字节；1 GB 按 10^9 字节，1 GiB 按 2^30 字节。
+> 带宽受限 kernel 时间 ≈ 访问字节数 / 带宽；算术强度 = FLOP / 字节。
+1e+06 个 float 占多少 MB（10^6 字节） || 4 MB
+1e+08 个 float 占多少 MB（10^6 字节） || 400 MB
+1e+09 个 half 占多少 MB（10^6 字节） || 2000 MB
+1e+07 个 double 占多少 MB（10^6 字节） || 80 MB
+c = a + b（float，n = 1e+08），带宽 1000 GB/s，理论最短时间 || 约 1.2 ms（读 8n + 写 4n 字节）
+c = a + b（float，n = 1e+09），带宽 2000 GB/s，理论最短时间 || 约 6 ms（读 8n + 写 4n 字节）
+c = a + b（float，n = 1e+08），带宽 3350 GB/s，理论最短时间 || 约 0.358 ms（读 8n + 写 4n 字节）
+y = a·x + y（float，SAXPY）每个元素的算术强度（FLOP/字节） || 2/12 ≈ 0.167
+c = a + b（float）每个元素的算术强度（FLOP/字节） || 1/12 ≈ 0.083
+c = a * b + d（float，3 读 1 写）每个元素的算术强度（FLOP/字节） || 2/16 ≈ 0.125
+y = x²（float）每个元素的算术强度（FLOP/字节） || 1/8 ≈ 0.125
+N = 256 的 float 方阵乘法，理想情况算术强度（只读写一次 A、B、C） || 2N³ / (12N²) = N/6 ≈ 43 FLOP/字节
+N = 1024 的 float 方阵乘法，理想情况算术强度（只读写一次 A、B、C） || 2N³ / (12N²) = N/6 ≈ 171 FLOP/字节
+N = 4096 的 float 方阵乘法，理想情况算术强度（只读写一次 A、B、C） || 2N³ / (12N²) = N/6 ≈ 683 FLOP/字节
+峰值 19.5 TFLOPS、带宽 1.555 TB/s，脊点算术强度 || 12.5 FLOP/字节
+峰值 67 TFLOPS、带宽 3.35 TB/s，脊点算术强度 || 20.0 FLOP/字节
+峰值 312 TFLOPS、带宽 2.0 TB/s，脊点算术强度 || 156.0 FLOP/字节
+峰值 990 TFLOPS、带宽 3.35 TB/s，脊点算术强度 || 295.5 FLOP/字节

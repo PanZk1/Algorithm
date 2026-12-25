@@ -1,0 +1,216 @@
+// GPU 速刷 · 第 2 部分：CUDA C++ 编程
+= gpu | GPU
+
+@ GPU 2.1 kernel 与启动配置
+> `__global__` 定义 kernel：在 device 执行、由 host（或 device）调用，返回 void。
+> `__device__` 只能在 device 上调用；`__host__ __device__` 两边都编译。
+> 启动：`kernel<<<grid, block, sharedBytes, stream>>>(args)`；启动是异步的。
+定义 kernel 的限定符 || __global__
+kernel 的返回类型 || 必须是 void
+只在 GPU 上调用的函数 || __device__
+CPU 和 GPU 都能调用的函数 || __host__ __device__
+启动 kernel 的语法 || kernel<<<numBlocks, threadsPerBlock>>>(args);
+启动配置的四个参数 || <<<grid, block, 动态共享内存字节数, stream>>>
+kernel 启动是同步还是异步 || 异步，立即返回
+等待 GPU 完成所有工作 || cudaDeviceSynchronize()
+dim3 的用途 || 描述三维的 grid 或 block 尺寸：dim3 block(16, 16);
+dim3 未指定的维度默认 || 1
+n 个元素、每 block 256 线程，需要几个 block || (n + 255) / 256
+为什么 kernel 里要检查 i < n || 最后一个 block 可能有多余线程，越界
+grid 的 x 维最大 block 数 || 2^31 - 1
+grid 的 y、z 维最大 block 数 || 65535
+block 的 z 维最大线程数 || 64
+block 三个维度的乘积上限 || 1024
+nvcc 编译 .cu 文件 || nvcc -O2 -arch=sm_80 a.cu -o a
+-arch=sm_90 的含义 || 为计算能力 9.0（Hopper）生成代码
+PTX 是什么 || NVIDIA 的虚拟指令集（中间表示），驱动可 JIT 编译成 SASS
+SASS 是什么 || GPU 的真实机器指令
+查看 SASS 的工具 || cuobjdump -sass 或 nvdisasm
+动态并行 || kernel 内部再启动 kernel（需要 -rdc=true）
+kernel 中打印 || printf（输出在同步后刷新）
+kernel 参数的大小上限 || 4KB（CUDA 12.1 起 Volta 及以上可到 32KB）
+kernel 参数传数组的方式 || 传 device 指针，不能直接传 host 数组
+
+@ GPU 2.2 线程索引
+> 内置变量：`threadIdx`、`blockIdx`、`blockDim`、`gridDim`，都有 .x .y .z，从 0 开始。
+> 一维全局下标：`i = blockIdx.x * blockDim.x + threadIdx.x`。
+> grid-stride 循环让固定大小的 grid 处理任意长度的数据。
+一维全局线程下标 || int i = blockIdx.x * blockDim.x + threadIdx.x;
+二维全局坐标 || int x = blockIdx.x * blockDim.x + threadIdx.x; int y = blockIdx.y * blockDim.y + threadIdx.y;
+二维坐标转一维下标（行主序，宽 W） || idx = y * W + x
+block 内线性线程号（二维 block） || threadIdx.y * blockDim.x + threadIdx.x
+grid 中线程总数（一维） || gridDim.x * blockDim.x
+grid-stride 循环 || for (int i = blockIdx.x * blockDim.x + threadIdx.x; i < n; i += blockDim.x * gridDim.x)
+grid-stride 循环的好处 || grid 大小与数据量解耦，复用线程，便于调优
+threadIdx 从几开始 || 0
+blockDim 表示什么 || 每个 block 的线程数（各维）
+gridDim 表示什么 || grid 中 block 的数量（各维）
+warpSize 内置变量 || 32
+当前线程的 lane 号 || threadIdx.x & 31（一维 block）
+当前线程的 warp 号 || threadIdx.x >> 5
+图像处理常用 block 形状 || 16×16 或 32×8
+三维数据下标 || idx = (z * H + y) * W + x
+矩阵乘法中每个线程算一个 C[row][col] || row = blockIdx.y * blockDim.y + threadIdx.y; col = blockIdx.x * blockDim.x + threadIdx.x;
+
+@ GPU 2.3 显存管理与数据传输
+> `cudaMalloc` / `cudaFree` 管理显存；`cudaMemcpy(dst, src, bytes, kind)` 拷贝。
+> 锁页内存（pinned）用 `cudaMallocHost` 或 `cudaHostAlloc` 分配，传输更快且支持异步拷贝。
+> 统一内存 `cudaMallocManaged` 让 CPU 和 GPU 用同一个指针，按需迁移。
+分配 n 个 float 的显存 || float* d; cudaMalloc(&d, n * sizeof(float));
+释放显存 || cudaFree(d);
+host 拷到 device || cudaMemcpy(d, h, bytes, cudaMemcpyHostToDevice);
+device 拷到 host || cudaMemcpy(h, d, bytes, cudaMemcpyDeviceToHost);
+device 到 device 拷贝 || cudaMemcpyDeviceToDevice
+显存清零 || cudaMemset(d, 0, bytes);
+cudaMemset 能把 float 设成 1.0 吗 || 不能，按字节设置；只适合 0
+cudaMemcpy 是同步还是异步 || 对 host 是同步的（等之前的工作和拷贝完成）
+异步拷贝 || cudaMemcpyAsync(dst, src, bytes, kind, stream);
+异步拷贝要求 host 内存 || 锁页内存，否则退化为同步
+分配锁页内存 || cudaMallocHost(&h, bytes);（释放用 cudaFreeHost）
+锁页内存的好处 || DMA 直接传输，带宽更高，支持与计算重叠
+锁页内存用太多的问题 || 减少系统可用的可分页内存，影响系统性能
+统一内存分配 || cudaMallocManaged(&p, bytes);
+统一内存的页面迁移 || 访问时按需迁移（缺页）；可用 cudaMemPrefetchAsync 预取
+统一内存性能提示 || cudaMemAdvise 设置首选位置、只读复制等
+二维显存分配（对齐行） || cudaMallocPitch(&d, &pitch, widthBytes, height);
+pitch 的含义 || 每行实际占用的字节数（对齐后）
+拷贝二维数组 || cudaMemcpy2D
+查询显存使用 || cudaMemGetInfo(&free, &total);
+异步分配（CUDA 11.2 起） || cudaMallocAsync(&p, bytes, stream); cudaFreeAsync(p, stream);
+常量内存声明 || __constant__ float coeff[16];
+拷贝到常量内存 || cudaMemcpyToSymbol(coeff, h, sizeof(coeff));
+全局 device 变量 || __device__ int counter;
+host 指针能在 kernel 里直接解引用吗 || 不能（除非是统一内存或映射的锁页内存）
+
+@ GPU 2.4 同步与共享内存
+> `__syncthreads()`：block 内所有线程都到达后才继续，同时保证共享内存写入对 block 内可见。
+> `__syncthreads()` 必须被 block 内所有线程执行，放在发散的分支里会死锁或 UB。
+> 静态共享内存 `__shared__ float s[256];`；动态共享内存 `extern __shared__ float s[];`，大小在启动时第三个参数给出。
+block 内同步 || __syncthreads();
+__syncthreads 的作用范围 || 同一个 block 的线程
+不同 block 之间能用 __syncthreads 同步吗 || 不能；需结束 kernel 或用协作组的 grid 同步
+把 __syncthreads 放在只有部分线程进入的 if 里 || 死锁或未定义行为
+声明静态共享内存 || __shared__ float tile[16][16];
+声明动态共享内存 || extern __shared__ float s[];
+动态共享内存的大小在哪指定 || 启动配置第三个参数：kernel<<<g, b, bytes>>>
+多个动态共享数组的做法 || 只声明一个 extern 数组，手动切分偏移
+超过 48KB 的动态共享内存 || cudaFuncSetAttribute(k, cudaFuncAttributeMaxDynamicSharedMemorySize, bytes)
+共享内存的典型用途 || 分块复用数据（矩阵乘）、block 内归约、转置、缓存邻域（stencil）
+内存栅栏 __threadfence() || 保证本线程之前的写对所有线程可见（设备级）
+__threadfence_block() || 保证写对同一 block 的线程可见
+__syncwarp() || warp 内线程同步（Volta 起需要显式使用）
+读后写的竞争在共享内存中 || 需要在读和写之间加 __syncthreads
+双缓冲（double buffering） || 两块共享内存交替，一块计算时另一块加载
+__syncthreads_count(pred) || 同步并返回 block 内 pred 为真的线程数
+__syncthreads_or(pred) || 同步并返回是否有任一线程 pred 为真
+
+@ GPU 2.5 原子操作
+> 原子操作保证读-改-写不可分割：`atomicAdd`、`atomicSub`、`atomicMax`、`atomicMin`、`atomicExch`、`atomicCAS`、`atomicAnd/Or/Xor`。
+> 大量线程对同一地址做原子操作会串行化，先在共享内存或 warp 内归约再原子更新。
+> `atomicCAS` 可以实现任意原子操作。
+原子加 || atomicAdd(&sum, v);
+atomicAdd 的返回值 || 修改前的旧值
+原子比较并交换 || atomicCAS(addr, compare, val)，返回旧值
+原子交换 || atomicExch(addr, val)
+原子最大值 || atomicMax(&m, v)
+double 的 atomicAdd 从哪个架构开始原生支持 || 计算能力 6.0（Pascal）
+用 atomicCAS 实现自定义原子操作 || 循环：读旧值 → 计算新值 → CAS，失败重试
+原子操作争用严重时的优化 || 先 block 内（共享内存或 warp shuffle）归约，再每 block 一次原子操作
+共享内存上的原子操作 || 比全局原子快，适合 block 内直方图
+直方图的高效实现 || 每个 block 在共享内存中建私有直方图，最后原子加到全局
+系统范围原子（多 GPU / CPU） || atomicAdd_system
+block 范围原子 || atomicAdd_block（只保证 block 内原子性，更快）
+原子操作保证内存顺序吗 || 普通 atomic 函数是 relaxed，需要栅栏保证顺序
+libcu++ 的原子类型 || cuda::atomic<int, cuda::thread_scope_device>
+用原子计数器分配输出位置 || int pos = atomicAdd(&count, 1); out[pos] = x;
+
+@ GPU 2.6 warp 级原语
+> warp shuffle 在 warp 内线程间直接交换寄存器值，不经过共享内存。
+> 所有 `*_sync` 原语第一个参数是参与线程的掩码，全 warp 用 `0xffffffff`。
+> 常用：`__shfl_sync`、`__shfl_down_sync`、`__shfl_up_sync`、`__shfl_xor_sync`、`__ballot_sync`、`__all_sync`、`__any_sync`。
+warp shuffle 的作用 || warp 内线程直接读取其他线程的寄存器值
+全 warp 参与的掩码 || 0xffffffff
+从 lane srcLane 读取值 || __shfl_sync(0xffffffff, val, srcLane)
+读取 lane + delta 的值 || __shfl_down_sync(0xffffffff, val, delta)
+读取 lane - delta 的值 || __shfl_up_sync(0xffffffff, val, delta)
+读取 lane ^ mask 的值（蝶形交换） || __shfl_xor_sync(0xffffffff, val, laneMask)
+warp 内求和归约 || for (int o = 16; o > 0; o >>= 1) v += __shfl_down_sync(0xffffffff, v, o);
+上面的归约结束后哪个 lane 有总和 || lane 0
+让所有 lane 都得到总和 || 用 __shfl_xor_sync 做蝶形归约
+warp 投票：所有线程都满足 || __all_sync(mask, pred)
+warp 投票：任一线程满足 || __any_sync(mask, pred)
+得到满足条件的线程位图 || __ballot_sync(mask, pred)
+统计位图中 1 的个数 || __popc(x)
+找最低位的 1 || __ffs(x)（返回 1 起始的位置，0 表示无）
+warp 内前缀和 || 用 __shfl_up_sync 循环 log2(32) = 5 步
+warp 级匹配 || __match_any_sync 找出值相同的线程（Volta 起）
+Ampere 的 warp 归约指令 || __reduce_add_sync（整数）
+shuffle 相比共享内存的优点 || 不占共享内存、无需 __syncthreads、延迟更低
+
+@ GPU 2.7 流、事件与并发
+> 流（stream）是按序执行的命令队列；不同流之间可以并发（拷贝与计算重叠、多个 kernel 并发）。
+> 默认流（legacy）会与其他流隐式同步；可用 `--default-stream per-thread` 或非阻塞流避免。
+> 事件（event）用于计时和跨流同步。
+创建流 || cudaStream_t s; cudaStreamCreate(&s);
+在流中启动 kernel || kernel<<<g, b, 0, s>>>(args);
+等待某个流完成 || cudaStreamSynchronize(s);
+销毁流 || cudaStreamDestroy(s);
+拷贝与计算重叠的条件 || 使用不同的非默认流、锁页内存、cudaMemcpyAsync
+默认流的特点（legacy） || 与其他阻塞流隐式同步
+创建不与默认流同步的流 || cudaStreamCreateWithFlags(&s, cudaStreamNonBlocking)
+每个 host 线程一个默认流 || 编译选项 --default-stream per-thread
+用事件计时 || cudaEventRecord(start); ...; cudaEventRecord(stop); cudaEventSynchronize(stop); cudaEventElapsedTime(&ms, start, stop);
+让流 B 等待流 A 中的事件 || cudaStreamWaitEvent(B, ev, 0)
+流优先级 || cudaStreamCreateWithPriority
+CUDA Graph 的作用 || 把一串 kernel 和拷贝录制成图，重复执行时减少启动开销
+录制 CUDA Graph || cudaStreamBeginCapture(s, mode); ...; cudaStreamEndCapture(s, &graph);
+执行 CUDA Graph || cudaGraphInstantiate 后 cudaGraphLaunch(exec, s)
+在流中插入 host 回调 || cudaLaunchHostFunc(s, fn, data)
+查询流是否完成（不阻塞） || cudaStreamQuery(s) 返回 cudaSuccess 表示完成
+分批流水线（拷入-计算-拷出） || 把数据分块，每块用不同流，三个阶段重叠
+多个 kernel 能同时在 GPU 上运行吗 || 能，在不同流中且资源足够时
+Hyper-Q 的作用 || 多个硬件工作队列，减少流之间的虚假依赖
+
+@ GPU 2.8 错误处理与调试
+> CUDA API 返回 `cudaError_t`；kernel 启动错误用 `cudaGetLastError()` 获取，执行错误在同步时暴露。
+> 常用宏包装每次调用，出错打印 `cudaGetErrorString`。
+> 工具：`compute-sanitizer`（越界、竞争、未初始化）、`cuda-gdb`。
+CUDA API 的返回类型 || cudaError_t
+成功的返回值 || cudaSuccess
+错误码转字符串 || cudaGetErrorString(err)
+检查 kernel 启动错误 || cudaGetLastError()（并清除错误状态）
+只查看不清除错误 || cudaPeekAtLastError()
+kernel 执行中的错误何时被发现 || 之后的同步调用（如 cudaDeviceSynchronize）返回错误
+检查宏的写法 || #define CK(x) do { cudaError_t e = (x); if (e != cudaSuccess) { printf("%s\n", cudaGetErrorString(e)); exit(1); } } while (0)
+启动配置非法（如 block > 1024 线程） || cudaErrorInvalidConfiguration
+kernel 中越界访问全局内存 || 可能报 cudaErrorIllegalAddress，之后 context 不可用
+检测越界和非法访问的工具 || compute-sanitizer（memcheck）
+检测共享内存竞争 || compute-sanitizer --tool racecheck
+检测 __syncthreads 使用错误 || compute-sanitizer --tool synccheck
+检测未初始化的全局内存读 || compute-sanitizer --tool initcheck
+GPU 调试器 || cuda-gdb
+kernel 中断言 || assert(cond)（触发后 kernel 终止）
+同步调试：让每次 kernel 都同步执行 || 环境变量 CUDA_LAUNCH_BLOCKING=1
+粘性错误（sticky error） || 如非法地址访问，之后所有 CUDA 调用都失败，需重启进程
+设置当前设备 || cudaSetDevice(i)
+查询设备数量 || cudaGetDeviceCount(&n)
+重置设备 || cudaDeviceReset()
+
+@ GPU 2.9 协作组与 libcu++
+> Cooperative Groups 用对象表示线程组：`thread_block`、`thread_block_tile<32>`、`grid_group`，提供 `sync()` 和集合操作。
+> grid 级同步需要用 `cudaLaunchCooperativeKernel` 启动，且所有 block 必须同时驻留。
+> CCCL（Thrust、CUB、libcu++）是 CUDA 的标准 C++ 库集合。
+引入协作组 || #include <cooperative_groups.h>; namespace cg = cooperative_groups;
+获取当前 block 组 || cg::thread_block b = cg::this_thread_block();
+block 组同步 || b.sync();（等价于 __syncthreads）
+把 block 切成 32 线程的 tile || auto t = cg::tiled_partition<32>(b);
+tile 内 shuffle || t.shfl_down(v, o)
+tile 内归约 || cg::reduce(t, v, cg::plus<float>())
+grid 级同步 || cg::this_grid().sync()（需协作启动）
+协作启动 kernel || cudaLaunchCooperativeKernel
+grid 同步的限制 || 所有 block 必须能同时驻留在 GPU 上
+Hopper 的线程块簇（cluster） || 多个 block 组成簇，可访问彼此的共享内存（分布式共享内存）
+声明 cluster 大小 || __cluster_dims__(2, 1, 1)
+libcu++ 是什么 || CUDA 版 C++ 标准库：cuda::std::、cuda::atomic、cuda::barrier
+cuda::memcpy_async 的作用 || 异步把全局内存拷到共享内存（Ampere 起有硬件支持）
+TMA 是什么（Hopper） || 张量内存加速器，硬件批量搬运多维数据块到共享内存

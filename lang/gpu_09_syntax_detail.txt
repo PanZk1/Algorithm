@@ -1,0 +1,99 @@
+// GPU 速刷 · 第 9 部分：CUDA C++ 语法细节、内存一致性、编译器
+= gpu | GPU
+
+@ GPU 9.1 CUDA C++ 语法细节
+> 设备代码支持大部分 C++17/20（模板、lambda、constexpr、类），但不支持异常、RTTI、标准库容器（用 libcu++ 的 cuda::std）。
+> 内置向量类型：`float2`、`float4`、`int4`、`uchar4`，用 `make_float4(...)` 构造，适合向量化访存。
+强制内联设备函数 || __forceinline__
+禁止内联 || __noinline__
+设备代码能用 try/catch 吗 || 不能，不支持异常
+设备代码能用 std::vector 吗 || 不能（需要动态分配和 host 库）
+设备代码中的 constexpr 函数 || 可以调用（--expt-relaxed-constexpr 放宽 host constexpr 的使用）
+在 kernel 中使用 lambda || 可以；作为参数从 host 传入需 __device__ lambda 和 --extended-lambda
+模板 kernel || template<int BLOCK> __global__ void k(...)，启动 k<256><<<b, 256>>>(...)
+构造 float4 || make_float4(x, y, z, w)
+把 float 数组按 float4 读取 || reinterpret_cast<const float4*>(a)[i]（需 16 字节对齐）
+float4 加载要求 || 地址 16 字节对齐，元素数是 4 的倍数（或单独处理尾部）
+半精度类型 || __half（cuda_fp16.h）、__nv_bfloat16（cuda_bf16.h）
+float 转 half || __float2half(x)
+只读缓存加载 || __ldg(&a[i])
+读取 GPU 时钟周期 || clock64()
+kernel 中的 malloc || 支持设备端 malloc/free，但慢，堆大小有限
+设置设备端 malloc 堆大小 || cudaDeviceSetLimit(cudaLimitMallocHeapSize, bytes)
+纹理对象 || cudaTextureObject_t，配合 tex2D<float>(tex, x, y)
+统一虚拟地址（UVA） || host 和所有 GPU 的指针在同一地址空间，可用 cudaMemcpyDefault
+查询 kernel 的寄存器数 || cudaFuncGetAttributes(&attr, k); attr.numRegs
+__restrict__ 修饰 kernel 指针参数 || 承诺不别名，编译器可缓存读取
+#pragma unroll || 展开循环，减少分支和下标计算
+#pragma unroll 4 || 按 4 次展开
+__builtin_assume_aligned || 告诉编译器指针对齐
+CUDA 中的 warpSize 是编译期常量吗 || 不是，是运行期变量；常直接写 32
+.cu 文件中 host 和 device 代码 || 由 nvcc 分离，host 部分交给 g++/clang++
+可分离编译 || -rdc=true，允许设备函数跨文件调用
+cuda::std::array 的用途 || 设备代码中可用的固定大小数组
+
+@ GPU 9.2 内存一致性与同步语义
+> GPU 内存模型是弱序的：不同线程看到写入的顺序不确定，需要栅栏或带内存序的原子操作。
+> 作用域：线程块（block）、设备（device）、系统（system），对应 `__threadfence_block`、`__threadfence`、`__threadfence_system`。
+> `__syncthreads` 同时是屏障和 block 级内存栅栏。
+GPU 内存模型是强序还是弱序 || 弱序
+一个线程写全局内存，另一 block 的线程何时能看到 || 不保证，需要栅栏 + 同步标志（或 kernel 结束）
+kernel 结束对内存可见性的意义 || 之后启动的 kernel 一定能看到之前 kernel 的所有写入
+__threadfence() 不做什么 || 不是屏障，不等待其他线程
+“最后一个 block 做最终归约”的模式 || 每个 block 写部分和 → __threadfence → 原子计数，最后到达的 block 做合并
+volatile 共享内存在旧代码 warp 归约中的作用 || 防止编译器把共享内存读写缓存在寄存器里（Volta 后应改用 __syncwarp 或 shuffle）
+cuda::atomic_ref 的作用 || 对普通内存做带作用域和内存序的原子操作
+memory_order_acquire / release 在 CUDA 中 || libcu++ 支持，与 C++ 语义相同
+跨 GPU 和 CPU 的原子可见性 || 用 system 作用域原子和 __threadfence_system
+共享内存的写对另一 block 可见吗 || 不可见，共享内存只属于本 block（簇的分布式共享内存除外）
+异步拷贝 cp.async 后使用数据前 || 需要 wait（cp.async.wait_group 或 cuda::pipeline / barrier）
+
+@ GPU 9.3 编译器与代码生成
+> nvcc 流程：C++ 前端 → NVVM（LLVM）生成 PTX → ptxas 生成 SASS；fatbin 可同时包含多个架构的 SASS 和 PTX。
+> 运行时如果没有匹配的 SASS，驱动会 JIT 编译 PTX（首次启动慢）。
+nvcc 的中间表示 || PTX
+ptxas 的作用 || 把 PTX 汇编成目标架构的 SASS
+fatbinary 的作用 || 打包多个架构的 SASS 和 PTX，运行时选择
+同时生成多个架构的代码 || -gencode arch=compute_80,code=sm_80 -gencode arch=compute_90,code=sm_90
+code=compute_90 的含义 || 只嵌入 PTX，运行时由驱动 JIT
+查看寄存器和共享内存用量 || -Xptxas -v
+生成调试信息的设备代码 || -G（会关闭大部分优化）
+只生成行号信息（不影响优化） || -lineinfo
+运行时编译 CUDA 代码 || NVRTC
+Julia CUDA.jl 的编译链 || Julia IR → LLVM（GPUCompiler.jl）→ PTX → ptxas
+Triton 的编译链 || Python DSL → Triton IR → LLVM/PTX
+寄存器溢出在编译输出中的表现 || ptxas 报告 spill stores / spill loads
+编译器自动展开循环的条件 || 循环次数编译期已知且较小
+
+@ GPU 9.4 术语速记
+> 看到术语能立刻说出一句话定义，读论文和文档时不卡壳。
+kernel || 在 GPU 上由大量线程并行执行的函数
+grid || 一次 kernel 启动的所有 block
+thread block || 共享同一块共享内存、可用 __syncthreads 同步的一组线程
+warp divergence || 同一 warp 内线程走不同分支导致串行执行
+coalescing || warp 内访问合并成少量内存事务
+occupancy || SM 上活跃 warp 占最大 warp 数的比例
+register spilling || 寄存器不够，变量溢出到本地内存
+bank conflict || 同一 warp 访问共享内存同一 bank 的不同地址
+latency hiding || 用其他 warp 的计算掩盖当前 warp 的等待
+arithmetic intensity || 每字节访存对应的浮点运算数
+roofline || 用峰值算力和带宽两条线界定性能上限的模型
+memory-bound || 性能受显存带宽限制
+compute-bound || 性能受算力限制
+kernel fusion || 把多个 kernel 合成一个，减少显存读写
+tiling || 把数据分块放入片上存储复用
+SIMT || 单指令多线程执行模型
+pinned memory || 锁页主机内存，可 DMA 直接传输
+unified memory || CPU 与 GPU 共享的托管地址空间
+stream || 按序执行的 GPU 命令队列
+event || 流中的时间点标记，用于计时和同步
+compute capability || GPU 架构版本号
+PTX || NVIDIA 虚拟 GPU 指令集
+SASS || GPU 真实机器指令
+HBM || 堆叠封装的高带宽显存
+NVLink || NVIDIA GPU 间高速互联
+Tensor Core || 矩阵乘加专用硬件单元
+mixed precision || 低精度计算、高精度累加和存储主权重
+grid-stride loop || 用固定大小的 grid 循环处理任意长度数据
+persistent kernel || 常驻 GPU 的 kernel，线程循环领取任务，减少启动开销
+warp specialization || 同一 block 中不同 warp 分工（如加载 warp 与计算 warp）

@@ -1,0 +1,145 @@
+// GPU 速刷 · 第 6 部分：库、Tensor Core、深度学习算子、多 GPU
+= gpu | GPU
+
+@ GPU 6.1 Thrust 与 CUB
+> Thrust：类似 STL 的高层并行算法库，`device_vector` 自动管理显存。
+> CUB：可组合的底层原语，分 warp 级、block 级、device 级；性能最好，用法更繁琐。
+> 两者都是 CCCL 的一部分，随 CUDA Toolkit 提供。
+Thrust 的设备端容器 || thrust::device_vector<T>
+host_vector 拷到 device_vector || thrust::device_vector<float> d = h;
+Thrust 排序 || thrust::sort(d.begin(), d.end())
+Thrust 按键排序 || thrust::sort_by_key(keys.begin(), keys.end(), vals.begin())
+Thrust 归约 || thrust::reduce(d.begin(), d.end(), 0.0f, thrust::plus<float>())
+Thrust 变换 || thrust::transform(x.begin(), x.end(), y.begin(), op)
+Thrust 变换后归约（一次完成） || thrust::transform_reduce
+Thrust 指定执行策略 || thrust::sort(thrust::device, ...) 或 thrust::cuda::par.on(stream)
+Thrust 获取原始指针 || thrust::raw_pointer_cast(d.data())
+Thrust 的计数迭代器 || thrust::counting_iterator<int>
+Thrust 的 zip 迭代器 || thrust::make_zip_iterator
+CUB 的 block 级归约 || cub::BlockReduce<T, BLOCK>::TempStorage + Sum()
+CUB 的 warp 级归约 || cub::WarpReduce<T>
+CUB device 级 API 的两次调用模式 || 先传 nullptr 查询临时存储大小，再分配后真正执行
+CUB 基数排序 || cub::DeviceRadixSort::SortPairs
+CUB 的 block 级加载（向量化、转置） || cub::BlockLoad
+Thrust 与 CUB 的关系 || Thrust 的很多 CUDA 后端实现调用 CUB
+
+@ GPU 6.2 cuBLAS、cuDNN 与其他库
+> cuBLAS：BLAS 线性代数，列主序，需要句柄 `cublasHandle_t`。
+> cuDNN：深度学习原语（卷积、池化、归一化、RNN、注意力）。
+> cuFFT（FFT）、cuSPARSE（稀疏）、cuSOLVER（分解与求解）、cuRAND（随机数）、cuTENSOR（张量收缩）、NCCL（多卡通信）。
+创建 cuBLAS 句柄 || cublasHandle_t h; cublasCreate(&h);
+cuBLAS 单精度矩阵乘 || cublasSgemm(h, opA, opB, m, n, k, &alpha, A, lda, B, ldb, &beta, C, ldc)
+cuBLAS 中 lda 的含义 || A 的主维（列主序下是行数，含 padding）
+CUBLAS_OP_T 的含义 || 对该矩阵转置
+设置 cuBLAS 使用的流 || cublasSetStream(h, stream)
+cuBLAS 允许 TF32 加速 || cublasSetMathMode(h, CUBLAS_TF32_TENSOR_OP_MATH)
+cublasGemmEx 的作用 || 指定输入、输出和计算的数据类型（如 FP16 输入、FP32 累加）
+cuBLASLt 是什么 || 更灵活的 GEMM 接口，支持融合 epilogue（偏置、激活）和更多布局
+cuDNN 的主要功能 || 卷积、池化、归一化、激活、RNN、注意力等深度学习原语
+cuDNN 卷积算法选择 || cudnnFindConvolutionForwardAlgorithm 实测选择最快
+cuFFT 创建计划 || cufftPlan1d(&plan, n, CUFFT_C2C, batch)
+cuSPARSE 常用格式 || CSR、COO、BSR
+cuSOLVER 的用途 || LU、QR、Cholesky、特征值、SVD 等稠密/稀疏求解
+cuRAND 主机端 API || curandCreateGenerator + curandGenerateUniform
+cuRAND 设备端 API || curand_init(seed, id, 0, &state); curand_uniform(&state)
+NCCL 是什么 || NVIDIA 集合通信库：AllReduce、Broadcast、AllGather 等多 GPU 通信
+cuTENSOR 的用途 || 高性能张量收缩、规约、逐元素运算
+nvJPEG 的用途 || GPU 加速 JPEG 解码
+
+@ GPU 6.3 Tensor Core 与 WMMA/MMA
+> Tensor Core 每条指令完成一个小矩阵块的乘加 D = A×B + C，输入低精度、累加可高精度。
+> 编程层次：库（cuBLAS、cuDNN、CUTLASS）→ C++ WMMA API（`nvcuda::wmma`）→ PTX `mma.sync`/`wgmma`（Hopper）。
+> 维度和对齐要满足要求（如 FP16 时 M、N、K 是 8 或 16 的倍数）才能用上 Tensor Core。
+Tensor Core 做什么运算 || 小矩阵乘加 D = A × B + C
+第一代 Tensor Core 出现在哪个架构 || Volta（V100）
+WMMA 的头文件和命名空间 || #include <mma.h>，nvcuda::wmma
+WMMA 的 fragment 声明 || wmma::fragment<wmma::matrix_a, 16, 16, 16, half, wmma::row_major> a;
+WMMA 加载 fragment || wmma::load_matrix_sync(a, ptr, ld);
+WMMA 矩阵乘加 || wmma::mma_sync(c, a, b, c);
+WMMA 存回结果 || wmma::store_matrix_sync(ptr, c, ld, wmma::mem_row_major);
+WMMA 是以什么为单位执行的 || 整个 warp 协作完成一个 fragment 运算
+常见 WMMA 形状（FP16） || 16×16×16
+Tensor Core FP16 输入、FP32 累加的好处 || 速度快，同时累加精度足够
+Hopper 的 wgmma 指令 || warpgroup（4 个 warp，128 线程）级的异步矩阵乘加
+Ampere 的稀疏 Tensor Core || 2:4 结构化稀疏，理论吞吐翻倍
+为什么矩阵维度要是 8 的倍数 || 满足 Tensor Core 对齐要求，否则可能退回普通 CUDA 核心
+PyTorch 中开启 TF32 矩阵乘 || torch.backends.cuda.matmul.allow_tf32 = True
+Transformer Engine 的作用 || 在 Hopper 上自动用 FP8 训练 Transformer
+
+@ GPU 6.4 深度学习常见算子
+> 逐元素算子（激活、加偏置）是带宽受限，最适合融合；GEMM 和卷积是计算受限。
+> softmax、LayerNorm 需要先求行内最大值/均值再归一化，常用每行一个 warp 或一个 block。
+> FlashAttention：分块计算注意力，在线 softmax，避免把 N×N 注意力矩阵写到显存。
+ReLU、GELU 这类逐元素算子的性能瓶颈 || 显存带宽
+算子融合（kernel fusion）的典型例子 || GEMM + 偏置 + 激活一次完成
+数值稳定的 softmax || 先减去行最大值再 exp：exp(x - max) / Σ exp(x - max)
+softmax 的 GPU 实现思路 || 每行一个 warp 或 block：求 max → 求 Σexp → 归一化
+在线 softmax（online softmax） || 一趟扫描中同时更新最大值和缩放后的累加和
+LayerNorm 需要哪两个统计量 || 均值和方差
+Welford 算法的用途 || 一趟、数值稳定地计算均值和方差，可并行合并
+标准注意力的显存瓶颈 || N×N 的注意力分数矩阵
+FlashAttention 的核心思想 || 分块读 Q、K、V 到共享内存，在线 softmax，不写出 N×N 矩阵
+FlashAttention 是计算受限还是带宽受限 || 把原本带宽受限的注意力变成更接近计算受限
+FlashAttention 的额外显存 || O(N)，而标准实现是 O(N²)
+KV cache 是什么 || 推理时缓存已生成 token 的 Key 和 Value，避免重复计算
+PagedAttention 的思想 || 像虚拟内存一样分页管理 KV cache，减少碎片（vLLM）
+量化 INT8 推理的关键 || 缩放因子（scale）把浮点映射到整数，累加用 INT32
+权重量化 W4A16 的含义 || 权重 4 位、激活 16 位
+im2col 的作用 || 把卷积展开成矩阵乘，以便用 GEMM 实现
+Winograd 卷积 || 用变换减少 3×3 卷积的乘法次数
+深度可分离卷积的特点 || 计算量小但算术强度低，常带宽受限
+Triton 是什么 || OpenAI 的 Python DSL，按 block 编写 GPU kernel，自动处理共享内存和合并
+torch.compile 的作用 || 捕获计算图并生成融合 kernel（默认后端 Inductor 生成 Triton）
+CUDA kernel 中做 GELU 近似 || 0.5x(1 + tanh(√(2/π)(x + 0.044715x³)))
+
+@ GPU 6.5 多 GPU 与分布式
+> 单机多卡：P2P 访问（NVLink/PCIe）、NCCL 集合通信；多机：NCCL + InfiniBand/RoCE，GPUDirect RDMA。
+> 并行策略：数据并行（复制模型、切数据、AllReduce 梯度）、张量并行（切矩阵）、流水线并行（切层）、专家并行（MoE）。
+> AllReduce 常用 ring 或 tree 算法；ring AllReduce 每卡通信量约 2(N−1)/N × 数据量。
+数据并行的梯度同步 || AllReduce
+AllReduce 的效果 || 每个 GPU 都得到所有 GPU 数据之和（或其他归约）
+AllGather 的效果 || 每个 GPU 得到所有 GPU 数据的拼接
+ReduceScatter 的效果 || 归约后把结果切块，每个 GPU 得到一块
+AllReduce 能拆成哪两步 || ReduceScatter + AllGather
+ring AllReduce 每卡发送的数据量 || 约 2(N−1)/N × 数据大小，与 GPU 数几乎无关
+NCCL 初始化通信组 || ncclCommInitRank 或 ncclCommInitAll
+NCCL AllReduce 调用 || ncclAllReduce(send, recv, count, ncclFloat, ncclSum, comm, stream)
+开启 GPU 间 P2P 访问 || cudaDeviceEnablePeerAccess(peer, 0)
+GPU 间直接拷贝 || cudaMemcpyPeer(dst, dstDev, src, srcDev, bytes)
+GPUDirect RDMA || 网卡直接读写 GPU 显存，不经过主机内存
+NVSwitch 的作用 || 让多块 GPU 全互联，任意两卡都有 NVLink 全带宽
+张量并行的典型切法 || 把线性层权重按列或按行切到多卡（Megatron-LM）
+流水线并行的气泡 || 流水线填充和排空时 GPU 空闲；用微批次减小
+ZeRO 的思想 || 把优化器状态、梯度、参数分片到各卡，减少显存冗余（DeepSpeed）
+FSDP 是什么 || PyTorch 的完全分片数据并行，类似 ZeRO-3
+通信与计算重叠 || 反向传播时按桶（bucket）提前 AllReduce 已算完的梯度
+CUDA-aware MPI || MPI 直接接受 GPU 指针，内部用 GPUDirect
+Julia 多 GPU 通信 || MPI.jl（支持 CUDA-aware）或 NCCL.jl
+MIG 是什么（A100/H100） || 多实例 GPU：把一块 GPU 硬件隔离成最多 7 个实例
+MPS 是什么 || 多进程服务：让多个进程共享一块 GPU 并发执行
+
+@ GPU 6.6 架构代际与关键特性
+> Pascal（P100，统一内存按需缺页、NVLink）→ Volta（V100，Tensor Core、独立线程调度）→ Turing（RT Core、INT8/INT4）→ Ampere（A100，TF32、BF16、稀疏、MIG、异步拷贝）→ Hopper（H100，FP8、TMA、线程块簇、wgmma）→ Blackwell（B200，FP4、第二代 Transformer Engine）。
+引入 Tensor Core 的架构 || Volta
+引入独立线程调度的架构 || Volta
+引入 TF32 和 BF16 Tensor Core 的架构 || Ampere
+引入 MIG 的架构 || Ampere（A100）
+引入 cp.async 异步拷贝的架构 || Ampere
+引入 FP8 的架构 || Hopper
+引入 TMA 和线程块簇的架构 || Hopper
+引入 FP4 Tensor Core 的架构 || Blackwell
+引入 RT Core 的架构 || Turing
+P100 所属架构 || Pascal
+V100 所属架构 || Volta
+A100 所属架构 || Ampere
+H100 所属架构 || Hopper
+B200 所属架构 || Blackwell
+RTX 4090 所属架构 || Ada Lovelace（计算能力 8.9）
+H100 的显存容量 || 80GB HBM3（SXM/PCIe 版本）
+A100 有哪两种显存容量 || 40GB 和 80GB
+H100 NVLink 4 的总带宽 || 900 GB/s
+AMD 的 GPU 编程平台 || ROCm，编程接口 HIP（与 CUDA 语法几乎一一对应）
+HIP 中对应 cudaMalloc 的函数 || hipMalloc
+AMD GPU 的 warp 叫什么、多大 || wavefront，64 个线程（RDNA 可为 32）
+Apple GPU 的编程接口 || Metal
+跨厂商的 GPU 编程标准 || OpenCL、SYCL、Vulkan Compute
