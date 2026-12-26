@@ -1,0 +1,219 @@
+// GPU 速刷 · 第 10 部分：算子专题（每个算子：做什么 → 瓶颈 → 实现与优化要点）
+= gpu | GPU
+
+@ GPU 10.1 算子分类与性能模型
+> 三类算子：逐元素（elementwise）、归约 / 归一化（reduction）、矩阵类（GEMM / 卷积 / 注意力）。前两类带宽受限，第三类计算受限。
+> 判断瓶颈：算术强度 = FLOPs / 读写字节数，对比硬件的 峰值算力 / 峰值带宽（拐点）。低于拐点 → 优化访存与融合；高于拐点 → 用 Tensor Core、提高复用。
+> 融合（fusion）的价值：省掉中间结果写回显存再读回的往返，带宽受限算子融合后常有数倍加速。
+算子的三大类 || 逐元素、归约/归一化、矩阵类（GEMM、卷积、注意力）
+逐元素算子的算术强度（FP32 加法 c = a + b） || 1 FLOP / 12 字节 ≈ 0.08，远低于拐点，带宽受限
+GEMM（M=N=K=n）的算术强度 || 2n³ FLOPs / 3n²·字节数，随 n 线性增长，大矩阵计算受限
+判断算子瓶颈的方法 || 算术强度与硬件拐点（峰值 FLOPS / 峰值带宽）比较
+带宽受限算子的性能指标 || 实际达到的显存带宽占峰值带宽的百分比
+计算受限算子的性能指标 || 实际 TFLOPS 占峰值的百分比（MFU / 利用率）
+垂直融合（vertical fusion） || 把串联的算子合成一个 kernel，例如 matmul → bias → GELU
+水平融合（horizontal fusion） || 把互不依赖的同类小算子合并成一次启动，例如多个小 GEMM 合成 grouped GEMM
+融合为什么能加速带宽受限算子 || 中间结果留在寄存器/共享内存，不经过显存往返
+不适合融合的情况 || 融合后寄存器或共享内存压力过大导致占用率骤降，或需要全局同步
+kernel 启动开销大约多少 || 几微秒；小算子很多时启动开销占主导，用融合或 CUDA Graph
+CUDA Graph 对算子的帮助 || 一次提交一整串 kernel，消除逐个启动的 CPU 开销
+向量化访存对逐元素算子的作用 || 用 float4 / 128 位加载，减少指令数，更容易跑满带宽
+grid-stride loop 的好处 || 一个 kernel 适配任意规模，线程数固定，每线程处理多个元素
+逐元素算子每线程处理多个元素的好处 || 摊薄索引计算开销、增加内存级并行
+
+@ GPU 10.2 GEMM 算子深入
+> 分层分块：block tile（共享内存）→ warp tile → thread tile（寄存器）→ MMA 指令。每一层都在提高数据复用。
+> 流水线：多级缓冲（double/multi-buffering）+ 异步拷贝（cp.async / TMA），让加载下一块与计算当前块重叠。
+> 收尾（epilogue）：在写回前融合 bias、激活、缩放、类型转换、残差，省一次显存往返。
+GEMM 的分块层次 || 线程块分块（共享内存）→ warp 分块 → 线程分块（寄存器）→ Tensor Core MMA
+block tile 尺寸常见取值 || 128×128 或 128×256，K 方向 32 或 64
+寄存器分块（thread tile）的作用 || 每线程算一个小块（如 8×8），A、B 元素在寄存器里复用多次
+GEMM 主循环中的双缓冲 || 两块共享内存交替：计算一块时加载下一块
+cp.async 的作用 || Ampere 起的异步拷贝，全局内存直接进共享内存，不占寄存器，可与计算重叠
+TMA（Tensor Memory Accelerator） || Hopper 起的硬件单元，一条指令搬运多维张量块到共享内存
+wgmma 指令 || Hopper 的 warpgroup（4 个 warp）级异步矩阵乘，直接读共享内存
+共享内存 swizzle 在 GEMM 中的作用 || 打乱存放地址，避免按列读 tile 时的 bank 冲突
+split-K 的思想 || 把 K 维切成几段并行算部分和，最后归约；适合 M、N 小而 K 大
+stream-K 的思想 || 把总的 MAC 迭代均匀分给所有 SM，消除最后一波 tile 的负载不均（wave quantization）
+wave quantization（波次量化） || tile 数不是 SM 数的整数倍时，最后一波只有部分 SM 在干活
+GEMM epilogue 融合 || 写回前做 bias、激活、缩放、残差加、类型转换
+CUTLASS 的设计思路 || C++ 模板按层次（block、warp、线程、指令）组合出高性能 GEMM / 卷积 kernel
+CuTe 是什么 || CUTLASS 3 的布局代数库，用 Layout（形状 + 步长）描述张量分块与线程映射
+batched GEMM 与 grouped GEMM 的区别 || batched：每个问题同形状；grouped：每个问题形状可不同
+GEMV（矩阵乘向量）的瓶颈 || 带宽受限：每个矩阵元素只用一次
+大模型推理 decode 阶段为什么慢 || batch 小，GEMM 退化成 GEMV，带宽受限
+GEMM 中 A 行主序、B 列主序的意义 || 两者都沿 K 连续，加载 tile 时合并访存
+TN / NT / NN 的含义（cuBLAS） || 两个输入各自是否转置（T）或不转置（N）
+cuBLASLt 相比 cuBLAS 的优势 || 支持融合 epilogue、FP8、更灵活的布局与算法选择
+GEMM 性能为什么对 M、N、K 是否为 8/16 的倍数敏感 || Tensor Core 指令按固定形状工作，不对齐要补零或走慢路径
+自动调参（autotune）在 GEMM 中调什么 || tile 尺寸、流水线级数、warp 数、split-K 段数
+
+@ GPU 10.3 卷积算子
+> 卷积的四种实现：直接卷积、im2col + GEMM、隐式 GEMM（implicit GEMM，不显式展开）、Winograd / FFT。
+> 主流库（cuDNN、CUTLASS）以隐式 GEMM 为主：把卷积映射成 M = N·P·Q，N = K（输出通道），K = C·R·S 的 GEMM。
+> 布局：Tensor Core 偏好 NHWC（通道最后，连续），NCHW 常需转换。
+卷积映射成 GEMM 的三个维度 || M = N·P·Q（批×输出高×宽），N = K（输出通道），K = C·R·S（输入通道×核高×核宽）
+im2col 的缺点 || 显式展开占用大量显存（重复复制输入，约 R·S 倍）
+隐式 GEMM（implicit GEMM） || 不展开，在加载 tile 时实时计算输入坐标，等效于 im2col + GEMM
+为什么 Tensor Core 卷积偏好 NHWC || 通道维连续，正好对应 GEMM 的 K 维，加载合并
+Winograd F(2×2, 3×3) 的乘法数 || 16 次，直接卷积是 36 次，减少 2.25 倍
+Winograd 的缺点 || 数值误差随 tile 增大而变大，FP16 下尤其明显；只适合小卷积核
+FFT 卷积适合什么情况 || 大卷积核（如 ≥ 7×7 或长序列一维卷积）
+深度可分离卷积的两步 || 逐通道（depthwise）卷积 + 1×1 逐点（pointwise）卷积
+depthwise 卷积为什么难优化 || 每通道独立，算术强度低，不能用大 GEMM，常带宽受限
+1×1 卷积等价于什么 || 一个 GEMM（在 NHWC 下直接是矩阵乘）
+转置卷积（反卷积）的本质 || 卷积对输入的梯度（backward data），等价于在输入中插零再卷积
+卷积反向的两个算子 || backward data（对输入求梯度）和 backward weight / wgrad（对权重求梯度）
+卷积 wgrad 映射成 GEMM 的特点 || K 维是 N·P·Q，很大，常用 split-K
+空洞卷积（dilated conv） || 卷积核元素之间隔 d−1 个位置采样，扩大感受野
+卷积输出尺寸公式 || P = ⌊(H + 2·pad − dilation·(R−1) − 1) / stride⌋ + 1
+cuDNN 选卷积算法的方式 || cudnnFind 实测各算法，或启发式 cudnnGet；PyTorch 设 benchmark=True
+3×3 卷积 stencil 实现的共享内存优化 || 加载 tile 加 halo（边界各 1 行/列）到共享内存，复用邻域
+
+@ GPU 10.4 归一化、softmax 与损失
+> 归一化类算子：先求统计量（均值、方差、最大值、和）→ 再逐元素变换。一行数据装得下时，每行一个 warp/block，一次读进寄存器或共享内存，只读一遍显存。
+> 关键：数值稳定（减最大值、Welford）、一趟算完（online）、和前后算子融合（残差加 + LayerNorm、softmax + 交叉熵）。
+LayerNorm 前向公式 || y = (x − μ) / √(σ² + ε) · γ + β，μ、σ² 按最后一维（特征维）求
+RMSNorm 与 LayerNorm 的区别 || 不减均值，只除以均方根 √(mean(x²) + ε)，省一次归约
+RMSNorm 为什么更快 || 只需一个统计量（平方和），少一次归约和减法
+BatchNorm 在推理时怎么优化 || 用滑动均值方差，把缩放和平移折叠进前一层卷积的权重和偏置
+GroupNorm 的统计范围 || 每个样本内，把通道分组，在每组的通道×空间上求均值方差
+LayerNorm 每行一个 warp 的适用条件 || 隐藏维不太大（如 ≤ 几千），一行能放进一个 warp 的寄存器
+LayerNorm 反向需要保存什么 || 每行的均值和 1/σ（rstd），反向重算 x̂
+LayerNorm 反向的难点 || γ、β 的梯度要跨所有行归约（列归约），常分两步：块内部分和 + 再归约
+残差加 + LayerNorm 融合 || 一个 kernel 内完成 h = x + residual 和归一化，同时输出 h 给下一层残差
+softmax 为什么要减最大值 || 避免 exp 上溢；结果数学上不变
+softmax 的朴素实现读几次显存 || 三次：求 max、求 Σexp、归一化写出
+online softmax 减少到几次读取 || 两次：一趟同时求 max 和 Σexp（遇到新最大值时重新缩放累加和），一趟写出
+online softmax 的更新规则 || m' = max(m, x)，d' = d·exp(m − m') + exp(x − m')
+softmax 反向公式 || dx = y ⊙ (dy − Σ(dy ⊙ y))，每行需要一个点积
+log-softmax 的好处 || log(softmax) = x − max − log Σexp(x − max)，避免对很小的概率取对数
+交叉熵与 softmax 融合 || 一个 kernel 求 logsumexp 和目标 logit，不写出整个概率矩阵
+大词表交叉熵的显存问题 || logits 是 batch×seq×vocab，非常大；分块计算（chunked CE）避免全部实例化
+融合交叉熵的反向梯度 || dlogits = softmax(logits) − onehot(target)，可在前向 kernel 内直接算出
+Welford 算法的并行合并 || 两组 (n, μ, M2) 合并：δ = μ_b − μ_a，μ = μ_a + δ·n_b/n，M2 = M2_a + M2_b + δ²·n_a·n_b/n
+
+@ GPU 10.5 注意力算子
+> 标准注意力：S = QKᵀ/√d → P = softmax(S) → O = PV。瓶颈是 N×N 的 S、P 要写回显存。
+> FlashAttention：外层循环 Q 块、内层循环 K/V 块，在线 softmax 累加，S、P 只存在于片上；反向时重算 S、P（以计算换显存）。
+> 推理两阶段：prefill（整段 prompt，计算受限）和 decode（每步一个 token，带宽受限，读整个 KV cache）。
+注意力的计算公式 || O = softmax(QKᵀ / √d) · V
+为什么要除以 √d || 防止点积随维度 d 增大而方差变大，使 softmax 过于尖锐
+标准注意力的显存复杂度 || O(N²)，要存 N×N 的分数/概率矩阵
+FlashAttention 的循环结构（FA2） || 外层按 Q 块分给线程块，内层遍历 K、V 块
+FlashAttention 每个 Q 块要维护的量 || 行最大值 m、行指数和 ℓ、输出累加器 O
+FlashAttention 内层更新 O 的方式 || O ← O·exp(m_old − m_new) + exp(S − m_new)·V_j，最后除以 ℓ
+FlashAttention 反向为什么要重算 || 不保存 N×N 的 P，只存 O 和 logsumexp，反向时分块重算 S、P
+FlashAttention 保存的统计量 || 每行的 logsumexp（L = m + log ℓ），O(N)
+FlashAttention-2 相对 FA1 的改进 || 减少非矩阵乘运算，沿序列长度方向也并行，warp 间分工更好
+FlashAttention-3 的关键 || Hopper 上用 wgmma + TMA 异步、warp 特化（生产者/消费者）、FP8
+因果掩码（causal mask）在分块中的优化 || 完全在对角线以上的 K 块直接跳过，约省一半计算
+MQA 与 GQA || 多查询注意力：所有头共享一组 K、V；分组查询：每组头共享 K、V，减少 KV cache
+GQA 对 KV cache 的影响 || KV cache 缩小为 头数/组数 分之一
+KV cache 大小公式 || 2 × 层数 × KV 头数 × 头维度 × 序列长度 × batch × 每元素字节
+decode 阶段注意力的瓶颈 || 带宽受限：每生成一个 token 都要读完整个 KV cache
+Flash-Decoding 的思想 || decode 时 Q 只有一行，沿 KV 序列方向切块并行，最后合并各块的 softmax
+PagedAttention 的 kernel 难点 || KV 存在不连续的物理块里，要通过块表（block table）间接寻址
+prefill 和 decode 的瓶颈区别 || prefill 计算受限（大 GEMM），decode 带宽受限（GEMV 和读 KV）
+RoPE 旋转位置编码的计算 || 把每对维度 (x₂ᵢ, x₂ᵢ₊₁) 按位置 m 旋转角度 m·θᵢ
+RoPE 常和哪个算子融合 || 和 Q、K 的投影或注意力 kernel 融合，避免单独读写
+ALiBi 位置偏置 || 在注意力分数上加与距离成比例的线性偏置，不需要位置嵌入
+滑动窗口注意力（sliding window）的计算量 || O(N·w)，每个 token 只看前 w 个
+注意力中 softmax 的 exp 为什么可能成为瓶颈 || 新 GPU 上矩阵乘极快，而 exp 走 SFU，吞吐低很多（FA3 重点优化）
+连续批处理（continuous batching） || 请求完成即移出、新请求随时加入，提高 decode 阶段 GPU 利用率
+投机解码（speculative decoding） || 小模型先猜几个 token，大模型一次并行验证，减少 decode 步数
+
+@ GPU 10.6 索引、排序与其他常用算子
+> 这类算子多是带宽受限、访存不规则：gather（按索引读）、scatter（按索引写，可能冲突）、排序、top-k、扫描。
+> scatter 写冲突要用原子操作，或者先排序/分组再写。
+embedding 查表的本质 || gather：按 token id 读权重矩阵的行
+embedding 反向的难点 || 同一个 id 出现多次时梯度要累加：原子加，或先排序再分段归约
+gather 与 scatter 的区别 || gather 按索引读（out[i] = in[idx[i]]），scatter 按索引写（out[idx[i]] = in[i]）
+scatter_add 的冲突问题 || 多个线程写同一位置，需要 atomicAdd，结果顺序不确定
+确定性 scatter_add 的做法 || 先按索引排序，再做分段归约（segmented reduction）
+GPU 上最常用的大规模排序算法 || 基数排序（radix sort），CUB 的 DeviceRadixSort
+基数排序每一轮的步骤 || 统计每个桶的计数 → 前缀和得到偏移 → 按偏移分散写入
+top-k 的常见实现 || 小 k：每线程维护局部堆或用 warp 内比较；大 k：radix select 按位逐步确定阈值
+argmax 的实现 || 归约，归约的值是 (值, 下标) 对，比较时同值取小下标
+矩阵转置的优化 || 经共享内存中转：合并读一个 tile，转置后合并写；tile 宽加 1 避免 bank 冲突
+concat / split 的性能 || 纯内存拷贝，带宽受限，最好通过直接写入目标偏移来融合掉
+cumsum（前缀和）算子的 GPU 实现 || 分块扫描 + 块间偏移传播（decoupled look-back 单趟扫描）
+decoupled look-back 扫描 || 每个块发布自己的局部和与状态，后续块向前查看并累加，只需一趟
+dropout 的随机数生成 || 用计数器式随机数（Philox），由种子 + 偏移 + 线程号决定，可复现
+dropout 反向为什么不用存掩码 || 用相同种子和偏移重新生成同样的随机数即可
+采样（sampling）算子的步骤 || 温度缩放 → top-k / top-p 截断 → softmax → 按累积概率抽样
+top-p（nucleus）采样 || 按概率从大到小累加，保留累积概率刚超过 p 的最小集合
+masked_fill / where 算子 || 逐元素按条件选值，带宽受限，适合融合
+interpolate / resize（双线性插值） || 每个输出点读 4 个邻近输入并加权，访存不规则，靠纹理缓存或 L1
+非连续张量（non-contiguous）对算子的影响 || 步长不为 1，访存不合并；常先 .contiguous() 拷贝一份
+
+@ GPU 10.7 量化与低精度算子
+> 精度格式：FP32、TF32（Tensor Core 内部 10 位尾数）、FP16、BF16（与 FP32 同指数范围）、FP8（E4M3 / E5M2）、INT8、INT4。
+> 量化 GEMM 的关键：缩放因子的粒度（每张量 / 每通道 / 每组）和在哪里反量化（在 kernel 内融合）。
+BF16 与 FP16 的区别 || BF16：8 位指数、7 位尾数，范围同 FP32；FP16：5 位指数、10 位尾数，精度高但易溢出
+TF32 在 GEMM 中的用法 || 输入输出仍是 FP32，Tensor Core 内部按 8 位指数 + 10 位尾数计算，PyTorch 用 allow_tf32 开关
+FP8 两种格式在训练中的分工 || E4M3（精度高，常用于前向权重和激活）和 E5M2（范围大，常用于梯度）
+FP8 训练为什么需要缩放因子 || 动态范围小，要按张量缩放到可表示范围，常用延迟缩放（取历史 amax）
+对称量化公式 || q = round(x / s)，s = max|x| / 127（INT8）
+非对称量化 || q = round(x / s) + z，带零点 z，适合激活这种非对称分布
+每张量 / 每通道 / 每组量化 || 缩放因子粒度依次变细，精度越高，开销越大
+W4A16 GEMM 的实现方式 || 在 kernel 内把 4 位权重解包反量化成 FP16，再用 Tensor Core 计算
+为什么 W4A16 能加速 decode || decode 带宽受限，权重读取量减为 1/4
+INT4 打包 || 两个 4 位数放进一个字节，解包用移位和掩码
+SmoothQuant 的思想 || 把激活中的离群值按通道缩放转移到权重上，使 W8A8 可行
+AWQ 的思想 || 根据激活幅度找出重要权重通道，放大它们再量化，保护精度
+GPTQ 的思想 || 逐列量化权重，用近似 Hessian 的逆把量化误差补偿到未量化的列上
+混合精度训练的三个要点 || FP16/BF16 计算、FP32 主权重、损失缩放（FP16 时）
+损失缩放（loss scaling） || 把损失乘一个大数防止 FP16 梯度下溢，更新前再除回；溢出时减小缩放
+随机舍入（stochastic rounding） || 按与两侧距离成比例的概率舍入，期望无偏，低精度累加更准
+量化 GEMM 的累加精度 || INT8 累加到 INT32，FP8 / FP16 累加到 FP32
+
+@ GPU 10.8 MoE 与通信算子
+> 集合通信：all-reduce、reduce-scatter、all-gather、all-to-all、broadcast。NCCL 实现，常用 ring 或 tree 算法。
+> MoE：门控选专家 → 按专家重排 token（permute）→ grouped GEMM → 反重排并加权合并；跨卡时用 all-to-all 分发。
+ring all-reduce 的两个阶段 || reduce-scatter（每卡得到一段的总和）+ all-gather（把各段广播给所有卡）
+ring all-reduce 每卡发送的数据量 || 2(p − 1)/p · 数据量，几乎与卡数 p 无关
+数据并行中梯度同步用哪个集合操作 || all-reduce
+ZeRO / FSDP 用哪些集合操作 || 前向 all-gather 参数，反向 reduce-scatter 梯度
+张量并行（Megatron）的通信 || 每个 Transformer 层前向两次 all-reduce（注意力和 MLP 各一次）
+MoE 的 all-to-all 用途 || 把 token 发给持有对应专家的卡，计算后再发回
+MoE 门控的 top-k 路由 || 每个 token 选分数最高的 k 个专家，按 softmax 后的权重合并输出
+token permutation（重排） || 按选中的专家把 token 排在一起，让每个专家处理连续的一段
+MoE 专家计算用什么算子 || grouped GEMM：每个专家一个形状不同的矩阵乘，一次启动
+专家容量（capacity factor） || 每个专家最多接收的 token 数，超出的 token 被丢弃或溢出
+负载均衡损失的作用 || 惩罚 token 集中到少数专家，让各专家负载接近
+计算与通信重叠 || 把通信拆成块，与相邻层的计算流水并行（如反向时边算边 all-reduce 梯度桶）
+NVLink 与 PCIe 对通信算子的影响 || NVLink 带宽高一个数量级，张量并行通常限制在 NVLink 域内
+
+@ GPU 10.9 反向传播与优化器算子
+> 线性层反向：dX = dY·Wᵀ，dW = Xᵀ·dY，两个 GEMM，计算量约是前向的 2 倍。
+> 优化器（Adam）是逐元素算子，带宽受限，用多张量融合（multi-tensor apply）一次处理所有参数。
+线性层 Y = XW 的反向 || dX = dY·Wᵀ，dW = Xᵀ·dY
+训练一步的计算量大约是前向的几倍 || 约 3 倍（前向 1 + 反向 2）
+Transformer 训练 FLOPs 估算 || 约 6 × 参数量 × token 数
+激活重算（activation checkpointing） || 前向只保存部分激活，反向时重新计算其余，以计算换显存
+ReLU 反向需要保存什么 || 只需保存掩码（x > 0），可以用 1 位存储
+GELU 反向为什么要保存输入 || 导数依赖 x 本身，不能只从输出恢复
+Adam 更新公式 || m = β₁m + (1−β₁)g；v = β₂v + (1−β₂)g²；θ −= lr · m̂ / (√v̂ + ε)
+Adam 每个参数要读写多少状态 || 参数、梯度、m、v 四个量，纯带宽受限
+multi-tensor apply 的作用 || 一次 kernel 处理成百上千个参数张量，避免逐个启动
+梯度裁剪（按全局范数）需要的算子 || 先对所有梯度求平方和（归约）得到全局范数，再逐元素缩放
+AdamW 与 Adam 的区别 || 权重衰减与梯度更新解耦：θ −= lr·λ·θ 单独施加
+梯度累积 || 多个 micro-batch 的梯度相加后再更新，等效于更大的 batch
+混合精度下优化器状态的精度 || 通常 FP32（主权重、m、v），也有 8 位优化器压缩状态
+
+@ GPU 10.10 写算子的工程流程
+> 步骤：写参考实现（PyTorch）→ 写 kernel（CUDA / Triton）→ 对拍正确性（容差）→ 基准测试（预热、同步、多次取中位数）→ Nsight Compute 看瓶颈 → 调参。
+写自定义算子的第一步 || 先用 PyTorch 写一个简单正确的参考实现，用来对拍
+对拍时容差怎么设 || 按精度设相对和绝对容差，FP16/BF16 比 FP32 宽松（如 rtol 1e−2 ~ 1e−3）
+为什么 GPU 结果和 CPU 不完全一样 || 浮点加法不满足结合律，并行归约顺序不同
+GPU 计时的正确做法 || 预热几次 → 用 CUDA event 或同步后计时 → 多次运行取中位数
+PyTorch 中接入 CUDA 算子的方式 || C++ 扩展（torch.utils.cpp_extension）或 torch.library 注册自定义算子
+让自定义算子支持反向传播 || 继承 torch.autograd.Function，实现 forward 和 backward
+Triton 中一个 program 对应什么 || 一个线程块，处理一个数据块（block），用 tl.program_id 区分
+Triton 的 tl.load 为什么要 mask || 处理边界：块大小超过实际数据时屏蔽越界元素
+Triton autotune 调什么 || BLOCK_SIZE、num_warps、num_stages 等配置，按输入形状选最快的
+Nsight Compute 看带宽受限算子的指标 || DRAM 吞吐（占峰值百分比）、内存合并程度、L2 命中率
+Nsight Compute 看计算受限算子的指标 || SM 吞吐、Tensor Core 利用率、warp 停顿原因
+Nsight Systems 与 Nsight Compute 的分工 || Systems 看整体时间线（kernel、拷贝、CPU 间隙）；Compute 深入分析单个 kernel
+算子正确性要测哪些形状 || 不是块大小整数倍的形状、很小的形状、非连续张量、极端值（很大/很小/NaN）
