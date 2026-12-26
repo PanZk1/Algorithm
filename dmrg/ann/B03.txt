@@ -1,0 +1,152 @@
+# F068 ｜ BlkQNInfo：一个数据块各条腿的量子数块信息
+1｜默认构造（空）｜— ⇒ BlkQNInfo{qnscts=[]}
+# F069 ｜ DataBlk::CreateBlkQNInfo_：按块坐标从每条腿取出对应的量子数块
+1｜函数开始｜blk_coors=[0,1,0]，3 条腿 ⇒ blk_qn_info_ 填好
+2｜临时数组｜— ⇒ qnscts=[]
+3｜预留空间｜3 条腿 ⇒ —
+4｜遍历每条腿｜i=0..2 ⇒ 3 次
+5｜取第 i 条腿上第 blk_coors[i] 个量子数块（引用，不复制）｜腿 1 取块 1 ⇒ (Sz=-1, dgnc=1)
+6｜放进数组｜— ⇒ qnscts 长度 +1
+7｜构造并保存块的量子数信息｜— ⇒ blk_qn_info_.qnscts = 3 个块
+# F070 ｜ Index::GetQNSct：按编号取量子数块
+1｜函数开始｜sct_coor=1 ⇒ 引用
+2｜返回第 sct_coor 个块的常引用｜1 ⇒ (Sz=-1, dgnc=1)
+# F071 ｜ BlkQNInfo 构造：保存量子数块列表
+1｜复制列表｜[(0,1),(-1,1),(-1,1)] ⇒ qnscts 同上
+# F072 ｜ BlkQNInfo::CalcDgncSpaceShape：数据块形状 = 各腿对应块的简并度
+1｜函数开始｜qnscts 简并度 [4,2,3] ⇒ [4,2,3]
+2｜结果数组｜— ⇒ []
+3｜预留｜— ⇒ —
+4｜遍历量子数块｜— ⇒ 3 次
+5｜追加简并度｜(Sz=0,dgnc=4) ⇒ 4
+6｜返回形状｜— ⇒ [4,2,3]
+# F073 ｜ QNSector::GetDegeneracy：简并度
+1｜返回 dgnc_｜(Sz=+2, dgnc=3) ⇒ 3
+# F074 ｜ DataBlk::CalcSize_：数据块元素个数
+1｜函数开始｜shape=[4,2,3] ⇒ 24
+2｜0 阶的块大小记为 0｜shape=[] ⇒ 0
+3｜乘积初值｜— ⇒ size=1
+4｜逐维相乘｜[4,2,3] ⇒ 24
+5｜返回｜— ⇒ 24
+# F075 ｜ DataBlk 默认构造
+1｜空数据块（map 的 operator[] 新建元素时会用到）｜— ⇒ DataBlk{}
+# F076 ｜ RawDataInsert_：在原始数据数组的 offset 处插入 size 个元素的空间
+1｜函数开始｜offset=1, size=1, init=true ⇒ 数组变长 1
+2｜数组还没分配过｜actual_raw_data_size_=0 ⇒ 第一次分配（33 次）
+3｜第一次只能从 0 开始（Release 下关闭）｜offset=0 ⇒ 通过
+4｜指针应为空（Release 下关闭）｜— ⇒ 通过
+5｜不要求清零时的分支（本次未走）｜init=true ⇒ 跳过
+6｜要求清零｜— ⇒ —
+7｜calloc 分配并清零｜size=1 ⇒ pactual_raw_data_ → [0.0]
+8｜记录实际长度｜— ⇒ actual_raw_data_size_=1
+9｜否则：已有数据，需要扩容（20 次）｜— ⇒ —
+10｜新长度 = 旧长度 + 插入长度｜1 + 1 ⇒ 2
+11｜分配新数组｜— ⇒ new_pdata（未初始化，2 个元素）
+12｜CPU 分支｜未定义 USE_GPU ⇒ 走 CPU
+13｜拷贝 offset 之前的旧数据｜旧 [a]，offset=1 ⇒ new=[a, ?]
+14｜要求把插入段清零｜init=true ⇒ —
+15｜插入段填 0｜— ⇒ new=[a, 0]
+16｜拷贝 offset 之后的旧数据到插入段后面｜无剩余 ⇒ 不变
+17｜释放旧数组｜— ⇒ 旧指针释放
+18｜指向新数组｜— ⇒ pactual_raw_data_=new_pdata
+19｜更新长度｜— ⇒ 2
+20｜返回｜— ⇒ —
+# F077 ｜ QLCalloc：分配并清零（CPU 版本就是 calloc）
+1｜函数开始｜num=4, size=8 ⇒ 32 字节全 0
+2｜CPU 分支｜— ⇒ —
+3｜调用 calloc｜4, 8 ⇒ 指针 p，内容 [0,0,0,0]
+# F078 ｜ DataBlk::DataCoorsToInBlkDataIdx：块内多维坐标 → 块内线性下标
+1｜函数开始｜shape=[4,2,3], data_coors=[1,0,2] ⇒ 8
+2｜块形状的行优先步长｜[4,2,3] ⇒ [6,3,1]
+3｜坐标与步长内积｜[1,0,2]·[6,3,1] ⇒ 8
+# F079 ｜ QLMalloc：分配内存（CPU 版本就是 malloc）
+1｜函数开始｜size=800 字节 ⇒ 指针
+2｜CPU 分支｜— ⇒ —
+3｜调用 malloc｜800 ⇒ 未初始化的 800 字节
+# F080 ｜ VectorCopy：用 BLAS 的 dcopy 拷贝一段 double 数组
+1｜函数开始｜source=[1,2,3], size=3 ⇒ dest=[1,2,3]
+2｜cblas_dcopy(元素数, 源, 步长1, 目标, 步长1)｜— ⇒ dest 前 3 个元素 = 1,2,3
+# F081 ｜ QLFree：释放内存（CPU 版本就是 free）
+1｜函数开始｜data=p ⇒ 释放
+2｜CPU 分支｜— ⇒ —
+3｜调用 free｜p ⇒ 内存归还
+# F082 ｜ QLTensor 移动构造：把另一个张量的数据“偷”过来，不复制
+1｜复制阶数、形状、大小这些小成员｜rank=2, shape=[2,2], size=4 ⇒ 同值
+2｜源张量是空张量吗｜size=4 ⇒ false
+3｜非空分支｜— ⇒ —
+4｜移动指标数组｜— ⇒ indexes_ 接管，源 indexes_ 变空
+5｜接管数据指针｜— ⇒ pblk_spar_data_ten_ = 源指针
+6｜源指针置空，防止它析构时把数据删掉｜— ⇒ 源 pblk_spar_data_ten_=nullptr
+7｜数据张量里的指标指针改为指向新家的 indexes_｜— ⇒ pqlten_indexes=&indexes_
+# F083 ｜ QLTensor 析构
+1｜释放块稀疏数据（空指针 delete 也安全）｜— ⇒ 数据释放（运行中 6617 次）
+# F084 ｜ SpinOneHalfOperators 默认构造：先建一个格点，再委托给带格点参数的构造
+1｜委托构造｜— ⇒ 用 SpinOneHalfSite<U1QN>() 生成 sz/sp/sm/id/sx/sy
+# F085 ｜ 生成自旋 1/2 的单格点算符（每个都是 (IN, OUT) 两条腿的 2×2 张量）
+1｜六个算符都先按 (phys_in, phys_out) 建成零张量｜site ⇒ sz,sp,sm,id,sx,sy 全为 2×2 零
+2｜↑ 态的编号｜— ⇒ spin_up = 0
+3｜↓ 态的编号｜— ⇒ spin_down = 1
+4｜Sz 对角元 ⟨↑|Sz|↑⟩ = +1/2｜— ⇒ sz(0,0)=0.5
+5｜⟨↓|Sz|↓⟩ = -1/2｜— ⇒ sz(1,1)=-0.5
+6｜S+ 把 ↓ 升为 ↑：只有 (↓→↑) 元素为 1｜— ⇒ sp(1,0)=1（坐标顺序是 (in, out)）
+7｜S- 把 ↑ 降为 ↓｜— ⇒ sm(0,1)=1
+8｜单位算符 ↑↑ 元为 1｜— ⇒ id(0,0)=1
+9｜单位算符 ↓↓ 元为 1｜— ⇒ id(1,1)=1，id=[[1,0],[0,1]]
+# F086 ｜ QLTensor::operator()(vector)：用坐标数组取元素代理
+1｜函数开始｜coors={0,0} ⇒ 代理对象
+2｜返回代理，之后 = 0.5 会触发 SetElem｜sz({0,0}) ⇒ Deref{sz,[0,0]}
+# F087 ｜ MPOGenerator 简便构造：零量子数取 “某个 QN 减去它自己”
+1｜委托到完整构造，zero_div = Sz(+1) - Sz(+1) = Sz(0)，表示哈密顿量不改变总量子数｜site_vec ⇒ zero_div = U1QN(0)
+# F088 ｜ QNSector::GetQn：取量子数（返回副本）
+1｜返回 qn_｜(Sz=+1,dgnc=1) ⇒ U1QN(+1)
+# F089 ｜ U1QN 减法
+1｜函数开始｜(+1) - (+1) ⇒ U1QN(0)
+2｜整数相减构造新量子数｜1-1 ⇒ U1QN(0)
+# F090 ｜ U1QN(int) 构造
+1｜保存值并立即算哈希｜val=0 ⇒ U1QN{val_=0, hash_=rotl(0)}
+# F091 ｜ MPOGenerator 完整构造：保存格点、单位算符、标签转换器和有限状态机
+1｜初始化列表：格点数、格点、零量子数、单位算符；系数标签转换器以 1 为第 0 号系数；算符标签转换器；FSM 以每格点的单位算符为“空转”边｜site_vec(8) ⇒ N_=8, fsm_ 有 8 列
+2｜物理出腿数组预留｜N_=8 ⇒ —
+3｜物理入腿数组预留｜— ⇒ —
+4｜遍历格点｜i=0..7 ⇒ 8 次
+5｜记录第 i 个格点的出腿指标｜— ⇒ pb_out_vector_[i] = Index(OUT,2)
+6｜记录入腿（方向相反）｜— ⇒ pb_in_vector_[i] = Index(IN,2)
+# F092 ｜ SiteVec 拷贝构造
+1｜复制格点数、指标和单位算符｜site_vec(8) ⇒ 同样的 8 格点
+# F093 ｜ QLTensor 拷贝构造：深拷贝（数据也复制一份）
+1｜复制阶数、形状、大小、指标｜sz(2×2) ⇒ 新张量 2×2
+2｜源是空张量吗｜— ⇒ false
+3｜非空分支｜— ⇒ —
+4｜复制整个块稀疏数据张量（包括原始数据）｜2 个数据块、2 个元素 ⇒ 新的数据副本
+5｜让数据张量的指标指针指向自己的 indexes_｜— ⇒ pqlten_indexes=&indexes_
+# F094 ｜ BlockSparseDataTensor 拷贝构造：复制块表和原始数据
+1｜复制阶数、块形状、指标指针、块表、步长、数据长度｜2 个块 ⇒ 同样 2 个块
+2｜源有已分配的数据吗｜非空 ⇒ true
+3｜需要复制的字节数｜2 个 double ⇒ 16 字节
+4｜分配新内存｜16 ⇒ 新指针
+5｜memcpy 复制数据｜[0.5,-0.5] ⇒ 新数组 [0.5,-0.5]
+# F095 ｜ QLMemcpy：内存拷贝（CPU 版本就是 memcpy）
+1｜函数开始｜count=16 ⇒ dest
+2｜CPU 分支｜— ⇒ —
+3｜调用 memcpy｜src=[0.5,-0.5] ⇒ dest=[0.5,-0.5]
+# F096 ｜ LabelConvertor<double>：把系数映射成整数标签，构造时 1 就是 0 号标签
+1｜以单位系数初始化仓库｜id=1.0 ⇒ conv_obj_hub_=[1.0]
+# F097 ｜ LabelConvertor<张量>：把算符张量映射成整数标签
+1｜默认构造，仓库为空｜— ⇒ conv_obj_hub_=[]
+# F098 ｜ GenIdOpReprs：每个格点的单位算符转成标签表示，作为 FSM 的默认边
+1｜函数开始｜site_vec(8)，算符转换器 ⇒ 8 个 OpRepr
+2｜结果数组｜— ⇒ []
+3｜预留｜— ⇒ —
+4｜遍历 8 个单位算符｜— ⇒ 8 次
+5｜单位算符转成标签（都相同，所以都是 0 号），再包成 OpRepr｜id ⇒ OpRepr{0:1}
+6｜返回｜— ⇒ 8 个 OpRepr，标签都是 0
+# F099 ｜ LabelConvertor::Convert：对象 → 整数标签；新对象追加到仓库
+1｜函数开始｜sz ⇒ 标签
+2｜在仓库里线性查找相同对象｜仓库 [id] ⇒ 找不到 sz
+3｜没找到｜— ⇒ true（5 次：id, sz, sp, sm, -sz 等不同算符）
+4｜追加到仓库｜— ⇒ 仓库 [id, sz]
+5｜新标签 = 仓库末尾下标｜— ⇒ 1
+6｜返回新标签｜— ⇒ 1
+7｜找到了（66 次）｜sz 已存在 ⇒ —
+8｜标签 = 在仓库中的位置｜— ⇒ 1
+9｜返回已有标签｜— ⇒ 1

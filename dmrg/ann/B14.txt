@@ -1,0 +1,142 @@
+# F285 ｜ GenMPSTenName：MPS 第 idx 个张量的文件名
+1｜函数开始｜("mps_heis", 3) ⇒ 字符串
+2｜目录/基名+序号.后缀｜— ⇒ "mps_heis/mps_ten3.qlten"
+# F286 ｜ TenVec::DumpTen：张量写成二进制文件，可选释放内存
+1｜函数开始｜idx=3, file, true ⇒ —
+2｜以二进制方式打开输出文件｜— ⇒ ofs
+3｜用 operator<< 序列化张量｜— ⇒ 文本头 + 原始 double 数据
+4｜关闭文件｜— ⇒ 写盘完成
+5｜需要时释放内存｜true ⇒ mps[3]=nullptr
+# F287 ｜ operator<<(ostream, QLTensor)
+1｜函数开始｜— ⇒ os
+2｜调用 StreamWrite｜— ⇒ —
+3｜返回流｜— ⇒ os
+# F288 ｜ QLTensor::StreamWrite：先写阶数，再写每条腿的指标，最后写块稀疏数据
+1｜函数开始｜— ⇒ —
+2｜不能是空张量（Release 下关闭）｜— ⇒ 通过
+3｜写阶数｜— ⇒ "3\n"
+4｜写每个指标｜— ⇒ 3 个指标
+5｜写数据｜— ⇒ 块坐标 + 原始数组
+# F289 ｜ operator<<(ostream, Streamable)：所有可序列化对象的统一入口（虚函数分派）
+1｜函数开始｜— ⇒ —
+2｜调用对象自己的 StreamWrite｜— ⇒ —
+3｜返回流｜— ⇒ os
+# F290 ｜ Index::StreamWrite：量子数块个数、每个块、方向、维度、哈希
+1｜函数开始｜phys(OUT, [(+1,1),(-1,1)]) ⇒ 文本
+2｜块数｜— ⇒ "2\n"
+3｜每个块｜— ⇒ —
+4｜方向转 int｜OUT ⇒ 1
+5｜写方向｜— ⇒ "1\n"
+6｜写维度｜— ⇒ "2\n"
+7｜写哈希｜— ⇒ 一串数字
+# F291 ｜ QNSector::StreamWrite
+1｜函数开始｜(Sz=+1, dgnc=1) ⇒ —
+2｜写量子数｜— ⇒ "1\n<hash>\n"
+3｜写简并度｜— ⇒ "1\n"
+4｜写哈希｜— ⇒ —
+# F292 ｜ operator<<(ostream, U1QN)
+1｜函数开始｜— ⇒ —
+2｜调用 StreamWrite｜— ⇒ —
+3｜返回｜— ⇒ os
+# F293 ｜ U1QN::StreamWrite
+1｜函数开始｜val=1 ⇒ —
+2｜写值和哈希｜— ⇒ "1\n<hash>\n"
+# F294 ｜ BlockSparseDataTensor::StreamWrite：块数、每块坐标，然后是原始数据
+1｜函数开始｜2 个块 ⇒ —
+2｜块数｜— ⇒ "2\n"
+3｜遍历块｜— ⇒ —
+4｜块坐标的每一维｜— ⇒ —
+5｜写坐标｜— ⇒ "0\n1\n0\n"
+6｜空标量（未进入）｜— ⇒ —
+7｜否则｜— ⇒ —
+8｜写原始数组｜— ⇒ 二进制
+# F295 ｜ RawDataWrite_：原始 double 数组直接按字节写出
+1｜函数开始｜size=2 ⇒ 16 字节
+2｜（CPU 版本）｜— ⇒ —
+3｜os.write 二进制｜[1.0, 0.0] ⇒ 16 字节
+4｜换行并刷新｜— ⇒ —
+# F296 ｜ FiniteDMRG：DMRG 入口——构造执行器、执行、返回基态能量
+1｜函数开始｜mps, mpo, params ⇒ E0
+2｜构造 DMRGExecutor（不直接用传进来的 mps，内部从磁盘读）｜— ⇒ executor
+3｜执行全部扫描｜— ⇒ 4 次 sweep
+4｜返回能量｜— ⇒ -3.374932598688
+# F297 ｜ DMRGExecutor 构造：保存参数，从 MPO 推出每个格点的物理指标，建一个空的 MPS 壳
+1｜初始化参数、格点数 N、MPS（先占位）、MPO、左右环境数组、扫描方向 'r'｜N=8 ⇒ lopg_vec_(8), ropg_vec_(8)
+2｜物理指标数组｜— ⇒ 8 个空位
+3｜遍历格点｜— ⇒ 8 次
+4｜从 MPO 第一个非零算符取物理腿（第 1 条腿）｜— ⇒ Index(OUT,2)
+5｜格点信息｜— ⇒ SiteVec(8)
+6｜建空 MPS｜— ⇒ 8 个 nullptr
+7｜安装信号处理（Ctrl+C 能安全停止）｜— ⇒ —
+8｜状态：已初始化｜— ⇒ INITED
+# F298 ｜ SiteVec(指标数组)：用给定的物理指标构造格点信息
+1｜函数开始｜8 个指标 ⇒ SiteVec
+2｜格点数｜— ⇒ 8
+3｜至少一个格点（Release 下关闭）｜— ⇒ 通过
+4｜预留｜— ⇒ —
+5｜遍历｜— ⇒ —
+6｜物理腿统一设为 OUT｜— ⇒ —
+7｜生成每格点的单位算符｜— ⇒ id_ops
+# F299 ｜ MemoryMonitor 构造：内存监视器（CPU 下是空构造）
+1｜空构造｜device_id=0 ⇒ —
+# F300 ｜ DuoVector 移动赋值
+1｜运算符开始｜— ⇒ *this
+2｜先释放自己的元素｜— ⇒ —
+3｜非空则 delete｜— ⇒ —
+4｜接管右边的指针数组｜— ⇒ —
+5｜右边换成全空｜— ⇒ —
+6｜返回｜— ⇒ *this
+# F301 ｜ SiteVec 拷贝赋值
+1｜运算符开始｜— ⇒ —
+2｜格点数｜— ⇒ 8
+3｜物理指标｜— ⇒ —
+4｜单位算符｜— ⇒ —
+5｜返回｜— ⇒ *this
+# F302 ｜ DuoVector 析构：释放所有非空元素
+1｜析构开始｜— ⇒ —
+2｜遍历｜— ⇒ —
+3｜非空｜— ⇒ 4 次
+4｜delete｜— ⇒ 内存释放
+# F303 ｜ SetUpSignalHandler_：捕获 SIGUSR1/2、SIGINT、SIGTERM，收到信号后在当前步结束时停止
+1｜函数开始｜— ⇒ —
+2｜处理函数｜— ⇒ SignalHandler_
+3｜不屏蔽其它信号｜— ⇒ —
+4｜系统调用被打断后自动重启｜— ⇒ SA_RESTART
+5｜注册 SIGUSR1｜— ⇒ —
+6｜注册 SIGUSR2｜— ⇒ —
+7｜注册 Ctrl+C｜— ⇒ —
+8｜注册 SIGTERM｜— ⇒ —
+# F304 ｜ DMRGExecutor::Execute：打印参数、初始化环境、做 sweeps 次扫描、收尾
+1｜函数开始｜— ⇒ e0_
+2｜状态：执行中｜— ⇒ —
+3｜MPS 和 MPO 长度一致（Release 下关闭）｜8=8 ⇒ 通过
+4｜打印扫描参数｜— ⇒ "=====> Sweep Parameters For DMRG <====="
+5｜初始化：找边界、建好所有右环境｜— ⇒ left_boundary_=2, right_boundary_=5
+6｜空行｜— ⇒ "\n"
+7｜读入第 left_boundary+1 个张量（扫描从这里开始）｜— ⇒ mps[3] 在内存
+8｜扫描循环｜sweeps=4 ⇒ 4 次
+9｜打印进度｜— ⇒ "sweep 1/4"
+10｜计时器｜— ⇒ —
+11｜一次完整的左→右→左扫描，返回最新能量｜— ⇒ 如 -3.3749325…
+12｜打印用时｜— ⇒ "sweep Elapsed time: 0.05 s"
+13｜空行｜— ⇒ —
+14｜收到停止信号就提前退出（本次没有）｜— ⇒ false
+15｜不是紧急停止｜— ⇒ 是
+16｜把内存中最后一个张量写回磁盘｜— ⇒ mps_heis/mps_ten3.qlten
+17｜收尾（清理临时文件等）｜— ⇒ —
+18｜状态：完成｜— ⇒ FINISH
+# F305 ｜ PrintExeInfo_：打印 DMRG 参数
+1｜函数开始｜— ⇒ —
+2｜空行｜— ⇒ —
+3｜标题｜— ⇒ "=====> Sweep Parameters For DMRG <====="
+4｜格点数｜— ⇒ "MPS/MPO size: 8"
+5｜扫描次数｜— ⇒ "Sweep times: 4"
+6｜键维范围｜— ⇒ "Bond dimension: 16/16"
+7｜截断误差｜— ⇒ "Truncation error: 1e-10"
+8｜Lanczos 最大迭代｜— ⇒ "Lanczos max iterations 200"
+9｜MPS 目录｜— ⇒ "MPS path: mps_heis"
+10｜临时目录｜— ⇒ "Temp path: tmp_heis"
+11｜（CPU 版本）｜— ⇒ —
+12｜线程数｜— ⇒ "The number of threads: 1"
+13｜（条件编译结束）｜— ⇒ —
+14｜MPO 内存占用｜— ⇒ "…memory usage : 1e-05GB"

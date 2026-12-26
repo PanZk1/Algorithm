@@ -1,6 +1,6 @@
 // Offline cache for 刷题训练场. VERSION changes whenever the page changes.
-const VERSION = 'algo-45fb30277a';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const VERSION = 'algo-03298376a8';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'].concat(["./katex/fonts/KaTeX_AMS-Regular.woff2", "./katex/fonts/KaTeX_Caligraphic-Bold.woff2", "./katex/fonts/KaTeX_Caligraphic-Regular.woff2", "./katex/fonts/KaTeX_Fraktur-Bold.woff2", "./katex/fonts/KaTeX_Fraktur-Regular.woff2", "./katex/fonts/KaTeX_Main-Bold.woff2", "./katex/fonts/KaTeX_Main-BoldItalic.woff2", "./katex/fonts/KaTeX_Main-Italic.woff2", "./katex/fonts/KaTeX_Main-Regular.woff2", "./katex/fonts/KaTeX_Math-BoldItalic.woff2", "./katex/fonts/KaTeX_Math-Italic.woff2", "./katex/fonts/KaTeX_SansSerif-Bold.woff2", "./katex/fonts/KaTeX_SansSerif-Italic.woff2", "./katex/fonts/KaTeX_SansSerif-Regular.woff2", "./katex/fonts/KaTeX_Script-Regular.woff2", "./katex/fonts/KaTeX_Size1-Regular.woff2", "./katex/fonts/KaTeX_Size2-Regular.woff2", "./katex/fonts/KaTeX_Size3-Regular.woff2", "./katex/fonts/KaTeX_Size4-Regular.woff2", "./katex/fonts/KaTeX_Typewriter-Regular.woff2", "./katex/katex.min.css", "./katex/katex.min.js"]);
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

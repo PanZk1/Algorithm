@@ -1,0 +1,1229 @@
+// 由 dmrg/tools/to_cards.py 生成，不要手改；要改注释请改 dmrg/ann/*.txt
+= dmrg | DMRG 源码（UltraDMRG）
+% 3 DMRG 扫描：Lanczos、SVD 截断与存盘
+
+@ DMRG 3.1 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_()
+> F360 · qlmps/algorithm/dmrg/dmrg_impl.h:173-202 · 调用深度 4
+> DMRGSweep_：一次完整扫描——先从左往右逐对更新，再从右往左；返回最后一次的能量
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 1/20 句 · 本次运行执行 4 次\ndouble DMRGExecutor<TenElemT, QNT>::DMRGSweep_() { || 函数开始\n>>> 输入：left=2, right=5\n<<< 输出：E0
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 2/20 句 · 本次运行执行 4 次\ndir_ = 'r'; || 方向：向右\n>>> 输入：—\n<<< 输出：'r'
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 3/20 句 · 本次运行执行 12 次\nfor (size_t i = left_boundary_; i < right_boundary_ - 1; ++i) { || i = 2,3（更新 (2,3) 和 (3,4) 两对）\n>>> 输入：—\n<<< 输出：2 次
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 4/20 句 · 本次运行执行 8 次\nl_site_ = i; || 左格点\n>>> 输入：—\n<<< 输出：2
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 5/20 句 · 本次运行执行 8 次\nr_site_ = i + 1; || 右格点\n>>> 输入：—\n<<< 输出：3
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 6/20 句 · 本次运行执行 8 次\nLoadRelatedTensSweep_(); || 从磁盘读入相关张量和环境\n>>> 输入：—\n<<< 输出：mps[3], L_2, R_4
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 7/20 句 · 本次运行执行 8 次\nSetEffectiveHamiltonianTerms_(); || 设置有效哈密顿量 H_eff = L ⊗ W_l ⊗ W_r ⊗ R\n>>> 输入：—\n<<< 输出：—
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 8/20 句 · 本次运行执行 8 次\ne0_ = TwoSiteUpdate_(); || 两格点更新：Lanczos 求最低本征态 + SVD 截断\n>>> 输入：—\n<<< 输出：E0 ≈ -3.3749
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 9/20 句 · 本次运行执行 8 次\nDumpRelatedTensSweep_(); || 把更新后的张量和新环境写回磁盘\n>>> 输入：—\n<<< 输出：—
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 10/20 句 · 本次运行执行 8 次\nif (emergency_stop_requested_.load()) [[unlikely]] { || 紧急停止（本次没有）\n>>> 输入：—\n<<< 输出：false
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 11/20 句 · 本次运行执行 4 次\ndir_ = 'l'; || 方向：向左\n>>> 输入：—\n<<< 输出：'l'
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 12/20 句 · 本次运行执行 12 次\nfor (size_t i = right_boundary_; i > left_boundary_ + 1; --i) { || i = 5,4（更新 (4,5) 和 (3,4)）\n>>> 输入：—\n<<< 输出：2 次
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 13/20 句 · 本次运行执行 8 次\nl_site_ = i - 1; || 左格点\n>>> 输入：—\n<<< 输出：4
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 14/20 句 · 本次运行执行 8 次\nr_site_ = i; || 右格点\n>>> 输入：—\n<<< 输出：5
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 15/20 句 · 本次运行执行 8 次\nLoadRelatedTensSweep_(); || 读入\n>>> 输入：—\n<<< 输出：—
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 16/20 句 · 本次运行执行 8 次\nSetEffectiveHamiltonianTerms_(); || 设置 H_eff\n>>> 输入：—\n<<< 输出：—
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 17/20 句 · 本次运行执行 8 次\ne0_ = TwoSiteUpdate_(); || 两格点更新\n>>> 输入：—\n<<< 输出：—
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 18/20 句 · 本次运行执行 8 次\nDumpRelatedTensSweep_(); || 写回\n>>> 输入：—\n<<< 输出：—
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 19/20 句 · 本次运行执行 8 次\nif (emergency_stop_requested_.load()) [[unlikely]] { || 紧急停止（没有）\n>>> 输入：—\n<<< 输出：—
+F360 qlmps::DMRGExecutor<double, U1QN>::DMRGSweep_ · 第 20/20 句 · 本次运行执行 4 次\nreturn e0_; || 返回最后能量\n>>> 输入：—\n<<< 输出：-3.374932598688
+
+@ DMRG 3.2 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_()
+> F361 · qlmps/algorithm/dmrg/dmrg_impl.h:397-456 · 调用深度 5
+> LoadRelatedTensSweep_：每一步只把需要的张量和环境放在内存里（其余在磁盘）
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 1/36 句 · 本次运行执行 16 次\n) { || 函数开始\n>>> 输入：dir='r', l=2, r=3\n<<< 输出：内存估计
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 2/36 句 · 本次运行执行 16 次\nop_mem_ = 0.0; || 内存估计清零\n>>> 输入：—\n<<< 输出：0
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 3/36 句 · 本次运行执行 16 次\nswitch (dir_) { || 按方向\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 4/36 句 · 本次运行执行 8 次\ncase 'r': { || 向右\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 5/36 句 · 本次运行执行 8 次\nauto lblock_len = l_site_; || 左块长度 = l\n>>> 输入：—\n<<< 输出：2
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 6/36 句 · 本次运行执行 8 次\nsize_t lopg_size = mat_repr_mpo_[l_site_].rows; || 左环境分量数 = W_l 行数\n>>> 输入：—\n<<< 输出：5
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 7/36 句 · 本次运行执行 8 次\nauto rblock_len = (N_ - 1) - r_site_; || 右块长度 = N-1-r\n>>> 输入：—\n<<< 输出：4
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 8/36 句 · 本次运行执行 8 次\nsize_t ropg_size = mat_repr_mpo_[r_site_].cols; || 右环境分量数 = W_r 列数\n>>> 输入：—\n<<< 输出：5
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 9/36 句 · 本次运行执行 8 次\nif (l_site_ == left_boundary_) { || 在扫描起点\n>>> 输入：l=2=left\n<<< 输出：是
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 10/36 句 · 本次运行执行 4 次\nmps_.LoadTen(l_site_,\n             GenMPSTenName(sweep_params.mps_path, l_site_)\n); || 读入左格点张量\n>>> 输入：—\n<<< 输出：mps[2]
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 11/36 句 · 本次运行执行 4 次\nlopg_vec_[lblock_len] = LeftBlockOperatorGroup<Tensor>(lopg_size); || 分配左环境组\n>>> 输入：—\n<<< 输出：5 个空张量
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 12/36 句 · 本次运行执行 4 次\nReadOperatorGroup("l", lblock_len, lopg_vec_[lblock_len], sweep_params.temp_path); || 从磁盘读左环境（保留文件）\n>>> 输入：—\n<<< 输出：L_2
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 13/36 句 · 本次运行执行 4 次\n} else { || 否则\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 14/36 句 · 本次运行执行 4 次\nmps_.LoadTen(r_site_,\n             GenMPSTenName(sweep_params.mps_path, r_site_)\n); || 读入右格点张量（左格点上一步已在内存）\n>>> 输入：—\n<<< 输出：mps[3]
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 15/36 句 · 本次运行执行 8 次\nropg_vec_[rblock_len] = RightBlockOperatorGroup<QLTensor<TenElemT, QNT>>(ropg_size); || 分配右环境组\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 16/36 句 · 本次运行执行 8 次\nReadAndRemoveOperatorGroup("r", rblock_len, ropg_vec_[rblock_len], sweep_params.temp_path); || 读右环境，并删除文件（之后会生成新的）\n>>> 输入：—\n<<< 输出：R_4
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 17/36 句 · 本次运行执行 8 次\nop_mem_ += EvaluateOpMem(lopg_vec_[lblock_len]); || 加上左环境内存\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 18/36 句 · 本次运行执行 8 次\nop_mem_ += EvaluateOpMem(ropg_vec_[rblock_len]); || 加上右环境内存\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 19/36 句 · 本次运行执行 8 次\nbreak; || 跳出\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 20/36 句 · 本次运行执行 8 次\ncase 'l': { || 向左\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 21/36 句 · 本次运行执行 8 次\nauto rblock_len = (N_ - 1) - r_site_; || 右块长度\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 22/36 句 · 本次运行执行 8 次\nsize_t ropg_size = mat_repr_mpo_[r_site_].cols; || 右环境分量数\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 23/36 句 · 本次运行执行 8 次\nif (r_site_ == right_boundary_) { || 在右边界\n>>> 输入：r=5\n<<< 输出：是
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 24/36 句 · 本次运行执行 4 次\nmps_.LoadTen(r_site_,\n             GenMPSTenName(sweep_params.mps_path, r_site_)\n); || 读右格点张量\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 25/36 句 · 本次运行执行 4 次\nropg_vec_[rblock_len] = RightBlockOperatorGroup<QLTensor<TenElemT, QNT>>(ropg_size); || 分配右环境组\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 26/36 句 · 本次运行执行 4 次\nReadOperatorGroup("r", rblock_len, ropg_vec_[rblock_len], sweep_params.temp_path); || 读右环境（保留文件）\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 27/36 句 · 本次运行执行 4 次\n} else { || 否则\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 28/36 句 · 本次运行执行 4 次\nmps_.LoadTen(l_site_,\n             GenMPSTenName(sweep_params.mps_path, l_site_)\n); || 读左格点张量\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 29/36 句 · 本次运行执行 8 次\nauto lblock_len = l_site_; || 左块长度\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 30/36 句 · 本次运行执行 8 次\nsize_t lopg_size = mat_repr_mpo_[l_site_].rows; || 左环境分量数\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 31/36 句 · 本次运行执行 8 次\nlopg_vec_[l_site_] = LeftBlockOperatorGroup<QLTensor<TenElemT, QNT>>(lopg_size); || 分配\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 32/36 句 · 本次运行执行 8 次\nReadAndRemoveOperatorGroup("l", lblock_len, lopg_vec_[l_site_], sweep_params.temp_path); || 读左环境并删除文件\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 33/36 句 · 本次运行执行 8 次\nop_mem_ += EvaluateOpMem(lopg_vec_[lblock_len]); || 累加内存\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 34/36 句 · 本次运行执行 8 次\nop_mem_ += EvaluateOpMem(ropg_vec_[rblock_len]); || 累加内存\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 35/36 句 · 本次运行执行 8 次\nbreak; || 跳出\n>>> 输入：—\n<<< 输出：—
+F361 qlmps::DMRGExecutor<double, U1QN>::LoadRelatedTensSweep_ · 第 36/36 句 · 本次运行执行 16 次\nreturn op_mem_; || 返回内存估计\n>>> 输入：—\n<<< 输出：GB
+
+@ DMRG 3.3 bool qlmps::ReadOperatorGroup<Tensor>(…)
+> F362 · qlmps/algorithm/dmrg/operator_io.h:54-61 · 调用深度 6
+> ReadOperatorGroup：从临时目录读一组块算符（文件保留）
+F362 bool qlmps::ReadOperatorGroup<Tensor> · 第 1/6 句 · 本次运行执行 8 次\n) { || 函数开始\n>>> 输入：("l", 2, 5 个分量)\n<<< 输出：true
+F362 bool qlmps::ReadOperatorGroup<Tensor> · 第 2/6 句 · 本次运行执行 8 次\nbool read_success(true); || 成功标志\n>>> 输入：—\n<<< 输出：true
+F362 bool qlmps::ReadOperatorGroup<Tensor> · 第 3/6 句 · 本次运行执行 48 次\nfor (size_t comp = 0; comp < op_gp.size(); comp++) { || 遍历分量\n>>> 输入：—\n<<< 输出：5 次
+F362 bool qlmps::ReadOperatorGroup<Tensor> · 第 4/6 句 · 本次运行执行 40 次\nstd::string file_name = GenOpFileName(dir, blk_len, comp, temp_path); || 文件名\n>>> 输入：—\n<<< 输出："tmp_heis/l…2Comp0.qlten"
+F362 bool qlmps::ReadOperatorGroup<Tensor> · 第 5/6 句 · 本次运行执行 40 次\nread_success &= ReadQLTensorFromFile(op_gp[comp], file_name); || 读张量，失败则标志变 false\n>>> 输入：—\n<<< 输出：true
+F362 bool qlmps::ReadOperatorGroup<Tensor> · 第 6/6 句 · 本次运行执行 8 次\nreturn read_success; || 返回\n>>> 输入：—\n<<< 输出：true
+
+@ DMRG 3.4 bool qlmps::ReadQLTensorFromFile<Tensor>(…)
+> F363 · qlmps/utilities.h:72-81 · 调用深度 7
+> ReadQLTensorFromFile：文件存在就读入
+F363 bool qlmps::ReadQLTensorFromFile<Tensor> · 第 1/7 句 · 本次运行执行 120 次\ninline bool ReadQLTensorFromFile(TenT &t, const std::string &file) { || 函数开始\n>>> 输入：—\n<<< 输出：bool
+F363 bool qlmps::ReadQLTensorFromFile<Tensor> · 第 2/7 句 · 本次运行执行 120 次\nstd::ifstream ifs(file, std::ifstream::binary); || 打开\n>>> 输入：—\n<<< 输出：ifs
+F363 bool qlmps::ReadQLTensorFromFile<Tensor> · 第 3/7 句 · 本次运行执行 120 次\nif(ifs.good()){ || 文件可读\n>>> 输入：—\n<<< 输出：是
+F363 bool qlmps::ReadQLTensorFromFile<Tensor> · 第 4/7 句 · 本次运行执行 120 次\nifs >> t; || 反序列化\n>>> 输入：—\n<<< 输出：t 有数据
+F363 bool qlmps::ReadQLTensorFromFile<Tensor> · 第 5/7 句 · 本次运行执行 120 次\nifs.close(); || 关闭\n>>> 输入：—\n<<< 输出：—
+F363 bool qlmps::ReadQLTensorFromFile<Tensor> · 第 6/7 句 · 本次运行执行 120 次\nreturn true; || 返回成功\n>>> 输入：—\n<<< 输出：true
+F363 bool qlmps::ReadQLTensorFromFile<Tensor> · 第 7/7 句 · 本次运行执行 120 次\n} else { || 否则返回失败（本次未进入）\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.5 bool qlmps::ReadAndRemoveOperatorGroup<Tensor>(…)
+> F364 · qlmps/algorithm/dmrg/operator_io.h:69-77 · 调用深度 6
+> ReadAndRemoveOperatorGroup：读入后删除文件（这个环境马上会被更新，旧文件不再需要）
+F364 bool qlmps::ReadAndRemoveOperatorGroup<Tensor> · 第 1/7 句 · 本次运行执行 16 次\n) { || 函数开始\n>>> 输入：("r", 4, 5 个分量)\n<<< 输出：true
+F364 bool qlmps::ReadAndRemoveOperatorGroup<Tensor> · 第 2/7 句 · 本次运行执行 16 次\nbool read_success(true); || 成功标志\n>>> 输入：—\n<<< 输出：—
+F364 bool qlmps::ReadAndRemoveOperatorGroup<Tensor> · 第 3/7 句 · 本次运行执行 96 次\nfor (size_t comp = 0; comp < op_gp.size(); comp++) { || 遍历分量\n>>> 输入：—\n<<< 输出：—
+F364 bool qlmps::ReadAndRemoveOperatorGroup<Tensor> · 第 4/7 句 · 本次运行执行 80 次\nstd::string file_name = GenOpFileName(dir, blk_len, comp, temp_path); || 文件名\n>>> 输入：—\n<<< 输出：—
+F364 bool qlmps::ReadAndRemoveOperatorGroup<Tensor> · 第 5/7 句 · 本次运行执行 80 次\nread_success &= ReadQLTensorFromFile(op_gp[comp], file_name); || 读入\n>>> 输入：—\n<<< 输出：—
+F364 bool qlmps::ReadAndRemoveOperatorGroup<Tensor> · 第 6/7 句 · 本次运行执行 80 次\nRemoveFile(file_name); || 删除文件\n>>> 输入：—\n<<< 输出：文件消失
+F364 bool qlmps::ReadAndRemoveOperatorGroup<Tensor> · 第 7/7 句 · 本次运行执行 16 次\nreturn read_success; || 返回\n>>> 输入：—\n<<< 输出：true
+
+@ DMRG 3.6 qlmps::RemoveFile(…)
+> F365 · qlmps/algorithm/vmps/two_site_update_finite_vmps_impl.h:59-64 · 调用深度 7
+> RemoveFile：删除文件，失败则打印错误
+F365 qlmps::RemoveFile · 第 1/2 句 · 本次运行执行 80 次\ninline void RemoveFile(const std::string &file) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F365 qlmps::RemoveFile · 第 2/2 句 · 本次运行执行 80 次\nif (remove(file.c_str())) { || remove() 返回非 0 表示失败（本次都成功）\n>>> 输入：—\n<<< 输出：0
+
+@ DMRG 3.7 double qlmps::EvaluateOpMem<Tensor>(std::vector<Tensor, std::allocator<Tensor>> const&)
+> F366 · qlmps/algorithm/dmrg/dmrg_impl.h:205-211 · 调用深度 6
+> EvaluateOpMem：一组算符的总内存
+F366 double qlmps::EvaluateOpMem<Tensor> · 第 1/5 句 · 本次运行执行 32 次\ndouble EvaluateOpMem(const std::vector<TenT> &ops) { || 函数开始\n>>> 输入：5 个张量\n<<< 输出：GB
+F366 double qlmps::EvaluateOpMem<Tensor> · 第 2/5 句 · 本次运行执行 32 次\ndouble total_mem = 0; || 累加器\n>>> 输入：—\n<<< 输出：0
+F366 double qlmps::EvaluateOpMem<Tensor> · 第 3/5 句 · 本次运行执行 160 次\nfor (auto &op : ops) { || 遍历\n>>> 输入：—\n<<< 输出：5 次
+F366 double qlmps::EvaluateOpMem<Tensor> · 第 4/5 句 · 本次运行执行 160 次\ntotal_mem += op.GetRawDataMemUsage(); || 累加\n>>> 输入：—\n<<< 输出：—
+F366 double qlmps::EvaluateOpMem<Tensor> · 第 5/5 句 · 本次运行执行 32 次\nreturn total_mem; || 返回\n>>> 输入：—\n<<< 输出：≈1e-07
+
+@ DMRG 3.8 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_()
+> F367 · qlmps/algorithm/dmrg/dmrg_impl.h:320-341 · 调用深度 5
+> SetEffectiveHamiltonianTerms_：H_eff = Σ_j (Σ_i L_i⊗W_l(i,j)) ⊗ (Σ_k W_r(j,k)⊗R_k)，按中间 MPO 指标 j 分组
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 1/14 句 · 本次运行执行 16 次\nvoid DMRGExecutor<TenElemT, QNT>::SetEffectiveHamiltonianTerms_() { || 函数开始\n>>> 输入：l=2, r=3\n<<< 输出：5 组项
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 2/14 句 · 本次运行执行 16 次\nassert(hamiltonian_terms_.empty()); || 上次的项必须已清空（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 3/14 句 · 本次运行执行 96 次\nfor (size_t j = 0; j < mat_repr_mpo_[l_site_].cols; j++) { // the middle index || 遍历中间指标 j\n>>> 输入：W_l 列数 5\n<<< 输出：5 次
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 4/14 句 · 本次运行执行 80 次\nBlockSiteHamiltonianTermGroup<Tensor> block_site_terms; //left two blocks || 左半：(L_i, W_l(i,j)) 列表\n>>> 输入：—\n<<< 输出：[]
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 5/14 句 · 本次运行执行 80 次\nSiteBlockHamiltonianTermGroup<Tensor> site_block_terms; //right two blocks || 右半：(W_r(j,k), R_k) 列表\n>>> 输入：—\n<<< 输出：[]
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 6/14 句 · 本次运行执行 480 次\nfor (size_t i = 0; i < lopg_vec_[l_site_].size(); i++) { || 遍历左环境分量 i\n>>> 输入：—\n<<< 输出：—
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 7/14 句 · 本次运行执行 400 次\nif (!mat_repr_mpo_[l_site_].IsNull(i, j)) { || W_l(i,j) 非零\n>>> 输入：—\n<<< 输出：128 次（共）
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 8/14 句 · 本次运行执行 128 次\nBlockSiteHamiltonianTerm<Tensor> block_site_term = {&lopg_vec_[l_site_][i],\n                                                    const_cast<Tensor *>(&mat_repr_mpo_[l_site_](i, j))}; || 存指针对 (L_i, W_l(i,j))\n>>> 输入：—\n<<< 输出：—
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 9/14 句 · 本次运行执行 128 次\nblock_site_terms.emplace_back(block_site_term); || 加入左半\n>>> 输入：—\n<<< 输出：—
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 10/14 句 · 本次运行执行 480 次\nfor (size_t k = 0; k < mat_repr_mpo_[r_site_].cols; k++) { || 遍历右侧 k\n>>> 输入：—\n<<< 输出：—
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 11/14 句 · 本次运行执行 400 次\nif (!mat_repr_mpo_[r_site_].IsNull(j, k)) { || W_r(j,k) 非零\n>>> 输入：—\n<<< 输出：—
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 12/14 句 · 本次运行执行 128 次\nSiteBlockHamiltonianTerm<Tensor> site_block_term = {const_cast<Tensor *>(&mat_repr_mpo_[r_site_](j, k)),\n                                                    &ropg_vec_[(N_ - 1) - r_site_][k]}; || 存指针对 (W_r(j,k), R_k)\n>>> 输入：—\n<<< 输出：—
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 13/14 句 · 本次运行执行 128 次\nsite_block_terms.emplace_back(site_block_term); || 加入右半\n>>> 输入：—\n<<< 输出：—
+F367 qlmps::DMRGExecutor<double, U1QN>::SetEffectiveHamiltonianTerms_ · 第 14/14 句 · 本次运行执行 80 次\nhamiltonian_terms_.emplace_back(std::make_pair(block_site_terms, site_block_terms)); || 存成一组\n>>> 输入：—\n<<< 输出：hamiltonian_terms_ 长度 +1
+
+@ DMRG 3.9 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_()
+> F368 · qlmps/algorithm/dmrg/dmrg_impl.h:214-317 · 调用深度 5
+> TwoSiteUpdate_：DMRG 核心一步——合并两个格点，Lanczos 求基态，SVD 截断拆回两个张量，更新环境
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 1/50 句 · 本次运行执行 16 次\ndouble DMRGExecutor<TenElemT, QNT>::TwoSiteUpdate_() { || 函数开始\n>>> 输入：l=2, r=3\n<<< 输出：E0
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 2/50 句 · 本次运行执行 16 次\nTimer update_timer("two_site_dmrg_update"); || 计时\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 3/50 句 · 本次运行执行 16 次\nconst std::vector<std::vector<size_t>> init_state_ctrct_axes = {{2}, {0}}; || 两个张量用公共键缩并\n>>> 输入：—\n<<< 输出：{{2},{0}}
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 4/50 句 · 本次运行执行 16 次\nconst size_t svd_ldims = 2; || SVD 时前 2 条腿作为行\n>>> 输入：—\n<<< 输出：2
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 5/50 句 · 本次运行执行 16 次\nconst size_t l_block_len = l_site_, r_block_len = N_ - 1 - r_site_; || 左块长度、右块长度\n>>> 输入：—\n<<< 输出：2, 4
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 6/50 句 · 本次运行执行 16 次\nauto init_state = new Tensor; || 初始态\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 7/50 句 · 本次运行执行 16 次\nContract(&mps_[l_site_], &mps_[r_site_], init_state_ctrct_axes, init_state); || θ = A_l · A_r（4 阶：左键, 物理, 物理, 右键）\n>>> 输入：(4,2,1)·(1,2,8)…\n<<< 输出：θ(4,2,2,4)
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 8/50 句 · 本次运行执行 16 次\nauto div_left = Div(mps_[l_site_]); || 左张量的量子数散度（SVD 时用）\n>>> 输入：—\n<<< 输出：div
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 9/50 句 · 本次运行执行 16 次\ndelete mps_(l_site_); || 释放 A_l\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 10/50 句 · 本次运行执行 16 次\ndelete mps_(r_site_); || 释放 A_r\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 11/50 句 · 本次运行执行 16 次\nTimer lancz_timer("two_site_dmrg_lancz"); || Lanczos 计时\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 12/50 句 · 本次运行执行 16 次\nauto lancz_res = LanczosSolver(\n    hamiltonian_terms_, init_state,\n    sweep_params.lancz_params\n); || 用 Lanczos 求 H_eff 的最低本征值和本征向量（以 θ 为初始猜测）\n>>> 输入：—\n<<< 输出：E0, gs_vec, iters
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 13/50 句 · 本次运行执行 16 次\nhamiltonian_terms_.clear();// this clear doesn't effect on the tensor raw data. || 清空项列表（只存指针，不释放数据）\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 14/50 句 · 本次运行执行 16 次\nauto lancz_elapsed_time = lancz_timer.Elapsed(); || Lanczos 用时\n>>> 输入：—\n<<< 输出：秒
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 15/50 句 · 本次运行执行 16 次\n#endif || （条件编译结束）\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 16/50 句 · 本次运行执行 16 次\nconst double state_mem = lancz_res.gs_vec->GetRawDataMemUsage(); || 基态向量内存\n>>> 输入：—\n<<< 输出：GB
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 17/50 句 · 本次运行执行 16 次\nTensor *u = new Tensor(); || U\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 18/50 句 · 本次运行执行 16 次\nTensor *vt = new Tensor(); || V†\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 19/50 句 · 本次运行执行 16 次\nusing DTenT = QLTensor<QLTEN_Double, QNT>; || 实数张量类型（奇异值总是实数）\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 20/50 句 · 本次运行执行 16 次\nDTenT s; || 奇异值 S\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 21/50 句 · 本次运行执行 16 次\nQLTEN_Double actual_trunc_err; || 实际截断误差\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 22/50 句 · 本次运行执行 16 次\nsize_t D; || 实际保留的维度\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 23/50 句 · 本次运行执行 16 次\nSVD(\n    lancz_res.gs_vec,\n    svd_ldims, div_left,\n    sweep_params.trunc_err, sweep_params.Dmin, sweep_params.Dmax,\n    u, &s, vt, &actual_trunc_err, &D\n); || θ = U·S·V†，保留不超过 Dmax 个，且丢弃的权重 < trunc_err\n>>> 输入：Dmax=16\n<<< 输出：D=4 或 8，TruncErr≈0
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 24/50 句 · 本次运行执行 16 次\ndelete lancz_res.gs_vec; || 释放基态向量\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 25/50 句 · 本次运行执行 16 次\nauto ee = MeasureEE(s, D); || 纠缠熵 S = -Σ λ² ln λ²\n>>> 输入：—\n<<< 输出：如 0.7209
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 26/50 句 · 本次运行执行 16 次\nTensor *the_other_mps_ten = new Tensor(); || 另一个张量\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 27/50 句 · 本次运行执行 16 次\nswitch (dir_) { || 按方向决定 S 吸收到哪边\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 28/50 句 · 本次运行执行 8 次\ncase 'r':mps_(l_site_) = u; || 向右：左格点 = U（左正则）\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 29/50 句 · 本次运行执行 8 次\nContract(&s, vt, {{1}, {0}}, the_other_mps_ten); || 右格点 = S·V†（新的正则中心）\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 30/50 句 · 本次运行执行 8 次\ndelete vt; || 释放 V†\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 31/50 句 · 本次运行执行 8 次\nmps_(r_site_) = the_other_mps_ten; || 放回\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 32/50 句 · 本次运行执行 8 次\nbreak; || 跳出\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 33/50 句 · 本次运行执行 8 次\ncase 'l':Contract(u, &s, {{2}, {0}}, the_other_mps_ten); || 向左：左格点 = U·S\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 34/50 句 · 本次运行执行 8 次\ndelete u; || 释放 U\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 35/50 句 · 本次运行执行 8 次\nmps_(l_site_) = the_other_mps_ten; || 放回\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 36/50 句 · 本次运行执行 8 次\nmps_(r_site_) = vt; || 右格点 = V†（右正则）\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 37/50 句 · 本次运行执行 8 次\nbreak; || 跳出\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 38/50 句 · 本次运行执行 16 次\nswitch (dir_) { || 按方向更新环境\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 39/50 句 · 本次运行执行 8 次\ncase 'r': { || 向右\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 40/50 句 · 本次运行执行 8 次\nropg_vec_[r_block_len].clear(); || 旧的右环境不再需要\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 41/50 句 · 本次运行执行 8 次\nlopg_vec_[l_block_len + 1] = UpdateLeftBlockOps(lopg_vec_[l_block_len], mps_[l_site_], mat_repr_mpo_[l_site_]); || 用新的 U 算出更长一格的左环境\n>>> 输入：—\n<<< 输出：L_{l+1}
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 42/50 句 · 本次运行执行 8 次\nbreak; || 跳出\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 43/50 句 · 本次运行执行 8 次\ncase 'l': { || 向左\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 44/50 句 · 本次运行执行 8 次\nlopg_vec_[l_block_len].clear(); || 旧左环境不再需要\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 45/50 句 · 本次运行执行 8 次\nropg_vec_[r_block_len + 1] = UpdateRightBlockOps(ropg_vec_[r_block_len], mps_[r_site_], mat_repr_mpo_[r_site_]); || 用新的 V† 算出右环境\n>>> 输入：—\n<<< 输出：R_{…+1}
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 46/50 句 · 本次运行执行 8 次\nbreak; || 跳出\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 47/50 句 · 本次运行执行 16 次\nauto update_elapsed_time = update_timer.Elapsed(); || 总用时\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 48/50 句 · 本次运行执行 16 次\nstd::cout << "Site (" << std::setw(4) << l_site_ << "," << std::setw(4) << r_site_ << ")"\n          << " E0 = " << std::setw(16) << std::setprecision(kLanczEnergyOutputPrecision) << std::fixed\n          << lancz_res.gs_eng\n          << " TruncErr = " << std::setprecision(2) << std::scientific << actual_trunc_err << std::fixed\n          << " D = " << std::setw(5) << D\n          << " Iter = " << std::setw(3) << lancz_res.iters\n          << " LanczT = " << std::setw(8) << lancz_elapsed_time\n          << " TotT = " << std::setw(8) << update_elapsed_time\n          << " StateMem = " << std::setw(8) << state_mem << "GB"\n          << " OpsMem = " << std::setw(8) << op_mem_ << "GB"\n          << " S = " << std::setw(10) << std::setprecision(7) << ee; || 打印一行日志\n>>> 输入：—\n<<< 输出："Site (   2,   3) E0 =  -3.3749325987 TruncErr = 0.00e+00 D =     4 Iter =  12 … S =  0.7209…"
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 49/50 句 · 本次运行执行 16 次\nstd::cout << std::scientific << std::endl; || 换行，恢复科学计数格式\n>>> 输入：—\n<<< 输出：—
+F368 qlmps::DMRGExecutor<double, U1QN>::TwoSiteUpdate_ · 第 50/50 句 · 本次运行执行 16 次\nreturn lancz_res.gs_eng; || 返回能量\n>>> 输入：—\n<<< 输出：-3.374932598688
+
+@ DMRG 3.10 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor>(…)
+> F369 · qlmps/algorithm/dmrg/lanczos_dmrg_solver_impl.h:66-196 · 调用深度 6
+> LanczosSolver：Krylov 子空间里建三对角矩阵 T，T 的最小本征值即近似基态能量；收敛后组合出基态向量
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 1/57 句 · 本次运行执行 16 次\n) { || 函数开始\n>>> 输入：H_eff, θ, (1e-9, 200)\n<<< 输出：(E0, gs_vec, iters)
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 2/57 句 · 本次运行执行 16 次\nMemoryMonitor monitor; || 内存监视\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 3/57 句 · 本次运行执行 16 次\nsize_t eff_ham_eff_dim = pinit_state->size(); || 向量空间维度（最多迭代这么多次）\n>>> 输入：—\n<<< 输出：如 64
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 4/57 句 · 本次运行执行 16 次\nLanczosRes<TenT> lancz_res; || 结果\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 5/57 句 · 本次运行执行 16 次\nstd::vector<std::vector<size_t>> energy_measu_ctrct_axes; || 求 ⟨ψ|Hψ⟩ 时的缩并腿\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 6/57 句 · 本次运行执行 16 次\nif (pinit_state->Rank() == 3) {            // For single site update algorithm || 3 阶：单格点算法（未进入）\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 7/57 句 · 本次运行执行 16 次\n} else if (pinit_state->Rank() == 4) {    // For two site update algorithm || 4 阶：两格点算法\n>>> 输入：—\n<<< 输出：是
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 8/57 句 · 本次运行执行 16 次\nenergy_measu_ctrct_axes = {{0, 1, 2, 3}, {0, 1, 2, 3}}; || 四条腿全部缩并\n>>> 输入：—\n<<< 输出：{{0,1,2,3},{0,1,2,3}}
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 9/57 句 · 本次运行执行 16 次\nstd::vector<TenT *> bases(params.max_iterations, nullptr); || Lanczos 基向量\n>>> 输入：200\n<<< 输出：全空
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 10/57 句 · 本次运行执行 16 次\nstd::vector<QLTEN_Double> a(params.max_iterations, 0.0); || 对角元 a\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 11/57 句 · 本次运行执行 16 次\nstd::vector<QLTEN_Double> b(params.max_iterations, 0.0); || 次对角元 b\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 12/57 句 · 本次运行执行 16 次\nstd::vector<QLTEN_Double> N(params.max_iterations, 0.0); || N[m]=b²\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 13/57 句 · 本次运行执行 16 次\npinit_state->Normalize(); || 初始向量归一化\n>>> 输入：—\n<<< 输出：|v0|=1
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 14/57 句 · 本次运行执行 16 次\nbases[0] = pinit_state; || 第 0 个基\n>>> 输入：—\n<<< 输出：v0
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 15/57 句 · 本次运行执行 16 次\nauto last_mat_mul_vec_res = super_block_hamiltonian_mul_two_site_state(eff_ham, bases[0]); || w = H·v0\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 16/57 句 · 本次运行执行 16 次\nTenT temp_scalar_ten; || 标量\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 17/57 句 · 本次运行执行 16 次\nauto base_dag = Dag(*bases[0]); || v0†\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 18/57 句 · 本次运行执行 16 次\nContract(\n    last_mat_mul_vec_res, &base_dag,\n    energy_measu_ctrct_axes,\n    &temp_scalar_ten\n); || ⟨v0|H|v0⟩\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 19/57 句 · 本次运行执行 16 次\na[0] = Real(temp_scalar_ten());; || a0\n>>> 输入：—\n<<< 输出：初始态能量，如 -3.0（Néel 态）
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 20/57 句 · 本次运行执行 16 次\nN[0] = 0.0; || N0=0\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 21/57 句 · 本次运行执行 16 次\nsize_t m = 0; || 迭代计数\n>>> 输入：—\n<<< 输出：0
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 22/57 句 · 本次运行执行 16 次\nQLTEN_Double energy0; || 当前能量\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 23/57 句 · 本次运行执行 16 次\nenergy0 = a[0]; || 初值\n>>> 输入：—\n<<< 输出：a0
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 24/57 句 · 本次运行执行 49 次\nwhile (true) { || Lanczos 循环\n>>> 输入：—\n<<< 输出：共 49 轮（16 次调用）
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 25/57 句 · 本次运行执行 49 次\nm += 1; || m+1\n>>> 输入：—\n<<< 输出：1
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 26/57 句 · 本次运行执行 49 次\nauto gamma = last_mat_mul_vec_res; || γ 从 H·v_{m-1} 开始\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 27/57 句 · 本次运行执行 49 次\nif (m == 1) { || 第一轮\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 28/57 句 · 本次运行执行 16 次\nLinearCombine({-a[m - 1]}, {bases[m - 1]}, 1.0, gamma); || γ = Hv0 − a0·v0\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 29/57 句 · 本次运行执行 33 次\n} else { || 之后\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 30/57 句 · 本次运行执行 33 次\nLinearCombine(\n    {-a[m - 1], -std::sqrt(N[m - 1])},\n    {bases[m - 1], bases[m - 2]},\n    1.0,\n    gamma\n); || γ = Hv_{m-1} − a_{m-1}·v_{m-1} − b_{m-2}·v_{m-2}（三项递推）\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 31/57 句 · 本次运行执行 49 次\nauto norm_gamma = gamma->Normalize(); || 归一化，返回范数 b\n>>> 输入：—\n<<< 输出：如 1.2
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 32/57 句 · 本次运行执行 49 次\nQLTEN_Double eigval; || 本征值\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 33/57 句 · 本次运行执行 49 次\nQLTEN_Double *eigvec = nullptr; || 本征向量\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 34/57 句 · 本次运行执行 49 次\nif (norm_gamma == 0.0) { || 范数为 0 说明子空间已不变（本次未发生）\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 35/57 句 · 本次运行执行 49 次\nN[m] = norm_gamma * norm_gamma; || N[m]=b²\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 36/57 句 · 本次运行执行 49 次\nb[m - 1] = norm_gamma; || b_{m-1}\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 37/57 句 · 本次运行执行 49 次\nbases[m] = gamma; || 新的基 v_m\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 38/57 句 · 本次运行执行 49 次\nlast_mat_mul_vec_res = super_block_hamiltonian_mul_two_site_state(eff_ham, bases[m]); || H·v_m\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 39/57 句 · 本次运行执行 49 次\nTenT temp_scalar_ten; || 标量\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 40/57 句 · 本次运行执行 49 次\nauto base_dag = Dag(*bases[m]); || v_m†\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 41/57 句 · 本次运行执行 49 次\nContract(\n    last_mat_mul_vec_res,\n    &base_dag,\n    energy_measu_ctrct_axes,\n    &temp_scalar_ten\n); || ⟨v_m|H|v_m⟩\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 42/57 句 · 本次运行执行 49 次\na[m] = Real(temp_scalar_ten()); || a_m\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 43/57 句 · 本次运行执行 49 次\nTridiagGsSolver(a, b, m + 1, eigval, eigvec, 'N'); || 只求 (m+1)×(m+1) 三对角矩阵的最小本征值\n>>> 输入：—\n<<< 输出：eigval
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 44/57 句 · 本次运行执行 49 次\nauto energy0_new = eigval; || 新能量\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 45/57 句 · 本次运行执行 49 次\nif (\n    ((energy0 - energy0_new) < params.error) \|\|\n        (m == eff_ham_eff_dim) \|\|\n        (m == params.max_iterations - 1)\n    ) { || 能量下降小于 1e-9，或到达维度上限，或到达迭代上限 ⇒ 收敛\n>>> 输入：—\n<<< 输出：16 次
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 46/57 句 · 本次运行执行 16 次\nTridiagGsSolver(a, b, m + 1, eigval, eigvec, 'V'); || 再求一次，这次也要本征向量\n>>> 输入：'V'\n<<< 输出：eigvec
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 47/57 句 · 本次运行执行 16 次\nenergy0 = energy0_new; || 能量\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 48/57 句 · 本次运行执行 16 次\nauto gs_vec = new TenT(bases[0]->GetIndexes()); || 基态向量（形状同 θ）\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 49/57 句 · 本次运行执行 16 次\nLinearCombine(m + 1, eigvec, bases, 0.0, gs_vec); || gs = Σ_i eigvec[i]·v_i\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 50/57 句 · 本次运行执行 16 次\nlancz_res.iters = m + 1; || 迭代次数\n>>> 输入：—\n<<< 输出：m+1
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 51/57 句 · 本次运行执行 16 次\nlancz_res.gs_eng = energy0; || 能量\n>>> 输入：—\n<<< 输出：-3.3749…
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 52/57 句 · 本次运行执行 16 次\nlancz_res.gs_vec = gs_vec; || 向量\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 53/57 句 · 本次运行执行 16 次\nmonitor.Checkpoint("lanczos approaches finish. m : " + std::to_string(m)); || 内存检查点（CPU 下为空操作）\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 54/57 句 · 本次运行执行 16 次\nLanczosFree(eigvec, bases, m + 1, last_mat_mul_vec_res); || 释放基向量等\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 55/57 句 · 本次运行执行 16 次\nreturn lancz_res; || 返回\n>>> 输入：—\n<<< 输出：—
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 56/57 句 · 本次运行执行 33 次\n} else { || 未收敛\n>>> 输入：—\n<<< 输出：33 次
+F369 qlmps::LanczosRes<Tensor> qlmps::LanczosSolver<Tensor> · 第 57/57 句 · 本次运行执行 33 次\nenergy0 = energy0_new; || 更新能量继续迭代\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.11 Tensor::size() const
+> F370 · qlten/qltensor/qltensor.h:128-128 · 调用深度 7
+> QLTensor::size：稠密意义下的元素总数
+F370 Tensor::size · 第 1/1 句 · 本次运行执行 16 次\nsize_t size(void) const { return size_; } || 返回 size_\n>>> 输入：θ(4,2,2,4)\n<<< 输出：64
+
+@ DMRG 3.12 Tensor::Normalize()
+> F371 · qlten/qltensor/qltensor_impl.h:481-485 · 调用深度 7
+> QLTensor::Normalize：除以 2-范数，返回原范数
+F371 Tensor::Normalize · 第 1/4 句 · 本次运行执行 65 次\nQLTEN_Double QLTensor<ElemT, QNT>::Normalize(void) { || 函数开始\n>>> 输入：v=[3,4]\n<<< 输出：5，v 变成 [0.6,0.8]
+F371 Tensor::Normalize · 第 2/4 句 · 本次运行执行 65 次\nassert(!IsDefault()); || 不能是空张量（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F371 Tensor::Normalize · 第 3/4 句 · 本次运行执行 65 次\nQLTEN_Double norm = pblk_spar_data_ten_->Normalize(); || 块稀疏数据归一化\n>>> 输入：—\n<<< 输出：5
+F371 Tensor::Normalize · 第 4/4 句 · 本次运行执行 65 次\nreturn norm; || 返回范数\n>>> 输入：—\n<<< 输出：5
+
+@ DMRG 3.13 qlten::BlockSparseDataTensor<double, U1QN>::Normalize()
+> F372 · qlten/qltensor/blk_spar_data_ten/global_operations.h:304-307 · 调用深度 8
+> BlockSparseDataTensor::Normalize
+F372 qlten::BlockSparseDataTensor<double, U1QN>::Normalize · 第 1/3 句 · 本次运行执行 65 次\nQLTEN_Double BlockSparseDataTensor<ElemT, QNT>::Normalize(void) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F372 qlten::BlockSparseDataTensor<double, U1QN>::Normalize · 第 2/3 句 · 本次运行执行 65 次\ndouble norm = Norm(); || 求范数\n>>> 输入：—\n<<< 输出：5
+F372 qlten::BlockSparseDataTensor<double, U1QN>::Normalize · 第 3/3 句 · 本次运行执行 65 次\nreturn RawDataNormalize_(norm); || 缩放并返回范数\n>>> 输入：—\n<<< 输出：5
+
+@ DMRG 3.14 qlten::BlockSparseDataTensor<double, U1QN>::Norm()
+> F373 · qlten/qltensor/blk_spar_data_ten/global_operations.h:275-291 · 调用深度 9
+> BlockSparseDataTensor::Norm
+F373 qlten::BlockSparseDataTensor<double, U1QN>::Norm · 第 1/3 句 · 本次运行执行 65 次\nQLTEN_Double BlockSparseDataTensor<ElemT, QNT>::Norm(void) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F373 qlten::BlockSparseDataTensor<double, U1QN>::Norm · 第 2/3 句 · 本次运行执行 65 次\n} else { || （非标量分支）\n>>> 输入：—\n<<< 输出：—
+F373 qlten::BlockSparseDataTensor<double, U1QN>::Norm · 第 3/3 句 · 本次运行执行 65 次\nreturn RawDataNorm_(); || 原始数组的范数\n>>> 输入：—\n<<< 输出：5
+
+@ DMRG 3.15 qlten::BlockSparseDataTensor<double, U1QN>::RawDataNorm_()
+> F374 · qlten/qltensor/blk_spar_data_ten/raw_data_operations.h:238-240 · 调用深度 10
+> RawDataNorm_
+F374 qlten::BlockSparseDataTensor<double, U1QN>::RawDataNorm_ · 第 1/2 句 · 本次运行执行 65 次\nQLTEN_Double BlockSparseDataTensor<ElemT, QNT>::RawDataNorm_(void) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F374 qlten::BlockSparseDataTensor<double, U1QN>::RawDataNorm_ · 第 2/2 句 · 本次运行执行 65 次\nreturn hp_numeric::Vector2Norm(pactual_raw_data_, actual_raw_data_size_); || BLAS dnrm2\n>>> 输入：—\n<<< 输出：5
+
+@ DMRG 3.16 qlten::hp_numeric::Vector2Norm(double*, unsigned long)
+> F375 · qlten/framework/hp_numeric/blas_level1.h:131-136 · 调用深度 11
+> Vector2Norm：sqrt(Σ x²)
+F375 qlten::hp_numeric::Vector2Norm · 第 1/2 句 · 本次运行执行 65 次\n) { || 函数开始\n>>> 输入：[3,4]\n<<< 输出：5
+F375 qlten::hp_numeric::Vector2Norm · 第 2/2 句 · 本次运行执行 65 次\nreturn cblas_dnrm2(size, x, 1); || cblas_dnrm2\n>>> 输入：—\n<<< 输出：5
+
+@ DMRG 3.17 qlten::BlockSparseDataTensor<double, U1QN>::RawDataNormalize_(double)
+> F376 · qlten/qltensor/blk_spar_data_ten/raw_data_operations.h:261-265 · 调用深度 9
+> RawDataNormalize_
+F376 qlten::BlockSparseDataTensor<double, U1QN>::RawDataNormalize_ · 第 1/4 句 · 本次运行执行 65 次\nQLTEN_Double BlockSparseDataTensor<ElemT, QNT>::RawDataNormalize_(double norm) { || 函数开始\n>>> 输入：norm=5\n<<< 输出：5
+F376 qlten::BlockSparseDataTensor<double, U1QN>::RawDataNormalize_ · 第 2/4 句 · 本次运行执行 65 次\ndouble inv_norm = 1.0 / norm; || 1/范数\n>>> 输入：—\n<<< 输出：0.2
+F376 qlten::BlockSparseDataTensor<double, U1QN>::RawDataNormalize_ · 第 3/4 句 · 本次运行执行 65 次\nhp_numeric::VectorScale(pactual_raw_data_, actual_raw_data_size_, inv_norm); || 整体乘 0.2\n>>> 输入：[3,4]\n<<< 输出：[0.6,0.8]
+F376 qlten::BlockSparseDataTensor<double, U1QN>::RawDataNormalize_ · 第 4/4 句 · 本次运行执行 65 次\nreturn norm; || 返回原范数\n>>> 输入：—\n<<< 输出：5
+
+@ DMRG 3.18 Tensor* qlmps::super_block_hamiltonian_mul_two_site_state<double, U1QN>(…)
+> F377 · qlmps/algorithm/dmrg/lanczos_dmrg_solver_impl.h:270-283 · 调用深度 7
+> super_block_hamiltonian_mul_two_site_state：H_eff·ψ = 各组项作用结果之和（Lanczos 中最耗时的一步）
+F377 Tensor* qlmps::super_block_hamiltonian_mul_two_site_state<double, U1QN> · 第 1/11 句 · 本次运行执行 65 次\n) { || 函数开始\n>>> 输入：5 组项, ψ\n<<< 输出：Hψ
+F377 Tensor* qlmps::super_block_hamiltonian_mul_two_site_state<double, U1QN> · 第 2/11 句 · 本次运行执行 65 次\nusing TenT = QLTensor<TenElemT, QNT>; || 张量类型\n>>> 输入：—\n<<< 输出：—
+F377 Tensor* qlmps::super_block_hamiltonian_mul_two_site_state<double, U1QN> · 第 3/11 句 · 本次运行执行 65 次\nTenT *res; || 结果\n>>> 输入：—\n<<< 输出：—
+F377 Tensor* qlmps::super_block_hamiltonian_mul_two_site_state<double, U1QN> · 第 4/11 句 · 本次运行执行 390 次\nfor (size_t i = 0; i < eff_ham.size(); i++) { || 遍历 5 组\n>>> 输入：—\n<<< 输出：5 次
+F377 Tensor* qlmps::super_block_hamiltonian_mul_two_site_state<double, U1QN> · 第 5/11 句 · 本次运行执行 325 次\nif (i == 0) { || 第一组\n>>> 输入：—\n<<< 输出：—
+F377 Tensor* qlmps::super_block_hamiltonian_mul_two_site_state<double, U1QN> · 第 6/11 句 · 本次运行执行 65 次\nres = SuperBlockHamiltonianTermMultiTwoSiteState(eff_ham[i], state); || 直接作为结果\n>>> 输入：—\n<<< 输出：—
+F377 Tensor* qlmps::super_block_hamiltonian_mul_two_site_state<double, U1QN> · 第 7/11 句 · 本次运行执行 260 次\n} else { || 其余\n>>> 输入：—\n<<< 输出：—
+F377 Tensor* qlmps::super_block_hamiltonian_mul_two_site_state<double, U1QN> · 第 8/11 句 · 本次运行执行 260 次\nauto *temp = SuperBlockHamiltonianTermMultiTwoSiteState(eff_ham[i], state); || 计算这一组的作用\n>>> 输入：—\n<<< 输出：temp
+F377 Tensor* qlmps::super_block_hamiltonian_mul_two_site_state<double, U1QN> · 第 9/11 句 · 本次运行执行 260 次\n*res += *temp; || 累加\n>>> 输入：—\n<<< 输出：—
+F377 Tensor* qlmps::super_block_hamiltonian_mul_two_site_state<double, U1QN> · 第 10/11 句 · 本次运行执行 260 次\ndelete temp; || 释放\n>>> 输入：—\n<<< 输出：—
+F377 Tensor* qlmps::super_block_hamiltonian_mul_two_site_state<double, U1QN> · 第 11/11 句 · 本次运行执行 65 次\nreturn res; || 返回\n>>> 输入：—\n<<< 输出：Hψ（形状同 ψ）
+
+@ DMRG 3.19 Tensor* qlmps::SuperBlockHamiltonianTermMultiTwoSiteState<double, U1QN>(…)
+> F378 · qlmps/algorithm/dmrg/lanczos_dmrg_solver_impl.h:250-253 · 调用深度 8
+> 一组项作用：先作用左半 (L⊗W_l)，再作用右半 (W_r⊗R)
+F378 Tensor* qlmps::SuperBlockHamiltonianTermMultiTwoSiteState<double, U1QN> · 第 1/3 句 · 本次运行执行 325 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F378 Tensor* qlmps::SuperBlockHamiltonianTermMultiTwoSiteState<double, U1QN> · 第 2/3 句 · 本次运行执行 325 次\nauto *temp = BlockSiteTermsMulTwoSiteState(ham_term.first, state); || 左半作用\n>>> 输入：ψ(4,2,2,4)\n<<< 输出：中间张量
+F378 Tensor* qlmps::SuperBlockHamiltonianTermMultiTwoSiteState<double, U1QN> · 第 3/3 句 · 本次运行执行 325 次\nreturn SiteBlockTermsMulTwoSiteState(ham_term.second, temp); || 右半作用，返回结果\n>>> 输入：—\n<<< 输出：新张量 (4,2,2,4)
+
+@ DMRG 3.20 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN>(…)
+> F379 · qlmps/algorithm/dmrg/lanczos_dmrg_solver_impl.h:203-219 · 调用深度 9
+> BlockSiteTermsMulTwoSiteState：Σ_i W_l(i,j)·(L_i·ψ)
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 1/14 句 · 本次运行执行 325 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 2/14 句 · 本次运行执行 325 次\nusing TenT = QLTensor<TenElemT, QNT>; || 张量类型\n>>> 输入：—\n<<< 输出：—
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 3/14 句 · 本次运行执行 325 次\nTenT *res = new TenT(); || 结果\n>>> 输入：—\n<<< 输出：—
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 4/14 句 · 本次运行执行 845 次\nfor (size_t i = 0; i < blk_site_terms.size(); i++) { || 遍历左半各项\n>>> 输入：—\n<<< 输出：—
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 5/14 句 · 本次运行执行 520 次\nauto &term = blk_site_terms[i]; || 第 i 项 (L_i, W_l(i,j))\n>>> 输入：—\n<<< 输出：—
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 6/14 句 · 本次运行执行 520 次\nTenT temp; || 临时\n>>> 输入：—\n<<< 输出：—
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 7/14 句 · 本次运行执行 520 次\nContract<TenElemT, QNT, false, true>(*state, *term.at(0), 0, 0, 1, temp); || ψ 的第 0 条腿与 L_i 缩并（矩阵乘法方式，不转置）\n>>> 输入：—\n<<< 输出：—
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 8/14 句 · 本次运行执行 520 次\nif (i == 0) { || 第一项\n>>> 输入：—\n<<< 输出：—
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 9/14 句 · 本次运行执行 325 次\nContract<TenElemT, QNT, false, true>(temp, *term[1], 0, 0, 1, *res); || 再与 W_l 缩并\n>>> 输入：—\n<<< 输出：res
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 10/14 句 · 本次运行执行 325 次\n} else { || 否则\n>>> 输入：—\n<<< 输出：—
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 11/14 句 · 本次运行执行 195 次\nTenT temp2; || 临时\n>>> 输入：—\n<<< 输出：—
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 12/14 句 · 本次运行执行 195 次\nContract<TenElemT, QNT, false, true>(temp, *term[1], 0, 0, 1, temp2); || 同样计算\n>>> 输入：—\n<<< 输出：—
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 13/14 句 · 本次运行执行 195 次\n*res += temp2; || 累加\n>>> 输入：—\n<<< 输出：—
+F379 Tensor* qlmps::BlockSiteTermsMulTwoSiteState<double, U1QN> · 第 14/14 句 · 本次运行执行 325 次\nreturn res; || 返回\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.21 void qlten::Contract<double, U1QN, false, true>(…)
+> F380 · qlten/tensor_manipulation/ten_ctrct_based_mat_trans.h:293-298 · 调用深度 10
+> Contract<…, false, true>：首尾连续腿缩并的快速版本——通过循环移位把腿当成矩阵，避免转置
+F380 void qlten::Contract<double, U1QN, false, true> · 第 1/3 句 · 本次运行执行 2080 次\n) { || 函数开始\n>>> 输入：a 从第 0 腿起、b 从第 0 腿起，缩 1 条\n<<< 输出：c
+F380 void qlten::Contract<double, U1QN, false, true> · 第 2/3 句 · 本次运行执行 2080 次\nauto extra_contraction_executor = MatrixBasedTensorContractionExecutor<TenElemT, QNT, a_ctrct_tail, b_ctrct_head>(\n    &pa, &pb, a_ctrct_axes_start, b_ctrct_axes_start, ctrct_axes_size, &pc\n); || 构造执行器\n>>> 输入：—\n<<< 输出：—
+F380 void qlten::Contract<double, U1QN, false, true> · 第 3/3 句 · 本次运行执行 2080 次\nextra_contraction_executor.Execute(); || 执行\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.22 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::MatrixBasedTensorContractionExecutor(…
+> F381 · qlten/tensor_manipulation/ten_ctrct_based_mat_trans.h:127-135 · 调用深度 12
+> MatrixBasedTensorContractionExecutor 构造
+F381 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::MatrixBasedTensorContractionExecutor · 第 1/1 句 · 本次运行执行 2080 次\n) : pa_(pa), pb_(pb), pc_(pc),\n    a_ctrct_axes_start_(a_ctrct_axes_start),\n    b_ctrct_axes_start_(b_ctrct_axes_start),\n    a_ctrct_axes_end_((a_ctrct_axes_start + ctrct_axes_size) % (pa->Rank())),\n    b_ctrct_axes_end_((b_ctrct_axes_start + ctrct_axes_size) % (pb->Rank())),\n    ctrct_axes_size_(ctrct_axes_size),\n    saved_axes_set_(2),\n    a_trans_critical_axe_(a_ctrct_tail ? a_ctrct_axes_end_ : a_ctrct_axes_start),\n    b_trans_critical_axe_(b_ctrct_head ? b_ctrct_axes_start : b_ctrct_axes_end_) {} || 保存指针、缩并腿的起止位置（模阶数循环），确定“需要转置”的关键腿\n>>> 输入：rank 4, start 0, size 1\n<<< 输出：end=1
+
+@ DMRG 3.23 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute()
+> F382 · qlten/tensor_manipulation/ten_ctrct_based_mat_trans.h:225-269 · 调用深度 11
+> MatrixBasedTensorContractionExecutor::Execute
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 1/14 句 · 本次运行执行 2080 次\nvoid MatrixBasedTensorContractionExecutor<TenElemT, QNT, a_ctrct_tail, b_ctrct_head>::Execute() { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 2/14 句 · 本次运行执行 2080 次\nGenerateDataBlk_(); || 生成结果块结构和任务\n>>> 输入：—\n<<< 输出：—
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 3/14 句 · 本次运行执行 2080 次\nTransposePrepare_(); || 准备转置（本次关键腿都是 0，不需要）\n>>> 输入：—\n<<< 输出：—
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 4/14 句 · 本次运行执行 2080 次\nconst TenElemT *a_raw_data; || A 数据\n>>> 输入：—\n<<< 输出：—
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 5/14 句 · 本次运行执行 2080 次\nconst TenElemT *b_raw_data; || B 数据\n>>> 输入：—\n<<< 输出：—
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 6/14 句 · 本次运行执行 2080 次\nif (a_trans_critical_axe_ > 0) { || A 需要转置（未进入）\n>>> 输入：—\n<<< 输出：—
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 7/14 句 · 本次运行执行 2080 次\n} else { || 否则\n>>> 输入：—\n<<< 输出：—
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 8/14 句 · 本次运行执行 2080 次\na_raw_data = pa_->GetBlkSparDataTen().GetActualRawDataPtr(); || 直接用 A 的原始数组\n>>> 输入：—\n<<< 输出：—
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 9/14 句 · 本次运行执行 2080 次\nif (b_trans_critical_axe_ > 0) { || B 需要转置（未进入）\n>>> 输入：—\n<<< 输出：—
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 10/14 句 · 本次运行执行 2080 次\n} else { || 否则\n>>> 输入：—\n<<< 输出：—
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 11/14 句 · 本次运行执行 2080 次\nb_raw_data = pb_->GetBlkSparDataTen().GetActualRawDataPtr(); || 直接用 B 的原始数组\n>>> 输入：—\n<<< 输出：—
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 12/14 句 · 本次运行执行 2080 次\nauto &bsdt_c = pc_->GetBlkSparDataTen(); || C 的数据\n>>> 输入：—\n<<< 输出：—
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 13/14 句 · 本次运行执行 2080 次\nbsdt_c.template CtrctAccordingTask<a_ctrct_tail, b_ctrct_head>(\n    a_raw_data,\n    b_raw_data,\n    raw_data_ctrct_tasks_,\n    a_trans_data_blk_idx_map_to_fermion_sign_,\n    b_trans_data_blk_idx_map_to_fermion_sign_\n); || 逐任务做 GEMM（用 BLAS 的转置标志，而不是真的去转置数据）\n>>> 输入：—\n<<< 输出：—
+F382 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::Execute · 第 14/14 句 · 本次运行执行 2080 次\nExecutePost_(); || 释放转置缓冲\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.24 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_()
+> F383 · qlten/tensor_manipulation/ten_ctrct_based_mat_trans.h:138-173 · 调用深度 12
+> GenerateDataBlk_：算出缩并腿和保留腿（循环顺序），建 C 并生成任务
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 1/19 句 · 本次运行执行 2080 次\nvoid MatrixBasedTensorContractionExecutor<TenElemT, QNT, a_ctrct_tail, b_ctrct_head>::GenerateDataBlk_() { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 2/19 句 · 本次运行执行 2080 次\nusing std::vector; || using\n>>> 输入：—\n<<< 输出：—
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 3/19 句 · 本次运行执行 2080 次\nconst size_t a_rank(pa_->Rank()), b_rank(pb_->Rank()); || 两者阶数\n>>> 输入：—\n<<< 输出：4, 3
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 4/19 句 · 本次运行执行 2080 次\nvector<vector<size_t>> ctrct_axes_set(2); || 缩并腿\n>>> 输入：—\n<<< 输出：—
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 5/19 句 · 本次运行执行 2080 次\nctrct_axes_set[0].reserve(ctrct_axes_size_); || 预留\n>>> 输入：—\n<<< 输出：—
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 6/19 句 · 本次运行执行 2080 次\nctrct_axes_set[1].reserve(ctrct_axes_size_); || 预留\n>>> 输入：—\n<<< 输出：—
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 7/19 句 · 本次运行执行 2080 次\nsaved_axes_set_[0].reserve(pa_->Rank() - ctrct_axes_size_); || 预留\n>>> 输入：—\n<<< 输出：—
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 8/19 句 · 本次运行执行 2080 次\nsaved_axes_set_[1].reserve(pb_->Rank() - ctrct_axes_size_); || 预留\n>>> 输入：—\n<<< 输出：—
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 9/19 句 · 本次运行执行 4160 次\nfor (size_t i = 0; i < ctrct_axes_size_; i++) { || 缩并腿：从起点连续数 size 条\n>>> 输入：—\n<<< 输出：—
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 10/19 句 · 本次运行执行 2080 次\nctrct_axes_set[0].push_back((a_ctrct_axes_start_ + i) % a_rank); || A 的第 (start+i)%rank 腿\n>>> 输入：—\n<<< 输出：[0]
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 11/19 句 · 本次运行执行 2080 次\nctrct_axes_set[1].push_back((b_ctrct_axes_start_ + i) % b_rank); || B 的\n>>> 输入：—\n<<< 输出：[0]
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 12/19 句 · 本次运行执行 2080 次\nconst size_t save_axes_size_a = a_rank - ctrct_axes_size_; || A 保留腿数\n>>> 输入：—\n<<< 输出：3
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 13/19 句 · 本次运行执行 2080 次\nconst size_t save_axes_size_b = b_rank - ctrct_axes_size_; || B 保留腿数\n>>> 输入：—\n<<< 输出：2
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 14/19 句 · 本次运行执行 8320 次\nfor (size_t i = 0; i < save_axes_size_a; i++) { || A 保留腿：从 end 开始循环\n>>> 输入：—\n<<< 输出：—
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 15/19 句 · 本次运行执行 6240 次\nsaved_axes_set_[0].push_back((a_ctrct_axes_end_ + i) % a_rank); || 加入\n>>> 输入：—\n<<< 输出：[1,2,3]
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 16/19 句 · 本次运行执行 4160 次\nfor (size_t i = 0; i < save_axes_size_b; i++) { || B 保留腿\n>>> 输入：—\n<<< 输出：—
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 17/19 句 · 本次运行执行 2080 次\nsaved_axes_set_[1].push_back((b_ctrct_axes_end_ + i) % b_rank); || 加入\n>>> 输入：—\n<<< 输出：[1,2]
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 18/19 句 · 本次运行执行 2080 次\nTenCtrctInitResTen(pa_, pb_, saved_axes_set_, pc_);  //note the order of saved_axes_set_ || 建 C 的指标（A 保留腿 + B 保留腿）\n>>> 输入：—\n<<< 输出：—
+F383 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::GenerateDataBlk_ · 第 19/19 句 · 本次运行执行 2080 次\nraw_data_ctrct_tasks_ = pc_->GetBlkSparDataTen().DataBlkGenForTenCtrct(\n    pa_->GetBlkSparDataTen(),\n    pb_->GetBlkSparDataTen(),\n    ctrct_axes_set,\n    saved_axes_set_\n); || 生成块级任务\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.25 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::TransposePrepare_()
+> F384 · qlten/tensor_manipulation/ten_ctrct_based_mat_trans.h:176-216 · 调用深度 12
+> TransposePrepare_：关键腿不在 0 位置时才需要转置
+F384 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::TransposePrepare_ · 第 1/4 句 · 本次运行执行 2080 次\nvoid MatrixBasedTensorContractionExecutor<TenElemT, QNT, a_ctrct_tail, b_ctrct_head>::TransposePrepare_() { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F384 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::TransposePrepare_ · 第 2/4 句 · 本次运行执行 2080 次\nusing std::set; || using\n>>> 输入：—\n<<< 输出：—
+F384 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::TransposePrepare_ · 第 3/4 句 · 本次运行执行 2080 次\nif (a_trans_critical_axe_ > 0) { || A 需要（否）\n>>> 输入：0\n<<< 输出：—
+F384 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::TransposePrepare_ · 第 4/4 句 · 本次运行执行 2080 次\nif (b_trans_critical_axe_ > 0) { || B 需要（否）\n>>> 输入：0\n<<< 输出：—
+
+@ DMRG 3.26 qlten::BlockSparseDataTensor<double, U1QN>::GetActualRawDataPtr() const
+> F385 · qlten/qltensor/blk_spar_data_ten/blk_spar_data_ten.h:334-334 · 调用深度 12
+> GetActualRawDataPtr
+F385 qlten::BlockSparseDataTensor<double, U1QN>::GetActualRawDataPtr · 第 1/1 句 · 本次运行执行 4160 次\nconst ElemT *GetActualRawDataPtr(void) const { return pactual_raw_data_; } || 返回原始数组指针\n>>> 输入：—\n<<< 输出：double*
+
+@ DMRG 3.27 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true>(…)
+> F386 · qlten/qltensor/blk_spar_data_ten/global_operations.h:617-695 · 调用深度 12
+> CtrctAccordingTask<false,true>：A 的缩并腿在开头 ⇒ 用 Aᵀ·B 的 GEMM
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 1/14 句 · 本次运行执行 2080 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 2/14 句 · 本次运行执行 2080 次\nAllocate(); || 分配 C\n>>> 输入：—\n<<< 输出：—
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 3/14 句 · 本次运行执行 15991 次\nfor (const auto &task : raw_data_ctrct_tasks) { || 遍历任务\n>>> 输入：—\n<<< 输出：15991 次（共）
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 4/14 句 · 本次运行执行 15991 次\nconst ElemT *a_data = a_raw_data + task.a_data_offset; || A 块地址\n>>> 输入：—\n<<< 输出：—
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 5/14 句 · 本次运行执行 15991 次\nconst ElemT *b_data = b_raw_data + task.b_data_offset; || B 块地址\n>>> 输入：—\n<<< 输出：—
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 6/14 句 · 本次运行执行 15991 次\ndouble over_all_f_ex_sign = task.f_ex_sign; || 符号（玻色子为 1）\n>>> 输入：—\n<<< 输出：1
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 7/14 句 · 本次运行执行 15991 次\n#ifndef  USE_GPU || （CPU 版本）\n>>> 输入：—\n<<< 输出：—
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 8/14 句 · 本次运行执行 15991 次\nauto QLBlasNoTrans = CblasNoTrans; || 不转置标志\n>>> 输入：—\n<<< 输出：—
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 9/14 句 · 本次运行执行 15991 次\nauto QLBlasTrans = CblasTrans; || 转置标志\n>>> 输入：—\n<<< 输出：—
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 10/14 句 · 本次运行执行 15991 次\nif (a_ctrct_tail && b_ctrct_head) { || A 尾、B 头（未进入）\n>>> 输入：—\n<<< 输出：—
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 11/14 句 · 本次运行执行 15991 次\n} else if (a_ctrct_tail && (!b_ctrct_head)) { || A 尾、B 尾（未进入）\n>>> 输入：—\n<<< 输出：—
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 12/14 句 · 本次运行执行 15991 次\n} else if ((!a_ctrct_tail) && (b_ctrct_head)) { || A 头、B 头：本次的情形\n>>> 输入：—\n<<< 输出：是
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 13/14 句 · 本次运行执行 15991 次\nhp_numeric::MatMultiply(\n    over_all_f_ex_sign,\n    a_data,\n    QLBlasTrans,\n    b_data,\n    QLBlasNoTrans,\n    task.m, task.k, task.n,\n    task.m, task.n,\n    task.beta,\n    pactual_raw_data_ + task.c_data_offset\n); || C(m×n) = Aᵀ(m×k)·B(k×n) + β·C\n>>> 输入：—\n<<< 输出：—
+F386 void qlten::BlockSparseDataTensor<double, U1QN>::CtrctAccordingTask<false, true> · 第 14/14 句 · 本次运行执行 15991 次\n} else { || 其他（未进入）\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.28 qlten::hp_numeric::MatMultiply(…)
+> F387 · qlten/framework/hp_numeric/blas_level3.h:101-114 · 调用深度 13
+> MatMultiply（带转置标志）：cblas_dgemm
+F387 qlten::hp_numeric::MatMultiply · 第 1/2 句 · 本次运行执行 15991 次\nQLTEN_Double *c) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F387 qlten::hp_numeric::MatMultiply · 第 2/2 句 · 本次运行执行 15991 次\ncblas_dgemm(\n    CblasRowMajor, cblas_transpose_a, cblas_transpose_b,\n    m, n, k,\n    alpha,\n    a, lda,\n    b, ldb,\n    beta,\n    c, n\n); || 调 BLAS\n>>> 输入：Aᵀ=[[1],[2]]，B=[[3,4]]\n<<< 输出：C=[[3,4],[6,8]]
+
+@ DMRG 3.29 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::ExecutePost_()
+> F388 · qlten/tensor_manipulation/ten_ctrct_based_mat_trans.h:219-222 · 调用深度 12
+> ExecutePost_：释放转置缓冲（本次是空指针）
+F388 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::ExecutePost_ · 第 1/3 句 · 本次运行执行 2080 次\nvoid MatrixBasedTensorContractionExecutor<TenElemT, QNT, a_ctrct_tail, b_ctrct_head>::ExecutePost_() { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F388 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::ExecutePost_ · 第 2/3 句 · 本次运行执行 2080 次\nqlten::QLFree(a_trans_data_); || 释放 A 缓冲\n>>> 输入：—\n<<< 输出：—
+F388 qlten::MatrixBasedTensorContractionExecutor<double, U1QN, false, true>::ExecutePost_ · 第 3/3 句 · 本次运行执行 2080 次\nqlten::QLFree(b_trans_data_); || 释放 B 缓冲\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.30 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN>(…)
+> F389 · qlmps/algorithm/dmrg/lanczos_dmrg_solver_impl.h:226-243 · 调用深度 9
+> SiteBlockTermsMulTwoSiteState：Σ_k R_k·(W_r(j,k)·φ)
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 1/15 句 · 本次运行执行 325 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 2/15 句 · 本次运行执行 325 次\nusing TenT = QLTensor<TenElemT, QNT>; || 张量类型\n>>> 输入：—\n<<< 输出：—
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 3/15 句 · 本次运行执行 325 次\nTenT *res = new TenT(); || 结果\n>>> 输入：—\n<<< 输出：—
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 4/15 句 · 本次运行执行 845 次\nfor (size_t i = 0; i < site_blk_terms.size(); i++) { || 遍历右半各项\n>>> 输入：—\n<<< 输出：—
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 5/15 句 · 本次运行执行 520 次\nauto &term = site_blk_terms[i]; || 第 k 项\n>>> 输入：—\n<<< 输出：—
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 6/15 句 · 本次运行执行 520 次\nTenT temp; || 临时\n>>> 输入：—\n<<< 输出：—
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 7/15 句 · 本次运行执行 520 次\nContract<TenElemT, QNT, false, true>(*res_from_blk_site_multi, *term.at(0), 0, 0, 1, temp); || 与 W_r 缩并\n>>> 输入：—\n<<< 输出：—
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 8/15 句 · 本次运行执行 520 次\nif (i == 0) { || 第一项\n>>> 输入：—\n<<< 输出：—
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 9/15 句 · 本次运行执行 325 次\nContract<TenElemT, QNT, false, true>(temp, *term.at(1), 0, 0, 1, *res); || 再与 R_k 缩并\n>>> 输入：—\n<<< 输出：res
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 10/15 句 · 本次运行执行 325 次\n} else { || 否则\n>>> 输入：—\n<<< 输出：—
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 11/15 句 · 本次运行执行 195 次\nTenT temp2; || 临时\n>>> 输入：—\n<<< 输出：—
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 12/15 句 · 本次运行执行 195 次\nContract<TenElemT, QNT, false, true>(temp, *term.at(1), 0, 0, 1, temp2); || 同样计算\n>>> 输入：—\n<<< 输出：—
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 13/15 句 · 本次运行执行 195 次\n*res += temp2; || 累加\n>>> 输入：—\n<<< 输出：—
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 14/15 句 · 本次运行执行 325 次\ndelete res_from_blk_site_multi; || 释放左半中间结果\n>>> 输入：—\n<<< 输出：—
+F389 Tensor* qlmps::SiteBlockTermsMulTwoSiteState<double, U1QN> · 第 15/15 句 · 本次运行执行 325 次\nreturn res; || 返回\n>>> 输入：—\n<<< 输出：新的 ψ'（腿顺序转了一圈，回到原样）
+
+@ DMRG 3.31 qlten::RawDataCtrctTask::RawDataCtrctTask(…)
+> F390 · qlten/qltensor/blk_spar_data_ten/raw_data_operation_tasks.h:222-228 · 调用深度 12
+> RawDataCtrctTask 构造（结果是标量的版本，无 C 块号）
+F390 qlten::RawDataCtrctTask::RawDataCtrctTask · 第 1/1 句 · 本次运行执行 661 次\n) : a_blk_idx(a_blk_idx),\n    a_data_offset(a_data_offset),\n    b_blk_idx(b_blk_idx),\n    b_data_offset(b_data_offset),\n    m(m), k(k), n(n),\n    f_ex_sign(f_ex_sign),\n    beta(beta) {} || 保存 A/B 块号与偏移、m,k,n、符号、β\n>>> 输入：m=n=1, k=64\n<<< 输出：一个点积任务
+
+@ DMRG 3.32 Tensor::operator()()
+> F391 · qlten/qltensor/qltensor_impl.h:217-220 · 调用深度 7
+> QLTensor::operator()()：读标量张量的值
+F391 Tensor::operator · 第 1/3 句 · 本次运行执行 65 次\nQLTensor<ElemT, QNT>::operator()(void) { || 函数开始\n>>> 输入：标量张量\n<<< 输出：访问代理
+F391 Tensor::operator · 第 2/3 句 · 本次运行执行 65 次\nassert(IsScalar()); || 必须是标量（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F391 Tensor::operator · 第 3/3 句 · 本次运行执行 65 次\nreturn QLTensorElementAccessDeref(*this, {}); || 返回空坐标的访问代理\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.33 Tensor::QLTensorElementAccessDeref::operator double() const
+> F392 · qlten/qltensor/qltensor_impl.h:178-180 · 调用深度 7
+> 访问代理转换成 double
+F392 Tensor::QLTensorElementAccessDeref::operator double · 第 1/2 句 · 本次运行执行 227 次\noperator ElemT() const { || 函数开始\n>>> 输入：—\n<<< 输出：double
+F392 Tensor::QLTensorElementAccessDeref::operator double · 第 2/2 句 · 本次运行执行 227 次\nreturn const_this_ten.GetElem(coors); || 按坐标取元素\n>>> 输入：{}\n<<< 输出：-3.0
+
+@ DMRG 3.34 Tensor::GetElem(…) const
+> F393 · qlten/qltensor/qltensor_impl.h:312-317 · 调用深度 8
+> QLTensor::GetElem：稠密坐标 → (块坐标, 块内坐标) → 取值
+F393 Tensor::GetElem · 第 1/5 句 · 本次运行执行 227 次\nElemT QLTensor<ElemT, QNT>::GetElem(const std::vector<size_t> &coors) const { || 函数开始\n>>> 输入：(0,1,0)\n<<< 输出：值
+F393 Tensor::GetElem · 第 2/5 句 · 本次运行执行 227 次\nassert(!IsDefault()); || 不能是空张量（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F393 Tensor::GetElem · 第 3/5 句 · 本次运行执行 227 次\nassert(coors.size() == rank_); || 坐标数等于阶数（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F393 Tensor::GetElem · 第 4/5 句 · 本次运行执行 227 次\nauto blk_coors_data_coors = CoorsToBlkCoorsDataCoors_(coors); || 坐标转换\n>>> 输入：—\n<<< 输出：([0,1,0], [0,0,0])
+F393 Tensor::GetElem · 第 5/5 句 · 本次运行执行 227 次\nreturn pblk_spar_data_ten_->ElemGet(blk_coors_data_coors); || 从块稀疏数据取值\n>>> 输入：—\n<<< 输出：1.0
+
+@ DMRG 3.35 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet(…) const
+> F394 · qlten/qltensor/blk_spar_data_ten/blk_spar_data_ten.h:590-638 · 调用深度 9
+> BlockSparseDataTensor::ElemGet：块不存在时返回 0
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 1/14 句 · 本次运行执行 227 次\n) const { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 2/14 句 · 本次运行执行 227 次\nassert(blk_coors_data_coors.first.size() == ten_rank); || 长度检查（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 3/14 句 · 本次运行执行 227 次\nassert(\n    blk_coors_data_coors.first.size() == blk_coors_data_coors.second.size()\n); || 长度检查（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 4/14 句 · 本次运行执行 227 次\nif (IsScalar()) { || 标量\n>>> 输入：—\n<<< 输出：65 次
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 5/14 句 · 本次运行执行 65 次\nif (actual_raw_data_size_ == 1) { || 数据已分配\n>>> 输入：—\n<<< 输出：—
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 6/14 句 · 本次运行执行 65 次\n#ifndef  USE_GPU || （CPU 版本）\n>>> 输入：—\n<<< 输出：—
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 7/14 句 · 本次运行执行 65 次\nreturn *pactual_raw_data_; || 返回唯一的值\n>>> 输入：—\n<<< 输出：-3.0
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 8/14 句 · 本次运行执行 65 次\n} else { || 否则\n>>> 输入：—\n<<< 输出：—
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 9/14 句 · 本次运行执行 162 次\nauto blk_idx_data_blk_it = blk_idx_data_blk_map_.find(\n    BlkCoorsToBlkIdx(blk_coors_data_coors.first)\n); || 查块\n>>> 输入：—\n<<< 输出：—
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 10/14 句 · 本次运行执行 162 次\nif (blk_idx_data_blk_it == blk_idx_data_blk_map_.end()) { || 块不存在（返回 0，本次未进入）\n>>> 输入：—\n<<< 输出：—
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 11/14 句 · 本次运行执行 162 次\n} else { || 否则\n>>> 输入：—\n<<< 输出：—
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 12/14 句 · 本次运行执行 162 次\nsize_t inblk_data_idx =\n    blk_idx_data_blk_it->second.DataCoorsToInBlkDataIdx(\n        blk_coors_data_coors.second\n    ); || 块内一维位置\n>>> 输入：—\n<<< 输出：—
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 13/14 句 · 本次运行执行 162 次\n#ifndef  USE_GPU || （CPU 版本）\n>>> 输入：—\n<<< 输出：—
+F394 qlten::BlockSparseDataTensor<double, U1QN>::ElemGet · 第 14/14 句 · 本次运行执行 162 次\nreturn *(\n    pactual_raw_data_ + blk_idx_data_blk_it->second.data_offset + inblk_data_idx\n); || 返回元素\n>>> 输入：—\n<<< 输出：值
+
+@ DMRG 3.36 void qlten::LinearCombine<double, U1QN>(…)
+> F395 · qlten/tensor_manipulation/ten_linear_combine.h:194-200 · 调用深度 7
+> LinearCombine：res = Σ c_i·T_i + β·res
+F395 void qlten::LinearCombine<double, U1QN> · 第 1/3 句 · 本次运行执行 65 次\n) { || 函数开始\n>>> 输入：coefs=[-a0], [v0], β=1\n<<< 输出：γ = Hv0 − a0·v0
+F395 void qlten::LinearCombine<double, U1QN> · 第 2/3 句 · 本次运行执行 65 次\nauto ten_lin_cmb_exector = TensorLinearCombinationExecutor<TenElemT, QNT>(\n    coefs, tens,\n    beta, pres\n); || 构造执行器\n>>> 输入：—\n<<< 输出：—
+F395 void qlten::LinearCombine<double, U1QN> · 第 3/3 句 · 本次运行执行 65 次\nten_lin_cmb_exector.Execute(); || 执行\n>>> 输入：—\n<<< 输出：*pres 更新
+
+@ DMRG 3.37 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor(…)
+> F396 · qlten/tensor_manipulation/ten_linear_combine.h:88-123 · 调用深度 9
+> TensorLinearCombinationExecutor 构造：β≠0 时把旧的 res 当作多一项；为每项生成块拷贝/累加任务
+F396 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor · 第 1/13 句 · 本次运行执行 65 次\n) : coefs_(coefs), tens_(tens), beta_(beta), pres_(pres) { || 保存系数、张量、β、结果指针\n>>> 输入：—\n<<< 输出：—
+F396 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor · 第 2/13 句 · 本次运行执行 65 次\nassert(coefs_.size() != 0); || 至少一项（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F396 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor · 第 3/13 句 · 本次运行执行 65 次\nassert(coefs_.size() == tens_.size()); || 长度一致（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F396 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor · 第 4/13 句 · 本次运行执行 65 次\nactual_res_ = TenT(tens_[0]->GetIndexes()); || 新结果张量（同样的指标）\n>>> 输入：—\n<<< 输出：空
+F396 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor · 第 5/13 句 · 本次运行执行 65 次\nif (beta_ != 0.0) { || β 不为 0\n>>> 输入：1.0\n<<< 输出：是（49 次）
+F396 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor · 第 6/13 句 · 本次运行执行 49 次\nassert(!pres_->IsDefault()); || res 必须非空（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F396 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor · 第 7/13 句 · 本次运行执行 49 次\ncoefs_.push_back(beta_); || β 加入系数\n>>> 输入：—\n<<< 输出：[-a0, 1]
+F396 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor · 第 8/13 句 · 本次运行执行 49 次\ntens_.push_back(pres_); || res 加入张量\n>>> 输入：—\n<<< 输出：[v0, Hv0]
+F396 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor · 第 9/13 句 · 本次运行执行 65 次\nstd::unordered_set<size_t> res_data_blk_idx_set; || 已出现的块\n>>> 输入：—\n<<< 输出：{}
+F396 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor · 第 10/13 句 · 本次运行执行 261 次\nfor (size_t i = 0; i < coefs_.size(); ++i) { || 遍历各项\n>>> 输入：—\n<<< 输出：—
+F396 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor · 第 11/13 句 · 本次运行执行 196 次\nif (coefs_[i] != 0.0) { || 系数非 0\n>>> 输入：—\n<<< 输出：—
+F396 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor · 第 12/13 句 · 本次运行执行 196 次\nten_idx_ten_lin_cmb_data_copy_tasks_map_[i] =\n    GenTenLinearCombineDataCopyTasks(\n        coefs_[i],\n        tens_[i],\n        actual_res_,\n        res_data_blk_idx_set\n    ); || 生成该项的任务\n>>> 输入：—\n<<< 输出：—
+F396 qlten::TensorLinearCombinationExecutor<double, U1QN>::TensorLinearCombinationExecutor · 第 13/13 句 · 本次运行执行 65 次\nSetStatus(ExecutorStatus::INITED); || 状态：已初始化\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.38 Tensor::QLTensor(…)
+> F397 · qlten/qltensor/qltensor_impl.h:44-51 · 调用深度 11
+> QLTensor(指标)：按指标构造空张量（还没有数据块）
+F397 Tensor::QLTensor · 第 1/6 句 · 本次运行执行 81 次\n) : indexes_(indexes) { || 保存指标\n>>> 输入：—\n<<< 输出：—
+F397 Tensor::QLTensor · 第 2/6 句 · 本次运行执行 81 次\nrank_ = indexes_.size(); || 阶数\n>>> 输入：—\n<<< 输出：4
+F397 Tensor::QLTensor · 第 3/6 句 · 本次运行执行 81 次\nshape_ = CalcShape_(); || 形状\n>>> 输入：—\n<<< 输出：(4,2,2,4)
+F397 Tensor::QLTensor · 第 4/6 句 · 本次运行执行 81 次\nsize_ = CalcSize_(); || 元素数\n>>> 输入：—\n<<< 输出：64
+F397 Tensor::QLTensor · 第 5/6 句 · 本次运行执行 81 次\nif (!IsDefault()) { || 非空\n>>> 输入：—\n<<< 输出：—
+F397 Tensor::QLTensor · 第 6/6 句 · 本次运行执行 81 次\npblk_spar_data_ten_ = new BlockSparseDataTensor<ElemT, QNT>(&indexes_); || 建块稀疏数据对象\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.39 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql
+> F398 · qlten/tensor_manipulation/ten_linear_combine.h:151-178 · 调用深度 10
+> GenTenLinearCombineDataCopyTasks：某一项的每个块，第一次出现就“缩放拷贝”，否则“缩放累加”
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 1/17 句 · 本次运行执行 196 次\n) { || 函数开始\n>>> 输入：coef, T\n<<< 输出：任务列表
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 2/17 句 · 本次运行执行 196 次\nTenLinCmbDataCopyTasks<TenElemT> tasks; || 任务\n>>> 输入：—\n<<< 输出：[]
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 3/17 句 · 本次运行执行 196 次\nauto idx_data_blk_map = pten->GetBlkSparDataTen().GetBlkIdxDataBlkMap(); || T 的块表\n>>> 输入：—\n<<< 输出：—
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 4/17 句 · 本次运行执行 196 次\nauto data_blk_num = idx_data_blk_map.size(); || 块数\n>>> 输入：—\n<<< 输出：—
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 5/17 句 · 本次运行执行 196 次\ntasks.reserve(data_blk_num); || 预留\n>>> 输入：—\n<<< 输出：—
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 6/17 句 · 本次运行执行 196 次\nbool copy_and_add; || 累加标志\n>>> 输入：—\n<<< 输出：—
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 7/17 句 · 本次运行执行 1920 次\nfor (auto &idx_data_blk : idx_data_blk_map) { || 遍历块\n>>> 输入：—\n<<< 输出：—
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 8/17 句 · 本次运行执行 1920 次\nauto idx = idx_data_blk.first; || 块号\n>>> 输入：—\n<<< 输出：—
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 9/17 句 · 本次运行执行 1920 次\nauto data_blk = idx_data_blk.second; || 块\n>>> 输入：—\n<<< 输出：—
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 10/17 句 · 本次运行执行 1920 次\nif (res_data_blk_idx_set.find(idx) != res_data_blk_idx_set.end()) { || 结果中已有这个块\n>>> 输入：—\n<<< 输出：1247 次
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 11/17 句 · 本次运行执行 1247 次\ncopy_and_add = true; || 累加\n>>> 输入：—\n<<< 输出：true
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 12/17 句 · 本次运行执行 1247 次\n} else { || 否则\n>>> 输入：—\n<<< 输出：—
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 13/17 句 · 本次运行执行 673 次\ncopy_and_add = false; || 拷贝\n>>> 输入：—\n<<< 输出：false
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 14/17 句 · 本次运行执行 673 次\nres.GetBlkSparDataTen().DataBlkInsert(data_blk.blk_coors, false); || 在结果中新建块\n>>> 输入：—\n<<< 输出：—
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 15/17 句 · 本次运行执行 673 次\nres_data_blk_idx_set.insert(idx); || 记录\n>>> 输入：—\n<<< 输出：—
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 16/17 句 · 本次运行执行 1920 次\ntasks.push_back(\n    RawDataCopyAndScaleTask<TenElemT>(\n        data_blk.data_offset,\n        data_blk.size,\n        data_blk.blk_coors,\n        coef,\n        copy_and_add\n    )\n); || 加入任务\n>>> 输入：—\n<<< 输出：—
+F398 std::vector<qlten::RawDataCopyAndScaleTask<double>, std::allocator<qlten::RawDataCopyAndScaleTask<double>>> ql · 第 17/17 句 · 本次运行执行 196 次\nreturn tasks; || 返回\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.40 qlten::RawDataCopyAndScaleTask<double>::RawDataCopyAndScaleTask(…)
+> F399 · qlten/qltensor/blk_spar_data_ten/raw_data_operation_tasks.h:150-154 · 调用深度 12
+> RawDataCopyAndScaleTask 构造
+F399 qlten::RawDataCopyAndScaleTask<double>::RawDataCopyAndScaleTask · 第 1/1 句 · 本次运行执行 1920 次\n) : src_data_offset(src_data_offset),\n    src_data_size(src_data_size),\n    dest_blk_coors(dest_blk_coors),\n    coef(coef),\n    copy_and_add(copy_and_add) {} || 保存源偏移、大小、目标块坐标、系数、是否累加\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.41 qlten::TensorLinearCombinationExecutor<double, U1QN>::Execute()
+> F400 · qlten/tensor_manipulation/ten_linear_combine.h:126-143 · 调用深度 8
+> TensorLinearCombinationExecutor::Execute
+F400 qlten::TensorLinearCombinationExecutor<double, U1QN>::Execute · 第 1/11 句 · 本次运行执行 65 次\nvoid TensorLinearCombinationExecutor<TenElemT, QNT>::Execute(void) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F400 qlten::TensorLinearCombinationExecutor<double, U1QN>::Execute · 第 2/11 句 · 本次运行执行 65 次\nSetStatus(ExecutorStatus::EXEING); || 状态：执行中\n>>> 输入：—\n<<< 输出：—
+F400 qlten::TensorLinearCombinationExecutor<double, U1QN>::Execute · 第 3/11 句 · 本次运行执行 65 次\nactual_res_.GetBlkSparDataTen().Allocate(); || 结果分配内存\n>>> 输入：—\n<<< 输出：—
+F400 qlten::TensorLinearCombinationExecutor<double, U1QN>::Execute · 第 4/11 句 · 本次运行执行 196 次\nfor (auto &ten_idx_tasks : ten_idx_ten_lin_cmb_data_copy_tasks_map_) { || 遍历每一项\n>>> 输入：—\n<<< 输出：—
+F400 qlten::TensorLinearCombinationExecutor<double, U1QN>::Execute · 第 5/11 句 · 本次运行执行 196 次\nauto ten_idx = ten_idx_tasks.first; || 项号\n>>> 输入：—\n<<< 输出：—
+F400 qlten::TensorLinearCombinationExecutor<double, U1QN>::Execute · 第 6/11 句 · 本次运行执行 196 次\nauto ten_bsdt_raw_data = tens_[\n    ten_idx\n]->GetBlkSparDataTen().GetActualRawDataPtr(); || 该项的原始数据\n>>> 输入：—\n<<< 输出：—
+F400 qlten::TensorLinearCombinationExecutor<double, U1QN>::Execute · 第 7/11 句 · 本次运行执行 196 次\nauto tasks = ten_idx_tasks.second; || 任务\n>>> 输入：—\n<<< 输出：—
+F400 qlten::TensorLinearCombinationExecutor<double, U1QN>::Execute · 第 8/11 句 · 本次运行执行 1920 次\nfor (auto &task : tasks) { || 遍历任务\n>>> 输入：—\n<<< 输出：—
+F400 qlten::TensorLinearCombinationExecutor<double, U1QN>::Execute · 第 9/11 句 · 本次运行执行 1920 次\nactual_res_.GetBlkSparDataTen().DataBlkCopyAndScale(task, ten_bsdt_raw_data); || 执行缩放拷贝/累加\n>>> 输入：—\n<<< 输出：—
+F400 qlten::TensorLinearCombinationExecutor<double, U1QN>::Execute · 第 10/11 句 · 本次运行执行 65 次\n(*pres_) = std::move(actual_res_); || 结果移入 *pres\n>>> 输入：—\n<<< 输出：—
+F400 qlten::TensorLinearCombinationExecutor<double, U1QN>::Execute · 第 11/11 句 · 本次运行执行 65 次\nSetStatus(ExecutorStatus::FINISH); || 状态：完成\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.42 qlten::BlockSparseDataTensor<double, U1QN>::GetActualRawDataPtr()
+> F401 · qlten/qltensor/blk_spar_data_ten/blk_spar_data_ten.h:340-340 · 调用深度 9
+> GetActualRawDataPtr（非 const）
+F401 qlten::BlockSparseDataTensor<double, U1QN>::GetActualRawDataPtr · 第 1/1 句 · 本次运行执行 196 次\nElemT *GetActualRawDataPtr(void) { return pactual_raw_data_; } || 返回指针\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.43 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopyAndScale(…)
+> F402 · qlten/qltensor/blk_spar_data_ten/data_blk_operations.h:201-203 · 调用深度 9
+> DataBlkCopyAndScale
+F402 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopyAndScale · 第 1/2 句 · 本次运行执行 1920 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F402 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopyAndScale · 第 2/2 句 · 本次运行执行 1920 次\nRawDataCopyAndScale_(task, pten_raw_data); || 调用底层\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.44 qlten::BlockSparseDataTensor<double, U1QN>::RawDataCopyAndScale_(…)
+> F403 · qlten/qltensor/blk_spar_data_ten/raw_data_operations.h:422-443 · 调用深度 10
+> RawDataCopyAndScale_：目标块 += c·源块，或 目标块 = c·源块
+F403 qlten::BlockSparseDataTensor<double, U1QN>::RawDataCopyAndScale_ · 第 1/6 句 · 本次运行执行 1920 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F403 qlten::BlockSparseDataTensor<double, U1QN>::RawDataCopyAndScale_ · 第 2/6 句 · 本次运行执行 1920 次\nauto dest_data_offset = blk_idx_data_blk_map_[\n    BlkCoorsToBlkIdx(\n        raw_data_copy_and_scale_task.dest_blk_coors\n    )\n].data_offset; || 目标块偏移\n>>> 输入：—\n<<< 输出：—
+F403 qlten::BlockSparseDataTensor<double, U1QN>::RawDataCopyAndScale_ · 第 3/6 句 · 本次运行执行 1920 次\nif (raw_data_copy_and_scale_task.copy_and_add) { || 累加型\n>>> 输入：—\n<<< 输出：1247 次
+F403 qlten::BlockSparseDataTensor<double, U1QN>::RawDataCopyAndScale_ · 第 4/6 句 · 本次运行执行 1247 次\nhp_numeric::VectorAddTo(\n    psrc_raw_data + raw_data_copy_and_scale_task.src_data_offset,\n    raw_data_copy_and_scale_task.src_data_size,\n    pactual_raw_data_ + dest_data_offset,\n    raw_data_copy_and_scale_task.coef\n); || y += c·x\n>>> 输入：c=-2, x=[1,1], y=[3,3]\n<<< 输出：[1,1]
+F403 qlten::BlockSparseDataTensor<double, U1QN>::RawDataCopyAndScale_ · 第 5/6 句 · 本次运行执行 1247 次\n} else { || 否则\n>>> 输入：—\n<<< 输出：—
+F403 qlten::BlockSparseDataTensor<double, U1QN>::RawDataCopyAndScale_ · 第 6/6 句 · 本次运行执行 673 次\nhp_numeric::VectorScaleCopy(\n    psrc_raw_data + raw_data_copy_and_scale_task.src_data_offset,\n    raw_data_copy_and_scale_task.src_data_size,\n    pactual_raw_data_ + dest_data_offset,\n    raw_data_copy_and_scale_task.coef\n); || y = c·x\n>>> 输入：c=-2, x=[1,1]\n<<< 输出：[-2,-2]
+
+@ DMRG 3.45 qlten::hp_numeric::VectorScaleCopy(double const*, unsigned long, double*, double)
+> F404 · qlten/framework/hp_numeric/blas_level1.h:66-72 · 调用深度 11
+> VectorScaleCopy：y = a·x
+F404 qlten::hp_numeric::VectorScaleCopy · 第 1/3 句 · 本次运行执行 673 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F404 qlten::hp_numeric::VectorScaleCopy · 第 2/3 句 · 本次运行执行 673 次\ncblas_dcopy(size, x, 1, y, 1); || 先拷贝 y=x\n>>> 输入：—\n<<< 输出：—
+F404 qlten::hp_numeric::VectorScaleCopy · 第 3/3 句 · 本次运行执行 673 次\ncblas_dscal(size, a, y, 1); || 再缩放 y*=a\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.46 qlmps::TridiagGsSolver(…)
+> F405 · qlmps/algorithm/vmps/lanczos_vmps_solver_impl.h:308-355 · 调用深度 7
+> TridiagGsSolver：LAPACK dstev 求对称三对角矩阵的全部本征值（升序），取最小的一个；'V' 时同时取其本征向量
+F405 qlmps::TridiagGsSolver · 第 1/25 句 · 本次运行执行 65 次\ndouble &gs_eng, double *&gs_vec, const char jobz) { || 函数开始\n>>> 输入：a=[a0..am], b=[b0..], n\n<<< 输出：最小本征值
+F405 qlmps::TridiagGsSolver · 第 2/25 句 · 本次运行执行 65 次\nauto d = new double[n]; || 对角线拷贝（dstev 会覆盖）\n>>> 输入：—\n<<< 输出：d
+F405 qlmps::TridiagGsSolver · 第 3/25 句 · 本次运行执行 65 次\nstd::memcpy(d, a.data(), n * sizeof(double)); || 拷贝\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 4/25 句 · 本次运行执行 65 次\nauto e = new double[n]; || 次对角线\n>>> 输入：—\n<<< 输出：e
+F405 qlmps::TridiagGsSolver · 第 5/25 句 · 本次运行执行 65 次\nstd::memcpy(e, b.data(), (n - 1) * sizeof(double)); || 拷贝 n-1 个\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 6/25 句 · 本次运行执行 65 次\nlong ldz; || z 的行宽\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 7/25 句 · 本次运行执行 65 次\nauto stev_err_msg = "?stev error."; || 错误信息\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 8/25 句 · 本次运行执行 65 次\nauto stev_jobz_err_msg = "jobz must be  'N' or 'V', but "; || 错误信息\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 9/25 句 · 本次运行执行 65 次\nswitch (jobz) { || 按模式\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 10/25 句 · 本次运行执行 49 次\ncase 'N':ldz = 1; || 'N'：只要本征值\n>>> 输入：—\n<<< 输出：ldz=1
+F405 qlmps::TridiagGsSolver · 第 11/25 句 · 本次运行执行 49 次\nbreak; || 跳出\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 12/25 句 · 本次运行执行 16 次\ncase 'V':ldz = n; || 'V'：还要本征向量\n>>> 输入：—\n<<< 输出：ldz=n
+F405 qlmps::TridiagGsSolver · 第 13/25 句 · 本次运行执行 16 次\nbreak; || 跳出\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 14/25 句 · 本次运行执行 65 次\nauto z = new double[ldz * n]; || 本征向量矩阵\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 15/25 句 · 本次运行执行 65 次\nauto info = LAPACKE_dstev(    // TODO: Try dstevd dstevx some day.\n    LAPACK_ROW_MAJOR, jobz,\n    n,\n    d, e,\n    z,\n    n);     // TODO: Why can not use ldz??? || 调用 dstev\n>>> 输入：[[−3,1],[1,−1]]\n<<< 输出：d=[−3.414, −0.586]
+F405 qlmps::TridiagGsSolver · 第 16/25 句 · 本次运行执行 65 次\nif (info != 0) { || 失败时报错（本次没有）\n>>> 输入：info=0\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 17/25 句 · 本次运行执行 65 次\nswitch (jobz) { || 按模式\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 18/25 句 · 本次运行执行 49 次\ncase 'N':break; || 'N' 无需额外处理\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 19/25 句 · 本次运行执行 16 次\ncase 'V':gs_vec = new double[n]; || 'V'：分配本征向量\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 20/25 句 · 本次运行执行 81 次\nfor (size_t i = 0; i < n; ++i) { gs_vec[i] = z[i * n]; } || 取 z 的第 0 列（最小本征值对应的向量）\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 21/25 句 · 本次运行执行 16 次\nbreak; || 跳出\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 22/25 句 · 本次运行执行 65 次\ngs_eng = d[0]; || 最小本征值\n>>> 输入：—\n<<< 输出：-3.414
+F405 qlmps::TridiagGsSolver · 第 23/25 句 · 本次运行执行 65 次\ndelete[] d; || 释放\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 24/25 句 · 本次运行执行 65 次\ndelete[] e; || 释放\n>>> 输入：—\n<<< 输出：—
+F405 qlmps::TridiagGsSolver · 第 25/25 句 · 本次运行执行 65 次\ndelete[] z; || 释放\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.47 void qlten::LinearCombine<double, U1QN>(…)
+> F406 · qlten/tensor_manipulation/ten_linear_combine.h:231-239 · 调用深度 7
+> LinearCombine（指针数组版本）：取前 size 个转成 vector 再调主版本
+F406 void qlten::LinearCombine<double, U1QN> · 第 1/8 句 · 本次运行执行 16 次\n) { || 函数开始\n>>> 输入：size=m+1, eigvec, bases\n<<< 输出：gs
+F406 void qlten::LinearCombine<double, U1QN> · 第 2/8 句 · 本次运行执行 16 次\nstd::vector<ElemType> coefs; || 系数数组\n>>> 输入：—\n<<< 输出：—
+F406 void qlten::LinearCombine<double, U1QN> · 第 3/8 句 · 本次运行执行 16 次\ncoefs.resize(size); || 大小\n>>> 输入：—\n<<< 输出：—
+F406 void qlten::LinearCombine<double, U1QN> · 第 4/8 句 · 本次运行执行 16 次\nstd::copy_n(pcoefs, size, coefs.begin()); || 拷贝系数\n>>> 输入：—\n<<< 输出：—
+F406 void qlten::LinearCombine<double, U1QN> · 第 5/8 句 · 本次运行执行 16 次\nstd::vector<QLTensor<ElemType, QNT> *> actual_tens; || 张量数组\n>>> 输入：—\n<<< 输出：—
+F406 void qlten::LinearCombine<double, U1QN> · 第 6/8 句 · 本次运行执行 16 次\nactual_tens.resize(size); || 大小\n>>> 输入：—\n<<< 输出：—
+F406 void qlten::LinearCombine<double, U1QN> · 第 7/8 句 · 本次运行执行 16 次\nstd::copy_n(tens.begin(), size, actual_tens.begin()); || 拷贝前 size 个基\n>>> 输入：—\n<<< 输出：—
+F406 void qlten::LinearCombine<double, U1QN> · 第 8/8 句 · 本次运行执行 16 次\nLinearCombine(coefs, actual_tens, beta, pres); || 调主版本，β=0\n>>> 输入：—\n<<< 输出：gs = Σ c_i v_i
+
+@ DMRG 3.48 qlmps::MemoryMonitor::Checkpoint(…)
+> F407 · qlmps/memory_monitor.h:165-179 · 调用深度 7
+> MemoryMonitor::Checkpoint：打印带时间戳的系统内存使用情况（本次输出到终端）
+F407 qlmps::MemoryMonitor::Checkpoint · 第 1/8 句 · 本次运行执行 16 次\nvoid Checkpoint(const std::string &message) { || 函数开始\n>>> 输入："lanczos approaches finish. m : 3"\n<<< 输出：打印两行
+F407 qlmps::MemoryMonitor::Checkpoint · 第 2/8 句 · 本次运行执行 16 次\ndouble free, used, total; || 空闲/已用/总量\n>>> 输入：—\n<<< 输出：—
+F407 qlmps::MemoryMonitor::Checkpoint · 第 3/8 句 · 本次运行执行 16 次\nGetMemoryInfo(free, used, total); || 查询内存\n>>> 输入：—\n<<< 输出：—
+F407 qlmps::MemoryMonitor::Checkpoint · 第 4/8 句 · 本次运行执行 16 次\nauto now = std::chrono::system_clock::now(); || 当前时间\n>>> 输入：—\n<<< 输出：—
+F407 qlmps::MemoryMonitor::Checkpoint · 第 5/8 句 · 本次运行执行 16 次\nauto time = std::chrono::system_clock::to_time_t(now); || 转成 time_t\n>>> 输入：—\n<<< 输出：—
+F407 qlmps::MemoryMonitor::Checkpoint · 第 6/8 句 · 本次运行执行 16 次\nstd::stringstream ss; || 字符串流\n>>> 输入：—\n<<< 输出：—
+F407 qlmps::MemoryMonitor::Checkpoint · 第 7/8 句 · 本次运行执行 16 次\nss << "[" << std::put_time(std::localtime(&time), "%Y-%m-%d %X") << "] "\n   << "System Memory - " << message << "\\n"\n   << std::fixed << std::setprecision(2)\n   << "  Used: " << used << " GB, Free: " << free << " GB, Total: " << total << " GB\\n"; || 拼接\n>>> 输入：—\n<<< 输出："[2026-12-24 10:00:00] System Memory - …  Used: 12.3 GB, Free: 3.7 GB, Total: 16.00 GB"
+F407 qlmps::MemoryMonitor::Checkpoint · 第 8/8 句 · 本次运行执行 16 次\nstd::cout << ss.str(); || 输出\n>>> 输入：—\n<<< 输出：终端
+
+@ DMRG 3.49 qlmps::MemoryMonitor::GetMemoryInfo(double&, double&, double&)
+> F408 · qlmps/memory_monitor.h:118-162 · 调用深度 8
+> GetMemoryInfo（macOS 版本）：sysctl 查总内存，Mach 接口查空闲页
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 1/15 句 · 本次运行执行 16 次\nvoid GetMemoryInfo(double &free_gb, double &used_gb, double &total_gb) { || 函数开始\n>>> 输入：—\n<<< 输出：(free, used, total)
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 2/15 句 · 本次运行执行 16 次\nuint64_t total_mem; || 总内存\n>>> 输入：—\n<<< 输出：—
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 3/15 句 · 本次运行执行 16 次\nsize_t size = sizeof(total_mem); || 大小\n>>> 输入：—\n<<< 输出：8
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 4/15 句 · 本次运行执行 16 次\nif (sysctlbyname("hw.memsize", &total_mem, &size, NULL, 0) != 0) { || sysctl "hw.memsize"，失败时报错（本次成功）\n>>> 输入：—\n<<< 输出：17179869184
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 5/15 句 · 本次运行执行 16 次\ntotal_gb = total_mem / GB_; || 换算 GB\n>>> 输入：—\n<<< 输出：16.0
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 6/15 句 · 本次运行执行 16 次\nvm_size_t page_size; || 页大小\n>>> 输入：—\n<<< 输出：—
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 7/15 句 · 本次运行执行 16 次\nmach_port_t mach_port; || Mach 端口\n>>> 输入：—\n<<< 输出：—
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 8/15 句 · 本次运行执行 16 次\nmach_msg_type_number_t count; || 计数\n>>> 输入：—\n<<< 输出：—
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 9/15 句 · 本次运行执行 16 次\nvm_statistics64_data_t vm_stats; || VM 统计\n>>> 输入：—\n<<< 输出：—
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 10/15 句 · 本次运行执行 16 次\nmach_port = mach_host_self(); || 本机端口\n>>> 输入：—\n<<< 输出：—
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 11/15 句 · 本次运行执行 16 次\ncount = sizeof(vm_stats) / sizeof(natural_t); || 统计结构长度\n>>> 输入：—\n<<< 输出：—
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 12/15 句 · 本次运行执行 16 次\nif (KERN_SUCCESS != host_page_size(mach_port, &page_size) \|\|\n    KERN_SUCCESS != host_statistics64(mach_port, HOST_VM_INFO,\n                                      (host_info64_t) &vm_stats, &count)) { || 查页大小与 VM 统计，失败时报错（本次成功）\n>>> 输入：—\n<<< 输出：16384
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 13/15 句 · 本次运行执行 16 次\nfree_gb = (vm_stats.free_count + vm_stats.inactive_count) * page_size / GB_; || 空闲 = (free + inactive 页) × 页大小\n>>> 输入：—\n<<< 输出：3.7 GB
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 14/15 句 · 本次运行执行 16 次\nused_gb = total_gb - free_gb; || 已用 = 总量 − 空闲\n>>> 输入：—\n<<< 输出：12.3 GB
+F408 qlmps::MemoryMonitor::GetMemoryInfo · 第 15/15 句 · 本次运行执行 16 次\n#endif || （条件编译结束）\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.50 void qlmps::LanczosFree<Tensor, double>(…)
+> F409 · qlmps/algorithm/vmps/lanczos_vmps_solver_impl.h:82-95 · 调用深度 7
+> LanczosFree：释放三对角本征向量、所有 Lanczos 基向量和最后的 Hv
+F409 void qlmps::LanczosFree<Tensor, double> · 第 1/8 句 · 本次运行执行 16 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F409 void qlmps::LanczosFree<Tensor, double> · 第 2/8 句 · 本次运行执行 16 次\nif (a != nullptr) { delete[] a; } || 释放本征向量数组\n>>> 输入：—\n<<< 输出：—
+F409 void qlmps::LanczosFree<Tensor, double> · 第 3/8 句 · 本次运行执行 16 次\n#ifndef  USE_GPU || （CPU 版本）\n>>> 输入：—\n<<< 输出：—
+F409 void qlmps::LanczosFree<Tensor, double> · 第 4/8 句 · 本次运行执行 16 次\nconst int ompth = hp_numeric::tensor_manipulation_num_threads; || 线程数\n>>> 输入：—\n<<< 输出：1
+F409 void qlmps::LanczosFree<Tensor, double> · 第 5/8 句 · 本次运行执行 16 次\n#pragma omp parallel for default(shared) num_threads(ompth) schedule(static) || OpenMP 并行释放\n>>> 输入：—\n<<< 输出：—
+F409 void qlmps::LanczosFree<Tensor, double> · 第 6/8 句 · 本次运行执行 128 次\nfor (size_t i = 0; i < b_size; i++) { || 遍历基向量\n>>> 输入：—\n<<< 输出：—
+F409 void qlmps::LanczosFree<Tensor, double> · 第 7/8 句 · 本次运行执行 64 次\ndelete b[i]; || delete\n>>> 输入：—\n<<< 输出：—
+F409 void qlmps::LanczosFree<Tensor, double> · 第 8/8 句 · 本次运行执行 16 次\ndelete last_mat_mul_vec_res; || 释放 Hv\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.51 qlten::Timer::Elapsed()
+> F410 · qlten/utility/timer.h:65-71 · 调用深度 21
+> Timer::Elapsed：已经过的秒数
+F410 qlten::Timer::Elapsed · 第 1/4 句 · 本次运行执行 36 次\ndouble Elapsed(void) { || 函数开始\n>>> 输入：—\n<<< 输出：秒
+F410 qlten::Timer::Elapsed · 第 2/4 句 · 本次运行执行 36 次\nif (status_ == RUNNING) { || 运行中\n>>> 输入：—\n<<< 输出：是
+F410 qlten::Timer::Elapsed · 第 3/4 句 · 本次运行执行 36 次\nreturn (std::chrono::duration_cast<std::chrono::nanoseconds>(GetWallTime_() - start_).count() + pass_.count() ) * 1.e-9; || (现在 − 开始) 纳秒 + 之前累计，× 1e-9\n>>> 输入：—\n<<< 输出：0.0031
+F410 qlten::Timer::Elapsed · 第 4/4 句 · 本次运行执行 36 次\n} else { || 暂停状态只返回累计（未进入）\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.52 void qlten::SVD<double, U1QN>(…)
+> F411 · qlten/tensor_manipulation/ten_decomp/ten_svd.h:243-252 · 调用深度 21
+> SVD：对称张量的截断奇异值分解入口
+F411 void qlten::SVD<double, U1QN> · 第 1/3 句 · 本次运行执行 16 次\n) { || 函数开始\n>>> 输入：θ(4,2,2,4), ldims=2, trunc 1e-10, D 16/16\n<<< 输出：U, S, V†, 误差, D
+F411 void qlten::SVD<double, U1QN> · 第 2/3 句 · 本次运行执行 16 次\nTensorSVDExecutor<TenElemT, QNT> ten_svd_executor(\n    pt,\n    ldims,\n    lqndiv,\n    trunc_err, Dmin, Dmax,\n    pu, ps, pvt, pactual_trunc_err, pD\n); || 构造执行器（按量子数分块）\n>>> 输入：—\n<<< 输出：—
+F411 void qlten::SVD<double, U1QN> · 第 3/3 句 · 本次运行执行 16 次\nten_svd_executor.Execute(); || 执行\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.53 qlten::TensorSVDExecutor<double, U1QN>::TensorSVDExecutor(…)
+> F412 · qlten/tensor_manipulation/ten_decomp/ten_svd.h:159-179 · 调用深度 23
+> TensorSVDExecutor 构造
+F412 qlten::TensorSVDExecutor<double, U1QN>::TensorSVDExecutor · 第 1/9 句 · 本次运行执行 16 次\n) : pt_(pt),\n    ldims_(ldims),\n    lqndiv_(lqndiv),\n    trunc_err_(trunc_err), Dmin_(Dmin), Dmax_(Dmax),\n    pu_(pu), ps_(ps), pvt_(pvt),\n    pactual_trunc_err_(pactual_trunc_err), pD_(pD) { || 保存所有输入输出指针和截断参数\n>>> 输入：—\n<<< 输出：—
+F412 qlten::TensorSVDExecutor<double, U1QN>::TensorSVDExecutor · 第 2/9 句 · 本次运行执行 16 次\nassert(pt_->Rank() >= 2); || 阶数至少 2（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F412 qlten::TensorSVDExecutor<double, U1QN>::TensorSVDExecutor · 第 3/9 句 · 本次运行执行 16 次\nassert(pu_->IsDefault()); || U 为空（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F412 qlten::TensorSVDExecutor<double, U1QN>::TensorSVDExecutor · 第 4/9 句 · 本次运行执行 16 次\nassert(ps_->IsDefault()); || S 为空（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F412 qlten::TensorSVDExecutor<double, U1QN>::TensorSVDExecutor · 第 5/9 句 · 本次运行执行 16 次\nassert(pvt_->IsDefault()); || V† 为空（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F412 qlten::TensorSVDExecutor<double, U1QN>::TensorSVDExecutor · 第 6/9 句 · 本次运行执行 16 次\nassert(trunc_err_ >= 0); || 截断误差非负（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F412 qlten::TensorSVDExecutor<double, U1QN>::TensorSVDExecutor · 第 7/9 句 · 本次运行执行 16 次\nassert(Dmin_ <= Dmax_); || Dmin ≤ Dmax（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F412 qlten::TensorSVDExecutor<double, U1QN>::TensorSVDExecutor · 第 8/9 句 · 本次运行执行 16 次\nidx_ten_decomp_data_blk_mat_map_ = GenIdxTenDecompDataBlkMats(\n    *pt_,\n    ldims_,\n    lqndiv_\n); || 按 (左通量, 右通量) 分成若干矩阵块（与 QR 相同）\n>>> 输入：—\n<<< 输出：如 5 个块（Sz=-2..2）
+F412 qlten::TensorSVDExecutor<double, U1QN>::TensorSVDExecutor · 第 9/9 句 · 本次运行执行 16 次\nSetStatus(ExecutorStatus::INITED); || 状态：已初始化\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.54 qlten::TenDecompDataBlkMat<U1QN>::CheckSame(U1QN const&, U1QN const&) const
+> F413 · qlten/qltensor/blk_spar_data_ten/data_blk_mat.h:60-62 · 调用深度 26
+> TenDecompDataBlkMat::CheckSame：左右通量是否都相同
+F413 qlten::TenDecompDataBlkMat<U1QN>::CheckSame · 第 1/2 句 · 本次运行执行 453 次\nbool CheckSame(const QNT &lqnflux_2, const QNT &rqnflux_2) const { || 函数开始\n>>> 输入：—\n<<< 输出：bool
+F413 qlten::TenDecompDataBlkMat<U1QN>::CheckSame · 第 2/2 句 · 本次运行执行 453 次\nreturn (lqnflux_2 == lqnflux) && (rqnflux_2 == rqnflux); || 两个通量都相等\n>>> 输入：—\n<<< 输出：true/false
+
+@ DMRG 3.55 qlten::TensorSVDExecutor<double, U1QN>::Execute()
+> F414 · qlten/tensor_manipulation/ten_decomp/ten_svd.h:185-196 · 调用深度 22
+> TensorSVDExecutor::Execute：每块 SVD → 全局按奇异值大小排序截断 → 组装 U、S、V†
+F414 qlten::TensorSVDExecutor<double, U1QN>::Execute · 第 1/7 句 · 本次运行执行 16 次\nvoid TensorSVDExecutor<TenElemT, QNT>::Execute(void) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F414 qlten::TensorSVDExecutor<double, U1QN>::Execute · 第 2/7 句 · 本次运行执行 16 次\nSetStatus(ExecutorStatus::EXEING); || 状态：执行中\n>>> 输入：—\n<<< 输出：—
+F414 qlten::TensorSVDExecutor<double, U1QN>::Execute · 第 3/7 句 · 本次运行执行 16 次\nauto idx_raw_data_svd_res = pt_->GetBlkSparDataTen().DataBlkDecompSVD(\n    idx_ten_decomp_data_blk_mat_map_\n); || 每个矩阵块做稠密 SVD\n>>> 输入：—\n<<< 输出：各块 (u, s, vt)
+F414 qlten::TensorSVDExecutor<double, U1QN>::Execute · 第 4/7 句 · 本次运行执行 16 次\nauto kept_sv_info = CalcTruncedSVInfo_(idx_raw_data_svd_res); || 所有块的奇异值放在一起，决定保留哪些\n>>> 输入：—\n<<< 输出：保留列表
+F414 qlten::TensorSVDExecutor<double, U1QN>::Execute · 第 5/7 句 · 本次运行执行 16 次\nConstructSVDResTens_(kept_sv_info, idx_raw_data_svd_res); || 按保留的奇异值构造 U、S、V†\n>>> 输入：—\n<<< 输出：—
+F414 qlten::TensorSVDExecutor<double, U1QN>::Execute · 第 6/7 句 · 本次运行执行 16 次\nDeleteDataBlkMatSvdResMap(idx_raw_data_svd_res); || 释放中间结果\n>>> 输入：—\n<<< 输出：—
+F414 qlten::TensorSVDExecutor<double, U1QN>::Execute · 第 7/7 句 · 本次运行执行 16 次\nSetStatus(ExecutorStatus::FINISH); || 状态：完成\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.56 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD(…) const
+> F415 · qlten/qltensor/blk_spar_data_ten/data_blk_operations.h:597-626 · 调用深度 23
+> DataBlkDecompSVD：逐块拼成稠密矩阵并做 SVD
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 1/14 句 · 本次运行执行 16 次\n) const { || 函数开始\n>>> 输入：—\n<<< 输出：map
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 2/14 句 · 本次运行执行 16 次\nstd::map<size_t, DataBlkMatSvdRes<ElemT>> idx_svd_res_map; || 结果\n>>> 输入：—\n<<< 输出：—
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 3/14 句 · 本次运行执行 66 次\nfor (auto &[idx, data_blk_mat] : idx_data_blk_mat_map) { || 遍历矩阵块\n>>> 输入：—\n<<< 输出：66 次（共）
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 4/14 句 · 本次运行执行 66 次\nElemT *mat = RawDataGenDenseDataBlkMat_(data_blk_mat); || 拼稠密矩阵\n>>> 输入：—\n<<< 输出：mat
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 5/14 句 · 本次运行执行 66 次\nElemT *u = nullptr; || u\n>>> 输入：—\n<<< 输出：—
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 6/14 句 · 本次运行执行 66 次\nElemT *vt = nullptr; || vt\n>>> 输入：—\n<<< 输出：—
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 7/14 句 · 本次运行执行 66 次\nQLTEN_Double *s = nullptr; || s\n>>> 输入：—\n<<< 输出：—
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 8/14 句 · 本次运行执行 66 次\nsize_t m = data_blk_mat.rows; || 行\n>>> 输入：—\n<<< 输出：如 4
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 9/14 句 · 本次运行执行 66 次\nsize_t n = data_blk_mat.cols; || 列\n>>> 输入：—\n<<< 输出：如 4
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 10/14 句 · 本次运行执行 66 次\nsize_t k = m > n ? n : m; || k=min\n>>> 输入：—\n<<< 输出：4
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 11/14 句 · 本次运行执行 66 次\nhp_numeric::MatSVD(mat, m, n, u, s, vt); || 稠密 SVD\n>>> 输入：—\n<<< 输出：u, s, vt
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 12/14 句 · 本次运行执行 66 次\nqlten::QLFree(mat); || 释放 mat\n>>> 输入：—\n<<< 输出：—
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 13/14 句 · 本次运行执行 66 次\nidx_svd_res_map[idx] = DataBlkMatSvdRes<ElemT>(m, n, k, u, s, vt); || 存结果\n>>> 输入：—\n<<< 输出：—
+F415 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkDecompSVD · 第 14/14 句 · 本次运行执行 16 次\nreturn idx_svd_res_map; || 返回\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.57 qlten::hp_numeric::MatSVD(…)
+> F416 · qlten/framework/hp_numeric/lapack.h:50-85 · 调用深度 24
+> MatSVD：LAPACK dgesvd 瘦 SVD（'S','S'）：A(m×n) = U(m×k)·diag(s)·Vᵀ(k×n)
+F416 qlten::hp_numeric::MatSVD · 第 1/13 句 · 本次运行执行 66 次\n) { || 函数开始\n>>> 输入：A=[[3,0],[0,4]]\n<<< 输出：s=[4,3]
+F416 qlten::hp_numeric::MatSVD · 第 2/13 句 · 本次运行执行 66 次\nauto lda = n; || A 的行宽\n>>> 输入：—\n<<< 输出：n
+F416 qlten::hp_numeric::MatSVD · 第 3/13 句 · 本次运行执行 66 次\nsize_t ldu = std::min(m, n); || U 的行宽 = k\n>>> 输入：—\n<<< 输出：2
+F416 qlten::hp_numeric::MatSVD · 第 4/13 句 · 本次运行执行 66 次\nsize_t ldvt = n; || Vᵀ 的行宽 = n\n>>> 输入：—\n<<< 输出：2
+F416 qlten::hp_numeric::MatSVD · 第 5/13 句 · 本次运行执行 66 次\nu = (QLTEN_Double *) malloc((ldu * m) * sizeof(QLTEN_Double)); || 分配 U\n>>> 输入：—\n<<< 输出：—
+F416 qlten::hp_numeric::MatSVD · 第 6/13 句 · 本次运行执行 66 次\ns = (QLTEN_Double *) malloc(ldu * sizeof(QLTEN_Double)); || 分配 s\n>>> 输入：—\n<<< 输出：—
+F416 qlten::hp_numeric::MatSVD · 第 7/13 句 · 本次运行执行 66 次\nvt = (QLTEN_Double *) malloc((ldvt * ldu) * sizeof(QLTEN_Double)); || 分配 Vᵀ\n>>> 输入：—\n<<< 输出：—
+F416 qlten::hp_numeric::MatSVD · 第 8/13 句 · 本次运行执行 66 次\ndouble *superb = new double[m]; || 工作区\n>>> 输入：—\n<<< 输出：—
+F416 qlten::hp_numeric::MatSVD · 第 9/13 句 · 本次运行执行 66 次\nauto info = LAPACKE_dgesvd(\n    LAPACK_ROW_MAJOR, 'S', 'S',\n    m, n,\n    mat, lda,\n    s,\n    u, ldu,\n    vt, ldvt,\n    superb\n); || 调用 dgesvd（奇异值降序）\n>>> 输入：—\n<<< 输出：s=[4,3], U=[[0,1],[1,0]], Vᵀ=[[0,1],[1,0]]
+F416 qlten::hp_numeric::MatSVD · 第 10/13 句 · 本次运行执行 66 次\ndelete[] superb; || 释放工作区\n>>> 输入：—\n<<< 输出：—
+F416 qlten::hp_numeric::MatSVD · 第 11/13 句 · 本次运行执行 66 次\n#endif || （条件编译结束）\n>>> 输入：—\n<<< 输出：—
+F416 qlten::hp_numeric::MatSVD · 第 12/13 句 · 本次运行执行 66 次\nassert(info == 0); || info==0（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F416 qlten::hp_numeric::MatSVD · 第 13/13 句 · 本次运行执行 66 次\nreturn info; || 返回 info\n>>> 输入：—\n<<< 输出：0
+
+@ DMRG 3.58 qlten::DataBlkMatSvdRes<double>::DataBlkMatSvdRes(…)
+> F417 · qlten/qltensor/blk_spar_data_ten/raw_data_operation_tasks.h:290-290 · 调用深度 25
+> DataBlkMatSvdRes 构造
+F417 qlten::DataBlkMatSvdRes<double>::DataBlkMatSvdRes · 第 1/1 句 · 本次运行执行 66 次\n) : m(m), n(n), k(k), u(u), s(s), vt(vt) {} || 保存 m, n, k, u, s, vt\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.59 qlten::DataBlkMatSvdRes<double>::DataBlkMatSvdRes()
+> F418 · qlten/qltensor/blk_spar_data_ten/raw_data_operation_tasks.h:281-281 · 调用深度 33
+> DataBlkMatSvdRes 默认构造
+F418 qlten::DataBlkMatSvdRes<double>::DataBlkMatSvdRes · 第 1/1 句 · 本次运行执行 66 次\nDataBlkMatSvdRes(void) = default; || 空结果\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.60 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_(…)
+> F419 · qlten/tensor_manipulation/ten_decomp/ten_svd.h:272-360 · 调用深度 23
+> CalcTruncedSVInfo_：收集所有非零奇异值；总数 ≤ Dmin 时全部保留，误差为 0（本次总是这样）
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 1/18 句 · 本次运行执行 16 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：保留列表
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 2/18 句 · 本次运行执行 16 次\nstd::vector<TruncedSVInfo> trunced_sv_info; || 列表\n>>> 输入：—\n<<< 输出：[]
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 3/18 句 · 本次运行执行 16 次\ntrunced_sv_info.reserve(Dmin_); || 预留 Dmin\n>>> 输入：—\n<<< 输出：—
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 4/18 句 · 本次运行执行 66 次\nfor (auto &idx_svd_res : idx_svd_res_map) { || 遍历矩阵块\n>>> 输入：—\n<<< 输出：—
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 5/18 句 · 本次运行执行 66 次\nauto idx = idx_svd_res.first; || 块号\n>>> 输入：—\n<<< 输出：—
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 6/18 句 · 本次运行执行 66 次\nauto svd_res = idx_svd_res.second; || SVD 结果\n>>> 输入：—\n<<< 输出：—
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 7/18 句 · 本次运行执行 66 次\nauto k = svd_res.k; || k\n>>> 输入：—\n<<< 输出：—
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 8/18 句 · 本次运行执行 66 次\n#ifndef USE_GPU || （CPU 版本）\n>>> 输入：—\n<<< 输出：—
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 9/18 句 · 本次运行执行 66 次\nauto s = svd_res.s; || 奇异值数组\n>>> 输入：—\n<<< 输出：—
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 10/18 句 · 本次运行执行 228 次\nfor (size_t i = 0; i < k; ++i) { || 遍历奇异值\n>>> 输入：—\n<<< 输出：162 次（共）
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 11/18 句 · 本次运行执行 162 次\nQLTEN_Double &sv = s[i]; || 第 i 个\n>>> 输入：—\n<<< 输出：—
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 12/18 句 · 本次运行执行 162 次\nif (sv != 0.0) { || 非零才保留\n>>> 输入：—\n<<< 输出：—
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 13/18 句 · 本次运行执行 162 次\ntrunced_sv_info.emplace_back(std::make_tuple(sv, idx, i, sv * sv)); || 记录 (σ, 块号, 块内序号, σ²)\n>>> 输入：—\n<<< 输出：(0.9, 2, 0, 0.81)
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 14/18 句 · 本次运行执行 16 次\nsize_t total_sv_size = trunced_sv_info.size(); || 非零奇异值总数\n>>> 输入：—\n<<< 输出：如 16
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 15/18 句 · 本次运行执行 16 次\nif (total_sv_size <= Dmin_) { || 不超过 Dmin\n>>> 输入：16 ≤ 16\n<<< 输出：是
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 16/18 句 · 本次运行执行 16 次\n*pactual_trunc_err_ = 0.0; || 截断误差 0\n>>> 输入：—\n<<< 输出：0.0
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 17/18 句 · 本次运行执行 16 次\n*pD_ = total_sv_size; || D = 全部\n>>> 输入：—\n<<< 输出：16
+F419 qlten::TensorSVDExecutor<double, U1QN>::CalcTruncedSVInfo_ · 第 18/18 句 · 本次运行执行 16 次\nreturn trunced_sv_info; || 返回（不必排序截断）\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.61 qlten::TensorSVDExecutor<double, U1QN>::ConstructSVDResTens_(…)
+> F420 · qlten/tensor_manipulation/ten_decomp/ten_svd.h:415-423 · 调用深度 23
+> ConstructSVDResTens_
+F420 qlten::TensorSVDExecutor<double, U1QN>::ConstructSVDResTens_ · 第 1/4 句 · 本次运行执行 16 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F420 qlten::TensorSVDExecutor<double, U1QN>::ConstructSVDResTens_ · 第 2/4 句 · 本次运行执行 16 次\nauto idx_s_data_blk_info_map = GenIdxSDataBlkInfoMap(trunced_sv_info); || 每个矩阵块保留了哪些奇异值 → S 的块信息\n>>> 输入：—\n<<< 输出：—
+F420 qlten::TensorSVDExecutor<double, U1QN>::ConstructSVDResTens_ · 第 3/4 句 · 本次运行执行 16 次\nauto u_vt_data_blks_info = CreateSVDResTens_(idx_s_data_blk_info_map); || 建 U、V† 的指标和块结构\n>>> 输入：—\n<<< 输出：—
+F420 qlten::TensorSVDExecutor<double, U1QN>::ConstructSVDResTens_ · 第 4/4 句 · 本次运行执行 16 次\nFillSVDResTens_(\n    idx_raw_data_svd_res,\n    idx_s_data_blk_info_map,\n    u_vt_data_blks_info\n); || 填入数据\n>>> 输入：—\n<<< 输出：U、S、V† 完成
+
+@ DMRG 3.62 qlten::GenIdxSDataBlkInfoMap(…)
+> F421 · qlten/tensor_manipulation/ten_decomp/ten_svd.h:364-390 · 调用深度 24
+> GenIdxSDataBlkInfoMap：把保留的奇异值按所属矩阵块分组，每组成为 S 的一个对角块
+F421 qlten::GenIdxSDataBlkInfoMap · 第 1/19 句 · 本次运行执行 16 次\n) { || 函数开始\n>>> 输入：[(σ,块2,0),(σ,块2,1),(σ,块3,0)]\n<<< 输出：{2:(块坐标0,维度2), 3:(1,1)}
+F421 qlten::GenIdxSDataBlkInfoMap · 第 2/19 句 · 本次运行执行 16 次\nstd::map < size_t, SDataBlkInfo > idx_s_data_blk_info_map; || 结果\n>>> 输入：—\n<<< 输出：{}
+F421 qlten::GenIdxSDataBlkInfoMap · 第 3/19 句 · 本次运行执行 16 次\nsize_t blk_coor = 0; || S 的块坐标\n>>> 输入：—\n<<< 输出：0
+F421 qlten::GenIdxSDataBlkInfoMap · 第 4/19 句 · 本次运行执行 16 次\nstd::vector<QLTEN_Double> svs; || 当前组的奇异值\n>>> 输入：—\n<<< 输出：—
+F421 qlten::GenIdxSDataBlkInfoMap · 第 5/19 句 · 本次运行执行 16 次\nstd::vector<size_t> mat_dims; || 当前组的块内序号\n>>> 输入：—\n<<< 输出：—
+F421 qlten::GenIdxSDataBlkInfoMap · 第 6/19 句 · 本次运行执行 16 次\nsize_t blk_dim = 0; || 当前组大小\n>>> 输入：—\n<<< 输出：0
+F421 qlten::GenIdxSDataBlkInfoMap · 第 7/19 句 · 本次运行执行 16 次\nauto total_sv_size = trunced_sv_info.size(); || 总数\n>>> 输入：—\n<<< 输出：—
+F421 qlten::GenIdxSDataBlkInfoMap · 第 8/19 句 · 本次运行执行 178 次\nfor (size_t i = 0; i < total_sv_size; ++i) { || 遍历\n>>> 输入：—\n<<< 输出：—
+F421 qlten::GenIdxSDataBlkInfoMap · 第 9/19 句 · 本次运行执行 162 次\nsvs.push_back(std::get<0>(trunced_sv_info[i])); || 奇异值\n>>> 输入：—\n<<< 输出：—
+F421 qlten::GenIdxSDataBlkInfoMap · 第 10/19 句 · 本次运行执行 162 次\nmat_dims.push_back(std::get<2>(trunced_sv_info[i])); || 块内序号\n>>> 输入：—\n<<< 输出：—
+F421 qlten::GenIdxSDataBlkInfoMap · 第 11/19 句 · 本次运行执行 162 次\nblk_dim += 1; || 大小 +1\n>>> 输入：—\n<<< 输出：—
+F421 qlten::GenIdxSDataBlkInfoMap · 第 12/19 句 · 本次运行执行 162 次\nauto idx = std::get<1>(trunced_sv_info[i]); || 所属块\n>>> 输入：—\n<<< 输出：—
+F421 qlten::GenIdxSDataBlkInfoMap · 第 13/19 句 · 本次运行执行 162 次\nif (\n    (i == total_sv_size - 1) \|\|\n        (idx != std::get<1>(trunced_sv_info[i + 1]))\n    ) { || 最后一个，或下一个属于另一个块 ⇒ 结束一组\n>>> 输入：—\n<<< 输出：66 次
+F421 qlten::GenIdxSDataBlkInfoMap · 第 14/19 句 · 本次运行执行 66 次\nidx_s_data_blk_info_map[\n    idx\n] = SDataBlkInfo(blk_coor, blk_dim, svs, mat_dims); || 记录这一组\n>>> 输入：—\n<<< 输出：—
+F421 qlten::GenIdxSDataBlkInfoMap · 第 15/19 句 · 本次运行执行 66 次\nblk_coor += 1; || 块坐标 +1\n>>> 输入：—\n<<< 输出：—
+F421 qlten::GenIdxSDataBlkInfoMap · 第 16/19 句 · 本次运行执行 66 次\nblk_dim = 0; || 重置大小\n>>> 输入：—\n<<< 输出：—
+F421 qlten::GenIdxSDataBlkInfoMap · 第 17/19 句 · 本次运行执行 66 次\nsvs.clear(); || 清空\n>>> 输入：—\n<<< 输出：—
+F421 qlten::GenIdxSDataBlkInfoMap · 第 18/19 句 · 本次运行执行 66 次\nmat_dims.clear(); || 清空\n>>> 输入：—\n<<< 输出：—
+F421 qlten::GenIdxSDataBlkInfoMap · 第 19/19 句 · 本次运行执行 16 次\nreturn idx_s_data_blk_info_map; || 返回\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.63 qlten::SDataBlkInfo::SDataBlkInfo(…)
+> F422 · qlten/tensor_manipulation/ten_decomp/ten_svd.h:49-52 · 调用深度 26
+> SDataBlkInfo 构造：S 的一个对角块（块坐标、维度、奇异值、在原矩阵中的列号）
+F422 qlten::SDataBlkInfo::SDataBlkInfo · 第 1/1 句 · 本次运行执行 66 次\n) : blk_coor(blk_coor),\n    blk_dim(blk_dim),\n    svs(svs),\n    mat_dims(mat_dims) {} || 保存\n>>> 输入：(0, 2, [0.9,0.4], [0,1])\n<<< 输出：—
+
+@ DMRG 3.64 qlten::SDataBlkInfo::SDataBlkInfo()
+> F423 · qlten/tensor_manipulation/ten_decomp/ten_svd.h:42-42 · 调用深度 34
+> SDataBlkInfo 默认构造
+F423 qlten::SDataBlkInfo::SDataBlkInfo · 第 1/1 句 · 本次运行执行 66 次\nSDataBlkInfo(void) = default; || 空\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.65 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_(…)
+> F424 · qlten/tensor_manipulation/ten_decomp/ten_svd.h:447-511 · 调用深度 24
+> CreateSVDResTens_：U 的腿 = 左腿 + 中间腿(OUT)；V† = 中间腿(IN) + 右腿；S = (IN, OUT) 对角
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 1/34 句 · 本次运行执行 16 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：(U 块信息, V† 块信息)
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 2/34 句 · 本次运行执行 16 次\nauto mid_qnscts = GenMidQNSects(\n    idx_ten_decomp_data_blk_mat_map_,\n    idx_s_data_blk_info_map\n); || 中间腿量子数块：每组保留奇异值一块\n>>> 输入：—\n<<< 输出：[(Sz=-1,4),(0,8),(+1,4)] 之类
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 3/34 句 · 本次运行执行 16 次\nauto mid_index_out = Index<QNT>(mid_qnscts, TenIndexDirType::OUT); || OUT 方向\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 4/34 句 · 本次运行执行 16 次\nauto mid_index_in = InverseIndex(mid_index_out); || IN 方向\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 5/34 句 · 本次运行执行 16 次\nauto t_indexes = pt_->GetIndexes(); || θ 的指标\n>>> 输入：—\n<<< 输出：[l, p1, p2, r]
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 6/34 句 · 本次运行执行 16 次\nIndexVec<QNT> u_indexes(t_indexes.begin(), t_indexes.begin() + ldims_); || U 取前 2 条腿\n>>> 输入：—\n<<< 输出：[l, p1]
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 7/34 句 · 本次运行执行 16 次\nu_indexes.push_back(mid_index_out); || 加中间腿\n>>> 输入：—\n<<< 输出：[l, p1, mid]
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 8/34 句 · 本次运行执行 16 次\n(*pu_) = QLTensor<TenElemT, QNT>(std::move(u_indexes)); || 建空 U\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 9/34 句 · 本次运行执行 16 次\nIndexVec<QNT> vt_indexes{mid_index_in}; || V† 以中间腿开头\n>>> 输入：—\n<<< 输出：[mid]
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 10/34 句 · 本次运行执行 16 次\nvt_indexes.insert(\n    vt_indexes.end(),\n    t_indexes.begin() + ldims_, t_indexes.end()\n); || 加剩余腿\n>>> 输入：—\n<<< 输出：[mid, p2, r]
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 11/34 句 · 本次运行执行 16 次\n(*pvt_) = QLTensor<TenElemT, QNT>(std::move(vt_indexes)); || 建空 V†\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 12/34 句 · 本次运行执行 16 次\nIndexVec<QNT> s_indexes{mid_index_in, mid_index_out}; || S 的指标\n>>> 输入：—\n<<< 输出：[mid_in, mid_out]
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 13/34 句 · 本次运行执行 16 次\n(*ps_) = QLTensor<QLTEN_Double, QNT>(std::move(s_indexes)); || 建空 S（实数）\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 14/34 句 · 本次运行执行 16 次\nUVtDataBlkInfoVec u_data_blks_info, vt_data_blks_info; || 块信息\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 15/34 句 · 本次运行执行 66 次\nfor (auto &idx_s_data_blk_info : idx_s_data_blk_info_map) { || 遍历 S 的块\n>>> 输入：—\n<<< 输出：66 次（共）
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 16/34 句 · 本次运行执行 66 次\nauto data_blk_mat_idx = idx_s_data_blk_info.first; || 矩阵块号\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 17/34 句 · 本次运行执行 66 次\nauto s_data_blk_info = idx_s_data_blk_info.second; || 块信息\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 18/34 句 · 本次运行执行 66 次\nauto blk_coor = s_data_blk_info.blk_coor; || 块坐标\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 19/34 句 · 本次运行执行 66 次\nauto blk_dim = s_data_blk_info.blk_dim; || 块维度\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 20/34 句 · 本次运行执行 66 次\nauto mat_dims = s_data_blk_info.mat_dims; || 保留的列号\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 21/34 句 · 本次运行执行 66 次\nauto data_blk_mat = idx_ten_decomp_data_blk_mat_map_.at(data_blk_mat_idx); || 矩阵块\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 22/34 句 · 本次运行执行 66 次\nps_->GetBlkSparDataTen().DataBlkInsert({blk_coor, blk_coor}, false); || S 插入对角块\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 23/34 句 · 本次运行执行 108 次\nfor (auto &row_sct : data_blk_mat.row_scts) { || 每个行段 → U 的一个块\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 24/34 句 · 本次运行执行 108 次\nCoorsT u_data_blk_coors(std::get<0>(row_sct)); || 左半坐标\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 25/34 句 · 本次运行执行 108 次\nu_data_blk_coors.push_back(blk_coor); || + 中间块坐标\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 26/34 句 · 本次运行执行 108 次\npu_->GetBlkSparDataTen().DataBlkInsert(u_data_blk_coors, false); || 插入 U\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 27/34 句 · 本次运行执行 108 次\nu_data_blks_info.push_back(\n    UVtDataBlkInfo(\n        u_data_blk_coors,\n        data_blk_mat_idx, std::get<1>(row_sct),\n        std::get<2>(row_sct), blk_dim\n    )\n); || 记录拷贝信息\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 28/34 句 · 本次运行执行 108 次\nfor (auto &col_sct : data_blk_mat.col_scts) { || 每个列段 → V† 的一个块\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 29/34 句 · 本次运行执行 108 次\nCoorsT vt_data_blk_coors{blk_coor}; || 以中间块坐标开头\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 30/34 句 · 本次运行执行 108 次\nauto rpart_blk_coors = std::get<0>(col_sct); || 右半坐标\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 31/34 句 · 本次运行执行 108 次\nvt_data_blk_coors.insert(\n    vt_data_blk_coors.end(),\n    rpart_blk_coors.begin(), rpart_blk_coors.end()\n); || 拼起来\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 32/34 句 · 本次运行执行 108 次\npvt_->GetBlkSparDataTen().DataBlkInsert(vt_data_blk_coors, false); || 插入 V†\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 33/34 句 · 本次运行执行 108 次\nvt_data_blks_info.push_back(\n    UVtDataBlkInfo(\n        vt_data_blk_coors,\n        data_blk_mat_idx, std::get<1>(col_sct),\n        blk_dim, std::get<2>(col_sct)\n    )\n); || 记录\n>>> 输入：—\n<<< 输出：—
+F424 qlten::TensorSVDExecutor<double, U1QN>::CreateSVDResTens_ · 第 34/34 句 · 本次运行执行 16 次\nreturn std::make_pair(u_data_blks_info, vt_data_blks_info); || 返回\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.66 std::vector<qlten::QNSector<U1QN>, std::allocator<qlten::QNSector<U1QN>>> qlten::GenMidQNSects<U1QN>(…)
+> F425 · qlten/tensor_manipulation/ten_decomp/ten_svd.h:429-442 · 调用深度 25
+> GenMidQNSects（SVD 版本）：中间腿的维度 = 截断后保留的个数
+F425 std::vector<qlten::QNSector<U1QN>, std::allocator<qlten::QNSector<U1QN>>> qlten::GenMidQNSects<U1QN> · 第 1/7 句 · 本次运行执行 16 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F425 std::vector<qlten::QNSector<U1QN>, std::allocator<qlten::QNSector<U1QN>>> qlten::GenMidQNSects<U1QN> · 第 2/7 句 · 本次运行执行 16 次\nQNSectorVec<QNT> mid_qnscts; || 结果\n>>> 输入：—\n<<< 输出：—
+F425 std::vector<qlten::QNSector<U1QN>, std::allocator<qlten::QNSector<U1QN>>> qlten::GenMidQNSects<U1QN> · 第 3/7 句 · 本次运行执行 16 次\nmid_qnscts.reserve(idx_s_data_blk_info_map.size()); || 预留\n>>> 输入：—\n<<< 输出：—
+F425 std::vector<qlten::QNSector<U1QN>, std::allocator<qlten::QNSector<U1QN>>> qlten::GenMidQNSects<U1QN> · 第 4/7 句 · 本次运行执行 66 次\nfor (auto &idx_s_data_blk_info : idx_s_data_blk_info_map) { || 遍历 S 块\n>>> 输入：—\n<<< 输出：—
+F425 std::vector<qlten::QNSector<U1QN>, std::allocator<qlten::QNSector<U1QN>>> qlten::GenMidQNSects<U1QN> · 第 5/7 句 · 本次运行执行 66 次\nauto idx = idx_s_data_blk_info.first; || 矩阵块号\n>>> 输入：—\n<<< 输出：—
+F425 std::vector<qlten::QNSector<U1QN>, std::allocator<qlten::QNSector<U1QN>>> qlten::GenMidQNSects<U1QN> · 第 6/7 句 · 本次运行执行 66 次\nmid_qnscts.push_back(\n    QNSector<QNT>(\n        idx_data_blk_mat_map.at(idx).mid_qn,\n        idx_s_data_blk_info.second.blk_dim\n    )\n); || (mid_qn, 保留数)\n>>> 输入：—\n<<< 输出：(0, 8)
+F425 std::vector<qlten::QNSector<U1QN>, std::allocator<qlten::QNSector<U1QN>>> qlten::GenMidQNSects<U1QN> · 第 7/7 句 · 本次运行执行 16 次\nreturn mid_qnscts; || 返回\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.67 qlten::UVtDataBlkInfo::UVtDataBlkInfo(…)
+> F426 · qlten/tensor_manipulation/ten_decomp/ten_svd.h:68-71 · 调用深度 26
+> UVtDataBlkInfo 构造
+F426 qlten::UVtDataBlkInfo::UVtDataBlkInfo · 第 1/1 句 · 本次运行执行 216 次\n) : blk_coors(blk_coors),\n    data_blk_mat_idx(data_blk_mat_idx),\n    offset(offset),\n    m(m), n(n) {} || 保存 (块坐标, 矩阵块号, 偏移, m, n)\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.68 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_(…)
+> F427 · qlten/tensor_manipulation/ten_decomp/ten_svd.h:518-559 · 调用深度 24
+> FillSVDResTens_：S 对角写奇异值；U 取保留的列，V† 取保留的行
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 1/19 句 · 本次运行执行 16 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 2/19 句 · 本次运行执行 16 次\nps_->GetBlkSparDataTen().Allocate(true);    // Initialize memory to 0 here || S 分配并清零\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 3/19 句 · 本次运行执行 16 次\nsize_t s_coor = 0; || 对角坐标\n>>> 输入：—\n<<< 输出：0
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 4/19 句 · 本次运行执行 66 次\nfor (auto &idx_s_data_blk_info : idx_s_data_blk_info_map) { || 遍历 S 块\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 5/19 句 · 本次运行执行 66 次\nauto s_data_blk_info = idx_s_data_blk_info.second; || 块信息\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 6/19 句 · 本次运行执行 228 次\nfor (size_t i = 0; i < s_data_blk_info.blk_dim; ++i) { || 块内每个奇异值\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 7/19 句 · 本次运行执行 162 次\nps_->SetElem({s_coor, s_coor}, s_data_blk_info.svs[i]); || S(c,c)=σ\n>>> 输入：—\n<<< 输出：S(0,0)=0.9
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 8/19 句 · 本次运行执行 162 次\ns_coor += 1; || 坐标 +1\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 9/19 句 · 本次运行执行 16 次\nassert(s_coor == ps_->GetShape()[0]); || 维度对上（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 10/19 句 · 本次运行执行 16 次\npu_->GetBlkSparDataTen().Allocate(); || U 分配\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 11/19 句 · 本次运行执行 16 次\nauto u_data_blks_info = u_vt_data_blks_info.first; || U 块信息\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 12/19 句 · 本次运行执行 108 次\nfor (auto u_data_blk_info : u_data_blks_info) { || 遍历\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 13/19 句 · 本次运行执行 108 次\nauto svd_res = idx_svd_res_map.at(u_data_blk_info.data_blk_mat_idx); || 对应 SVD 结果\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 14/19 句 · 本次运行执行 108 次\npu_->GetBlkSparDataTen().DataBlkCopySVDUdata(\n    u_data_blk_info.blk_coors,\n    u_data_blk_info.m,\n    u_data_blk_info.n,\n    u_data_blk_info.offset,\n    svd_res.u, svd_res.m, svd_res.k,\n    idx_s_data_blk_info_map.at(u_data_blk_info.data_blk_mat_idx).mat_dims\n); || 拷 U 的保留列\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 15/19 句 · 本次运行执行 16 次\npvt_->GetBlkSparDataTen().Allocate(); || V† 分配\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 16/19 句 · 本次运行执行 16 次\nauto vt_data_blks_info = u_vt_data_blks_info.second; || V† 块信息\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 17/19 句 · 本次运行执行 108 次\nfor (auto &vt_data_blk_info : vt_data_blks_info) { || 遍历\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 18/19 句 · 本次运行执行 108 次\nauto svd_res = idx_svd_res_map.at(vt_data_blk_info.data_blk_mat_idx); || 对应 SVD 结果\n>>> 输入：—\n<<< 输出：—
+F427 qlten::TensorSVDExecutor<double, U1QN>::FillSVDResTens_ · 第 19/19 句 · 本次运行执行 108 次\npvt_->GetBlkSparDataTen().DataBlkCopySVDVtData(\n    vt_data_blk_info.blk_coors,\n    vt_data_blk_info.m,\n    vt_data_blk_info.n,\n    vt_data_blk_info.offset,\n    svd_res.vt, svd_res.k, svd_res.n,\n    idx_s_data_blk_info_map.at(vt_data_blk_info.data_blk_mat_idx).mat_dims\n); || 拷 V† 的保留行\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.69 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDUdata(…)
+> F428 · qlten/qltensor/blk_spar_data_ten/data_blk_operations.h:935-957 · 调用深度 25
+> DataBlkCopySVDUdata：从 u 中取出行段、只拷保留的列
+F428 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDUdata · 第 1/10 句 · 本次运行执行 108 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F428 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDUdata · 第 2/10 句 · 本次运行执行 108 次\nassert(kept_cols.size() == mat_n); || 列数一致（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F428 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDUdata · 第 3/10 句 · 本次运行执行 108 次\nauto blk_idx = BlkCoorsToBlkIdx(blk_coors); || 块号\n>>> 输入：—\n<<< 输出：—
+F428 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDUdata · 第 4/10 句 · 本次运行执行 108 次\nauto data = pactual_raw_data_ + blk_idx_data_blk_map_[blk_idx].data_offset; || 目标地址\n>>> 输入：—\n<<< 输出：—
+F428 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDUdata · 第 5/10 句 · 本次运行执行 108 次\n#ifndef USE_GPU || （CPU 版本）\n>>> 输入：—\n<<< 输出：—
+F428 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDUdata · 第 6/10 句 · 本次运行执行 108 次\nsize_t data_idx = 0; || 写位置\n>>> 输入：—\n<<< 输出：0
+F428 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDUdata · 第 7/10 句 · 本次运行执行 340 次\nfor (size_t i = 0; i < mat_m; ++i) { || 行\n>>> 输入：—\n<<< 输出：—
+F428 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDUdata · 第 8/10 句 · 本次运行执行 960 次\nfor (size_t j = 0; j < mat_n; ++j) { || 列\n>>> 输入：—\n<<< 输出：—
+F428 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDUdata · 第 9/10 句 · 本次运行执行 728 次\ndata[data_idx] = u[(row_offset + i) * u_n + kept_cols[j]]; || data = u[行偏移+i][kept_cols[j]]\n>>> 输入：—\n<<< 输出：—
+F428 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDUdata · 第 10/10 句 · 本次运行执行 728 次\ndata_idx++; || 下一个\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.70 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDVtData(…)
+> F429 · qlten/qltensor/blk_spar_data_ten/data_blk_operations.h:965-977 · 调用深度 25
+> DataBlkCopySVDVtData：取保留的行、列段部分
+F429 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDVtData · 第 1/6 句 · 本次运行执行 108 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F429 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDVtData · 第 2/6 句 · 本次运行执行 108 次\nassert(kept_rows.size() == mat_m); || 行数一致（Release 下关闭）\n>>> 输入：—\n<<< 输出：—
+F429 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDVtData · 第 3/6 句 · 本次运行执行 108 次\nauto blk_idx = BlkCoorsToBlkIdx(blk_coors); || 块号\n>>> 输入：—\n<<< 输出：—
+F429 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDVtData · 第 4/6 句 · 本次运行执行 108 次\nauto data = pactual_raw_data_ + blk_idx_data_blk_map_[blk_idx].data_offset; || 目标地址\n>>> 输入：—\n<<< 输出：—
+F429 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDVtData · 第 5/6 句 · 本次运行执行 408 次\nfor (size_t i = 0; i < mat_m; ++i) { || 逐行\n>>> 输入：—\n<<< 输出：—
+F429 qlten::BlockSparseDataTensor<double, U1QN>::DataBlkCopySVDVtData · 第 6/6 句 · 本次运行执行 300 次\nqlten::QLMemcpy(\n    data + (i * mat_n),\n    vt + (kept_rows[i] * vt_n + col_offset),\n    mat_n * sizeof(ElemT)\n); || 拷 vt[kept_rows[i]] 的 col_offset 起 mat_n 个\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.71 void qlten::DeleteDataBlkMatSvdResMap<double>(…)
+> F430 · qlten/qltensor/blk_spar_data_ten/raw_data_operation_tasks.h:297-308 · 调用深度 23
+> DeleteDataBlkMatSvdResMap：释放 u、s、vt
+F430 void qlten::DeleteDataBlkMatSvdResMap<double> · 第 1/9 句 · 本次运行执行 16 次\n) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F430 void qlten::DeleteDataBlkMatSvdResMap<double> · 第 2/9 句 · 本次运行执行 66 次\nfor (\n  auto &idx_svd_res: idx_svd_res_map) { || 遍历\n>>> 输入：—\n<<< 输出：—
+F430 void qlten::DeleteDataBlkMatSvdResMap<double> · 第 3/9 句 · 本次运行执行 66 次\nauto svd_res = idx_svd_res.second; || 结果\n>>> 输入：—\n<<< 输出：—
+F430 void qlten::DeleteDataBlkMatSvdResMap<double> · 第 4/9 句 · 本次运行执行 66 次\nqlten::QLFree(svd_res.u); || 释放 u\n>>> 输入：—\n<<< 输出：—
+F430 void qlten::DeleteDataBlkMatSvdResMap<double> · 第 5/9 句 · 本次运行执行 66 次\nsvd_res.u = nullptr; || 置空\n>>> 输入：—\n<<< 输出：—
+F430 void qlten::DeleteDataBlkMatSvdResMap<double> · 第 6/9 句 · 本次运行执行 66 次\nqlten::QLFree(svd_res.s); || 释放 s\n>>> 输入：—\n<<< 输出：—
+F430 void qlten::DeleteDataBlkMatSvdResMap<double> · 第 7/9 句 · 本次运行执行 66 次\nsvd_res.s = nullptr; || 置空\n>>> 输入：—\n<<< 输出：—
+F430 void qlten::DeleteDataBlkMatSvdResMap<double> · 第 8/9 句 · 本次运行执行 66 次\nqlten::QLFree(svd_res.vt); || 释放 vt\n>>> 输入：—\n<<< 输出：—
+F430 void qlten::DeleteDataBlkMatSvdResMap<double> · 第 9/9 句 · 本次运行执行 66 次\nsvd_res.vt = nullptr; || 置空\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.72 qlten::TensorSVDExecutor<double, U1QN>::~TensorSVDExecutor()
+> F431 · qlten/tensor_manipulation/ten_decomp/ten_svd.h:97-97 · 调用深度 23
+> TensorSVDExecutor 析构
+F431 qlten::TensorSVDExecutor<double, U1QN>::~TensorSVDExecutor · 第 1/1 句 · 本次运行执行 16 次\n~TensorSVDExecutor(void) = default; || 默认\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.73 double qlmps::MeasureEE<Tensor>(Tensor const&, unsigned long)
+> F432 · qlmps/algorithm/vmps/two_site_update_finite_vmps_impl.h:39-49 · 调用深度 21
+> MeasureEE：冯·诺依曼纠缠熵 S = −Σ p ln p，其中 p = σ²
+F432 double qlmps::MeasureEE<Tensor> · 第 1/9 句 · 本次运行执行 16 次\ninline double MeasureEE(const DTenT &s, const size_t sdim) { || 函数开始\n>>> 输入：σ=[0.9, 0.436]\n<<< 输出：0.4569…
+F432 double qlmps::MeasureEE<Tensor> · 第 2/9 句 · 本次运行执行 16 次\ndouble ee = 0; || 累加器\n>>> 输入：—\n<<< 输出：0
+F432 double qlmps::MeasureEE<Tensor> · 第 3/9 句 · 本次运行执行 16 次\ndouble p; || p\n>>> 输入：—\n<<< 输出：—
+F432 double qlmps::MeasureEE<Tensor> · 第 4/9 句 · 本次运行执行 16 次\ndouble singular_value; || σ\n>>> 输入：—\n<<< 输出：—
+F432 double qlmps::MeasureEE<Tensor> · 第 5/9 句 · 本次运行执行 178 次\nfor (size_t i = 0; i < sdim; ++i) { || 遍历 D 个奇异值\n>>> 输入：—\n<<< 输出：—
+F432 double qlmps::MeasureEE<Tensor> · 第 6/9 句 · 本次运行执行 162 次\nsingular_value = s(i, i); || 取对角元\n>>> 输入：—\n<<< 输出：0.9
+F432 double qlmps::MeasureEE<Tensor> · 第 7/9 句 · 本次运行执行 162 次\np = singular_value * singular_value; || p=σ²\n>>> 输入：—\n<<< 输出：0.81
+F432 double qlmps::MeasureEE<Tensor> · 第 8/9 句 · 本次运行执行 162 次\nee += (-p * std::log(p)); || 累加 −p ln p\n>>> 输入：—\n<<< 输出：+0.1707
+F432 double qlmps::MeasureEE<Tensor> · 第 9/9 句 · 本次运行执行 16 次\nreturn ee; || 返回\n>>> 输入：—\n<<< 输出：中心键约 0.7209
+
+@ DMRG 3.74 Tensor::QLTensorElementAccessDeref Tensor::operator()<unsigned long>(unsigned long, unsigned long const) const
+> F433 · qlten/qltensor/qltensor_impl.h:256-261 · 调用深度 22
+> QLTensor::operator()(i, j) const：生成访问代理
+F433 Tensor::QLTensorElementAccessDeref Tensor::operator · 第 1/2 句 · 本次运行执行 162 次\n) const { || 函数开始\n>>> 输入：(3,3)\n<<< 输出：—
+F433 Tensor::QLTensorElementAccessDeref Tensor::operator · 第 2/2 句 · 本次运行执行 162 次\nreturn QLTensorElementAccessDeref(\n    *this,\n    {coor0, static_cast<size_t>(other_coors)...}\n); || 返回坐标 {3,3} 的代理\n>>> 输入：—\n<<< 输出：S(3,3)
+
+@ DMRG 3.75 qlmps::DMRGExecutor<double, U1QN>::DumpRelatedTensSweep_()
+> F434 · qlmps/algorithm/dmrg/dmrg_impl.h:344-372 · 调用深度 20
+> DumpRelatedTensSweep_：一步结束后把不再需要的张量和新环境写回磁盘
+F434 qlmps::DMRGExecutor<double, U1QN>::DumpRelatedTensSweep_ · 第 1/12 句 · 本次运行执行 16 次\nvoid DMRGExecutor<TenElemT, QNT>::DumpRelatedTensSweep_() { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F434 qlmps::DMRGExecutor<double, U1QN>::DumpRelatedTensSweep_ · 第 2/12 句 · 本次运行执行 16 次\nlopg_vec_[l_site_].clear(); || 释放旧左环境\n>>> 输入：—\n<<< 输出：—
+F434 qlmps::DMRGExecutor<double, U1QN>::DumpRelatedTensSweep_ · 第 3/12 句 · 本次运行执行 16 次\nropg_vec_[(N_ - 1) - r_site_].clear(); || 释放旧右环境\n>>> 输入：—\n<<< 输出：—
+F434 qlmps::DMRGExecutor<double, U1QN>::DumpRelatedTensSweep_ · 第 4/12 句 · 本次运行执行 16 次\nswitch (dir_) { || 按方向\n>>> 输入：—\n<<< 输出：—
+F434 qlmps::DMRGExecutor<double, U1QN>::DumpRelatedTensSweep_ · 第 5/12 句 · 本次运行执行 8 次\ncase 'r': || 向右\n>>> 输入：—\n<<< 输出：—
+F434 qlmps::DMRGExecutor<double, U1QN>::DumpRelatedTensSweep_ · 第 6/12 句 · 本次运行执行 8 次\nmps_.DumpTen(\n    l_site_,\n    GenMPSTenName(sweep_params.mps_path, l_site_),\n    true\n); || 左格点 U 存盘并释放（右格点留在内存给下一步）\n>>> 输入：—\n<<< 输出：mps_heis/mps_ten2.qlten
+F434 qlmps::DMRGExecutor<double, U1QN>::DumpRelatedTensSweep_ · 第 7/12 句 · 本次运行执行 8 次\nWriteOperatorGroup("l", r_site_, lopg_vec_[r_site_], sweep_params.temp_path); || 新左环境 L_{r} 存盘\n>>> 输入：—\n<<< 输出：tmp_heis/l…3…
+F434 qlmps::DMRGExecutor<double, U1QN>::DumpRelatedTensSweep_ · 第 8/12 句 · 本次运行执行 8 次\nbreak; || 跳出\n>>> 输入：—\n<<< 输出：—
+F434 qlmps::DMRGExecutor<double, U1QN>::DumpRelatedTensSweep_ · 第 9/12 句 · 本次运行执行 8 次\ncase 'l': || 向左\n>>> 输入：—\n<<< 输出：—
+F434 qlmps::DMRGExecutor<double, U1QN>::DumpRelatedTensSweep_ · 第 10/12 句 · 本次运行执行 8 次\nmps_.DumpTen(\n    r_site_,\n    GenMPSTenName(sweep_params.mps_path, r_site_),\n    true\n); || 右格点 V† 存盘并释放\n>>> 输入：—\n<<< 输出：—
+F434 qlmps::DMRGExecutor<double, U1QN>::DumpRelatedTensSweep_ · 第 11/12 句 · 本次运行执行 8 次\nWriteOperatorGroup("r", N_ - 1 - l_site_, ropg_vec_[N_ - 1 - l_site_], sweep_params.temp_path); || 新右环境存盘\n>>> 输入：—\n<<< 输出：—
+F434 qlmps::DMRGExecutor<double, U1QN>::DumpRelatedTensSweep_ · 第 12/12 句 · 本次运行执行 8 次\nbreak; || 跳出\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.76 qlten::Timer::PrintElapsed(unsigned long)
+> F435 · qlten/utility/timer.h:78-90 · 调用深度 -143
+> Timer::PrintElapsed
+F435 qlten::Timer::PrintElapsed · 第 1/8 句 · 本次运行执行 4 次\ndouble PrintElapsed(std::size_t precision = 5) { || 函数开始\n>>> 输入：—\n<<< 输出：秒
+F435 qlten::Timer::PrintElapsed · 第 2/8 句 · 本次运行执行 4 次\nauto elapsed_time = Elapsed(); || 已用时\n>>> 输入：—\n<<< 输出：0.06
+F435 qlten::Timer::PrintElapsed · 第 3/8 句 · 本次运行执行 4 次\nstd::cout << "[timing]"; || 前缀\n>>> 输入：—\n<<< 输出："[timing]"
+F435 qlten::Timer::PrintElapsed · 第 4/8 句 · 本次运行执行 4 次\nif (notes_ == "") { || 无备注（未进入）\n>>> 输入：—\n<<< 输出：—
+F435 qlten::Timer::PrintElapsed · 第 5/8 句 · 本次运行执行 4 次\n} else { || 否则\n>>> 输入：—\n<<< 输出：—
+F435 qlten::Timer::PrintElapsed · 第 6/8 句 · 本次运行执行 4 次\nstd::cout << " " << notes_ << " "; || 打印备注\n>>> 输入：—\n<<< 输出：" sweep "
+F435 qlten::Timer::PrintElapsed · 第 7/8 句 · 本次运行执行 4 次\nstd::cout << std::setw(precision + 3) << std::setprecision(precision)\n          << std::fixed << elapsed_time\n          << std::endl; || 打印时间\n>>> 输入：—\n<<< 输出："0.06012"
+F435 qlten::Timer::PrintElapsed · 第 8/8 句 · 本次运行执行 4 次\nreturn elapsed_time; || 返回\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.77 qlmps::DMRGExecutor<double, U1QN>::DMRGPostProcess_()
+> F436 · qlmps/algorithm/dmrg/dmrg_impl.h:460-470 · 调用深度 -515
+> DMRGPostProcess_：把正则中心从 left+1 移到 0，存盘
+F436 qlmps::DMRGExecutor<double, U1QN>::DMRGPostProcess_ · 第 1/9 句 · 本次运行执行 1 次\nvoid DMRGExecutor<TenElemT, QNT>::DMRGPostProcess_() { || 函数开始\n>>> 输入：center=3\n<<< 输出：—
+F436 qlmps::DMRGExecutor<double, U1QN>::DMRGPostProcess_ · 第 2/9 句 · 本次运行执行 1 次\nsize_t center = left_boundary_ + 1; || 中心\n>>> 输入：—\n<<< 输出：3
+F436 qlmps::DMRGExecutor<double, U1QN>::DMRGPostProcess_ · 第 3/9 句 · 本次运行执行 1 次\nmps_.LoadTen(sweep_params.mps_path, center); || 读入\n>>> 输入：—\n<<< 输出：—
+F436 qlmps::DMRGExecutor<double, U1QN>::DMRGPostProcess_ · 第 4/9 句 · 本次运行执行 4 次\nfor (size_t site = center; site > 0; site--) { || site=3,2,1\n>>> 输入：—\n<<< 输出：3 次
+F436 qlmps::DMRGExecutor<double, U1QN>::DMRGPostProcess_ · 第 5/9 句 · 本次运行执行 3 次\nmps_.LoadTen(sweep_params.mps_path, site - 1); || 读左邻居\n>>> 输入：—\n<<< 输出：—
+F436 qlmps::DMRGExecutor<double, U1QN>::DMRGPostProcess_ · 第 6/9 句 · 本次运行执行 3 次\nmps_.RightCanonicalizeTen(site); || 右正则化 site，R 推到左边\n>>> 输入：—\n<<< 输出：—
+F436 qlmps::DMRGExecutor<double, U1QN>::DMRGPostProcess_ · 第 7/9 句 · 本次运行执行 3 次\nmps_.DumpTen(sweep_params.mps_path, site); || 存盘\n>>> 输入：—\n<<< 输出：—
+F436 qlmps::DMRGExecutor<double, U1QN>::DMRGPostProcess_ · 第 8/9 句 · 本次运行执行 1 次\nmps_.DumpTen(sweep_params.mps_path, 0); || 存第 0 个\n>>> 输入：—\n<<< 输出：—
+F436 qlmps::DMRGExecutor<double, U1QN>::DMRGPostProcess_ · 第 9/9 句 · 本次运行执行 1 次\nstd::cout << "Moved the center of MPS to 0." << std::endl; || 打印\n>>> 输入：—\n<<< 输出："Moved the center of MPS to 0."
+
+@ DMRG 3.78 qlmps::FiniteMPS<double, U1QN>::LoadTen(…)
+> F437 · qlmps/one_dim_tn/mps/finite_mps/finite_mps.h:111-113 · 调用深度 -514
+> FiniteMPS::LoadTen(路径, idx)
+F437 qlmps::FiniteMPS<double, U1QN>::LoadTen · 第 1/2 句 · 本次运行执行 4 次\nvoid LoadTen(const std::string &mps_path, const size_t idx) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F437 qlmps::FiniteMPS<double, U1QN>::LoadTen · 第 2/2 句 · 本次运行执行 4 次\nthis->LoadTen(idx, GenMPSTenName(mps_path, idx)); || 生成文件名并读入\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.79 qlmps::FiniteMPS<double, U1QN>::DumpTen(…)
+> F438 · qlmps/one_dim_tn/mps/finite_mps/finite_mps.h:115-117 · 调用深度 -514
+> FiniteMPS::DumpTen(路径, idx)
+F438 qlmps::FiniteMPS<double, U1QN>::DumpTen · 第 1/2 句 · 本次运行执行 4 次\nvoid DumpTen(const std::string &mps_path, const size_t idx) { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F438 qlmps::FiniteMPS<double, U1QN>::DumpTen · 第 2/2 句 · 本次运行执行 4 次\nthis->DumpTen(idx, GenMPSTenName(mps_path, idx)); || 生成文件名并写出（保留内存）\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.80 qlmps::DMRGExecutor<double, U1QN>::GetEnergy() const
+> F439 · qlmps/algorithm/dmrg/dmrg_impl.h:74-76 · 调用深度 -516
+> GetEnergy
+F439 qlmps::DMRGExecutor<double, U1QN>::GetEnergy · 第 1/2 句 · 本次运行执行 1 次\ndouble GetEnergy() const { || 函数开始\n>>> 输入：—\n<<< 输出：—
+F439 qlmps::DMRGExecutor<double, U1QN>::GetEnergy · 第 2/2 句 · 本次运行执行 1 次\nreturn e0_; || 返回最终能量\n>>> 输入：—\n<<< 输出：-3.374932598688
+
+@ DMRG 3.81 qlmps::DMRGExecutor<double, U1QN>::~DMRGExecutor()
+> F440 · qlmps/algorithm/dmrg/dmrg_impl.h:72-72 · 调用深度 -515
+> DMRGExecutor 析构
+F440 qlmps::DMRGExecutor<double, U1QN>::~DMRGExecutor · 第 1/1 句 · 本次运行执行 1 次\n~DMRGExecutor() = default; || 默认\n>>> 输入：—\n<<< 输出：—
+
+@ DMRG 3.82 速览 · qlmps/algo_mpi/dmrg/dmrg_mpi.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（1 个）
+qlmps/algo_mpi/dmrg/dmrg_mpi.h:19 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> inline QLTEN_Double FiniteDMRG( FiniteMPS<TenElemT, QNT> &mps, const MatReprMPO<QLTensor<TenElemT, QNT>> &mat_repr_mpo, const FiniteVMPSSweepParams &sweep_params, const MPI_Comm  || FiniteDMRG：源码里没有注释，看函数体。\n（函数体 16 行；开头：）\n  QLTEN_Double e0(0.0);\n  int mpi_size, rank;\n  MPI_Comm_rank(comm, &rank);\n  MPI_Comm_size(comm, &mpi_size);
+
+@ DMRG 3.83 速览 · qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（16 个）
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:31 · 这个函数做什么？\ndouble GetEnergy() const || GetEnergy：源码里没有注释，看函数体。\n（DMRGMPIMasterExecutor 的成员，函数体 1 行；开头：）\n  return e0_;
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:100 · 这个函数做什么？\nsweep_params(sweep_params), N_(mat_repr_mpo.size()), mps_(SiteVec<TenElemT, QNT>(mat_repr_mpo[0](0, 0).GetIndexes())), mat_repr_mpo_(mat_repr_mpo), lopg_vec_(N_), ropg_vec_(N_), dir_('r'), comm_(comm) || sweep_params：源码里没有注释，看函数体。\n（函数体 10 行；开头：）\n  MPI_Comm_size(comm, &mpi_size_);\n  MPI_Comm_rank(comm, &rank_);\n  worker_num_ = mpi_size_ - 1;\n  // Initial for MPS.
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:121 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::Execute() || Execute：源码里没有注释，看函数体。\n（函数体 16 行；开头：）\n  SetStatus(ExecutorStatus::EXEING);\n  assert(mps_.size() == mat_repr_mpo_.size());\n  MasterBroadcastOrder(program_start, rank_, comm_);\n  DMRGInit_();
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:143 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> double DMRGMPIMasterExecutor<TenElemT, QNT>::DMRGSweep_() || 按名字：扫描。\n（函数体 18 行；开头：）\n  dir_ = 'r';\n  //TODO : asynchronous IO\n  for (size_t i = left_boundary_; i < right_boundary_ - 1; ++i) {\n  l_site_ = i;
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:169 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::DMRGPostProcess_() || < Move center from left_boundary_ + 1 to 0\n（函数体 8 行；开头：）\n  size_t center = left_boundary_ + 1;\n  mps_.LoadTen(sweep_params.mps_path, center);\n  for (size_t site = center; site > 0; site--) {\n  mps_.LoadTen(sweep_params.mps_path, site - 1);
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:182 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> double DMRGMPIMasterExecutor<TenElemT, QNT>::TwoSiteUpdate_() || 按名字：两格点、更新、格点。\n（函数体 84 行；开头：）\n  Timer update_timer("two_site_dmrg_update");\n  const std::vector<std::vector<size_t>> init_state_ctrct_axes = {{2}, {0}};\n  const size_t svd_ldims = 2;\n  const size_t l_block_len = l_site_, r_block_len = N_ - 1 - r_site_;
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:277 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::SetEffectiveHamiltonianTerms_() || SetEffectiveHamiltonianTerms_：源码里没有注释，看函数体。\n（函数体 19 行；开头：）\n  hamiltonian_terms_.clear();\n  block_site_ops_.clear();\n  site_block_ops_.clear();\n  // in the sense of this function, we should set the block_site_ops_ and site_block_ops_ here
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:305 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::DumpRelatedTensSweep_() || 按名字：写盘、张量、扫描。\n（函数体 26 行；开头：）\n  #ifdef QLMPS_TIMING_MODE\n  Timer postprocessing_timer("two_site_dmrg_postprocessing");\n  #endif\n  lopg_vec_[l_site_].clear();
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:336 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::LoadRelatedTensSweep_( ) || 按名字：从磁盘读、张量、扫描。\n（函数体 52 行；开头：）\n  #ifdef QLMPS_TIMING_MODE\n  Timer preprocessing_timer("two_site_dmrg_preprocessing");\n  #endif\n  switch (dir_) {
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:396 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::DMRGInit_() || 按名字：初始化。\n（函数体 41 行；开头：）\n  std::cout << "\\n";\n  std::cout << "=====> MPI Sweep Parameters For DMRG <=====" << "\\n";\n  std::cout << "MPS/MPO size: \\t " << mps_.size() << "\\n";\n  std::cout << "Sweep times: \\t " << sweep_params.sweeps << "\\n";
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:445 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::InitBlockOps_( ) || 按名字：初始化、算符。\n（函数体 21 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  auto N = mps_.size();\n  const std::string &mps_path = sweep_params.mps_path;\n  const std::string &temp_path = sweep_params.temp_path;
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:475 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> RightBlockOperatorGroup<QLTensor<TenElemT, QNT>> DMRGMPIMasterExecutor<TenElemT, QNT>::InitUpdateRightBlockOps_( const RightBlockOperatorGroup<QLTensor<TenElemT, QNT>> &rog, cons || 按名字：初始化、更新、算符。\n（函数体 54 行；开头：）\n  size_t res_op_num = mat_repr_mpo.rows;\n  std::cout << "right block operator number : " << res_op_num << std::endl;\n  size_t &task_num = res_op_num;\n  HANDLE_MPI_ERROR(::MPI_Bcast(&task_num, 1, MPI_UNSIGNED_LONG_LONG, rank_, comm_));
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:552 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::SendBlockSiteHamiltonianTermGroup_( const BlockSiteHamiltonianTermGroup<Tensor> &block_site_terms, size_t id) || 按名字：格点。\n（函数体 5 行；开头：）\n  const size_t num_terms = block_site_terms.size();\n  hp_numeric::MPI_Send(num_terms, id, 2 * id, comm_);\n  for (size_t i = 0; i < num_terms; i++) {\n  block_site_terms[i][0]->MPI_Send(id, i * id, comm_);
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:564 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::SendSiteBlockHamiltonianTermGroup_( const SiteBlockHamiltonianTermGroup<Tensor> &site_block_hamiltonian_term_group, size_t id) || 按名字：格点。\n（函数体 7 行；开头：）\n  const size_t num_terms = site_block_hamiltonian_term_group.size();\n  hp_numeric::MPI_Send(num_terms, id, 2 * id, comm_);\n  for (size_t i = 0; i < num_terms; i++) {\n  Tensor &h_site = *site_block_hamiltonian_term_group[i][0];
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:640 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::GrowLeftBlockOps_() || 按名字：算符。\n（函数体 9 行；开头：）\n  mps_[l_site_].MPI_Bcast(rank_, comm_);\n  const size_t l_block_len = l_site_;\n  const size_t num_ops = mat_repr_mpo_[l_site_].cols;\n  lopg_vec_[l_block_len + 1] = std::vector<Tensor>(num_ops, Tensor());
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h:655 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::GrowRightBlockOps_() || 按名字：算符。\n（函数体 9 行；开头：）\n  mps_[r_site_].MPI_Bcast(rank_, comm_);\n  const size_t r_block_len = N_ - 1 - r_site_;\n  const size_t num_ops = mat_repr_mpo_[r_site_].rows;\n  ropg_vec_[r_block_len + 1] = std::vector<Tensor>(num_ops, Tensor());
+
+@ DMRG 3.84 速览 · qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（12 个）
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h:25 · 这个函数做什么？\nsize_t GetId() || GetId：源码里没有注释，看函数体。\n（DMRGMPISlaveExecutor 的成员，函数体 1 行；开头：）\n  return rank_;
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h:64 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> DMRGMPISlaveExecutor<TenElemT, QNT>::DMRGMPISlaveExecutor( const MatReprMPO<QLTensor<TenElemT, QNT>> &mat_repr_mpo, const MPI_Comm &comm ):N_(mat_repr_mpo.size()), mat_repr_mpo_( || 按名字：MPI 并行、MPI 从进程。\n（函数体 3 行；开头：）\n  MPI_Comm_rank(comm, &rank_);\n  MPI_Comm_size(comm, &mpi_size_);\n  SetStatus(ExecutorStatus::INITED);
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h:76 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::Execute() || Execute：源码里没有注释，看函数体。\n（函数体 28 行；开头：）\n  SetStatus(ExecutorStatus::EXEING);\n  auto order = SlaveGetBroadcastOrder(master_rank_, comm_);\n  if (order != program_start) {\n  std::cout << "Instruction received by rank " << rank_ << " is unexpected!" << std::endl;
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h:118 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::DMRGInit_() || 按名字：初始化。\n（函数体 5 行；开头：）\n  auto order = SlaveGetBroadcastOrder(master_rank_, comm_);\n  while (order != init_grow_env_finish) {\n  assert(order == init_grow_env_grow);\n  UpdateRightBlockOpsSlave_();
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h:128 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::UpdateRightBlockOpsSlave_() || 按名字：MPI 从进程、更新、算符。\n（函数体 64 行；开头：）\n  size_t task_num;\n  HANDLE_MPI_ERROR(::MPI_Bcast(&task_num, 1, MPI_UNSIGNED_LONG_LONG, master_rank_, comm_));\n  Tensor mps;\n  #ifdef QLMPS_MPI_TIMING_MODE
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h:207 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> MPI_Status DMRGMPISlaveExecutor<TenElemT, QNT>::RecvBlockSiteHamiltonianTermGroup_() || 按名字：格点。\n（函数体 10 行；开头：）\n  size_t num_terms;\n  hp_numeric::MPI_Recv(num_terms, master_rank_, 2 * rank_, comm_);\n  block_site_hamiltonian_term_group_.resize(num_terms);\n  MPI_Status status;
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h:222 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> MPI_Status DMRGMPISlaveExecutor<TenElemT, QNT>::RecvSiteBlockHamiltonianTermGroup_() || 按名字：格点。\n（函数体 11 行；开头：）\n  size_t num_terms;\n  auto status = hp_numeric::MPI_Recv(num_terms, master_rank_, 2 * rank_, comm_);\n  site_block_hamiltonian_term_group_.resize(num_terms);\n  for (size_t i = 0; i < num_terms; i++) {
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h:240 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::SlaveLanczosSolver_() || 按名字：MPI 从进程、Lanczos。\n（函数体 8 行；开头：）\n  auto order = SlaveGetBroadcastOrder(master_rank_, comm_);\n  assert(order == lanczos_mat_vec_dynamic);\n  WorkForDynamicHamiltonianMultiplyState_();\n  order = SlaveGetBroadcastOrder(master_rank_, comm_);
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h:253 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::WorkForDynamicHamiltonianMultiplyState_() || WorkForDynamicHamiltonianMultiplyState_：源码里没有注释，看函数体。\n（函数体 134 行；开头：）\n  #ifdef QLMPS_MPI_TIMING_MODE\n  Timer slave_hamil_multiply_state_timer("node-" + std::to_string(rank_) + "_hamiltonian_multiply_stat\n  Timer slave_hamil_multiply_state_computation_timer\n  ("node-" + std::to_string(rank_) + "_hamiltonian_multiply_state_computation");
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h:405 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::WorkForStaticHamiltonianMultiplyState_() || WorkForStaticHamiltonianMultiplyState_：源码里没有注释，看函数体。\n（函数体 65 行；开头：）\n  const size_t num_terms = block_site_ops_.size();\n  #ifdef QLMPS_MPI_TIMING_MODE\n  Timer slave_hamil_multiply_state_timer("node-" + std::to_string(rank_) + "_hamiltonian_multiply_stat\n  Timer slave_hamil_multiply_state_computation_timer
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h:481 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::WorkForGrowLeftBlockOps_() || 按名字：算符。\n（函数体 10 行；开头：）\n  Tensor mps;\n  mps.MPI_Bcast(master_rank_, comm_);\n  const size_t local_num_ops = block_site_ops_.size();\n  Tensor mps_dag = Dag(mps);
+qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h:496 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::WorkForGrowRightBlockOps_() || 按名字：算符。\n（函数体 10 行；开头：）\n  Tensor mps;\n  mps.MPI_Bcast(master_rank_, comm_);\n  const size_t local_num_ops = site_block_ops_.size();\n  Tensor mps_dag = Dag(mps);
+
+@ DMRG 3.85 速览 · qlmps/algo_mpi/dmrg/lanczos_dmrg_solver_mpi_master.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（3 个）
+qlmps/algo_mpi/dmrg/lanczos_dmrg_solver_mpi_master.h:43 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> LanczosRes<QLTensor<TenElemT, QNT>> DMRGMPIMasterExecutor<TenElemT, QNT>::LanczosSolver_(DMRGMPIMasterExecutor::Tensor *pinit_state) || 按名字：Lanczos。\n（函数体 101 行；开头：）\n  const LanczosParams &params = sweep_params.lancz_params;\n  // Take care that init_state will be destroyed after call the solver\n  size_t eff_ham_eff_dim = pinit_state->size();\n  LanczosRes<Tensor> lancz_res;
+qlmps/algo_mpi/dmrg/lanczos_dmrg_solver_mpi_master.h:179 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> *DMRGMPIMasterExecutor<TenElemT, QNT>::DynamicHamiltonianMultiplyState_( DMRGMPIMasterExecutor::Tensor &state) || DynamicHamiltonianMultiplyState_：源码里没有注释，看函数体。\n（函数体 56 行；开头：）\n  size_t num_terms = hamiltonian_terms_.size();\n  #ifdef QLMPS_MPI_TIMING_MODE\n  Timer broadcast_state_timer("broadcast_state_send");\n  #endif
+qlmps/algo_mpi/dmrg/lanczos_dmrg_solver_mpi_master.h:250 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> *DMRGMPIMasterExecutor<TenElemT, QNT>::StaticHamiltonianMultiplyState_( DMRGMPIMasterExecutor::Tensor &state, QLTEN_Double &overlap) || StaticHamiltonianMultiplyState_：源码里没有注释，看函数体。\n（函数体 30 行；开头：）\n  using Tensor = QLTensor<TenElemT, QNT>;\n  #ifdef QLMPS_MPI_TIMING_MODE\n  Timer broadcast_state_timer("broadcast_state_send");\n  #endif
+
+@ DMRG 3.86 速览 · qlmps/algo_mpi/env_ten_update_master.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（5 个）
+qlmps/algo_mpi/env_ten_update_master.h:26 · 这个函数做什么？\ninline int TaskTag(int rank) || helper\n（函数体 1 行；开头：）\n  return 2 * rank;
+qlmps/algo_mpi/env_ten_update_master.h:39 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> inline QLTensor<TenElemT, QNT> *MasterGrowLeftEnvironment( const QLTensor<TenElemT, QNT> &mpo, QLTensor<TenElemT, QNT> &mps, const MPI_Comm &comm ) || Growing left environment tensors, master function @param mpo   the one mpo tensor been using in this step of the update @param mps   the one mps tensor been using in this step of the update @return th\n（函数体 59 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  int rank, mpi_size;\n  MPI_Comm_rank(comm, &rank);\n  MPI_Comm_size(comm, &mpi_size);
+qlmps/algo_mpi/env_ten_update_master.h:115 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> inline QLTensor<TenElemT, QNT> *MasterGrowRightEnvironment( const QLTensor<TenElemT, QNT> &mpo, QLTensor<TenElemT, QNT> &mps, const MPI_Comm &comm ) || dual function of MasterGrowLeftEnvironment\n（函数体 69 行；开头：）\n  int rank, mpi_size;\n  MPI_Comm_rank(comm, &rank);\n  MPI_Comm_size(comm, &mpi_size);\n  using TenT = QLTensor<TenElemT, QNT>;
+qlmps/algo_mpi/env_ten_update_master.h:201 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> inline QLTensor<TenElemT, QNT> *MasterGrowLeftEnvironmentInit( QLTensor<TenElemT, QNT> &lenv, QLTensor<TenElemT, QNT> &mpo, QLTensor<TenElemT, QNT> &mps, const MPI_Comm &comm ) || < used in initially generate the environment tensors. < because at that time workers have no env data, so master need send more data to worker.\n（函数体 3 行；开头：）\n  mpo.MPI_Bcast(kMPIMasterRank, comm);\n  lenv.MPI_Bcast(kMPIMasterRank, comm);\n  return MasterGrowLeftEnvironment(mpo, mps, comm);
+qlmps/algo_mpi/env_ten_update_master.h:213 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> inline QLTensor<TenElemT, QNT> *MasterGrowRightEnvironmentInit( QLTensor<TenElemT, QNT> &renv, QLTensor<TenElemT, QNT> &mpo, QLTensor<TenElemT, QNT> &mps, const MPI_Comm &comm ) || 按名字：MPI 主进程、初始化、环境张量。\n（函数体 3 行；开头：）\n  mpo.MPI_Bcast(kMPIMasterRank, comm);\n  renv.MPI_Bcast(kMPIMasterRank, comm);\n  return MasterGrowRightEnvironment(mpo, mps, comm);
+
+@ DMRG 3.87 速览 · qlmps/algo_mpi/env_ten_update_slave.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（4 个）
+qlmps/algo_mpi/env_ten_update_slave.h:31 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> inline void SlaveGrowLeftEnvironment( const QLTensor<TenElemT, QNT> &lenv, const QLTensor<TenElemT, QNT> &mpo, const MPI_Comm &comm ) || Growing left environment tensors, slave function @param lenv old left environment tensor @param mpo the one mpo tensor been using in this step of the update Mps tensor will be received from master sid\n（函数体 76 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  TenT mps;\n  #ifdef QLMPS_MPI_TIMING_MODE\n  Timer broadcast_mps_timer("grow_env_broadcast_mps_recv");
+qlmps/algo_mpi/env_ten_update_slave.h:120 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> inline void SlaveGrowRightEnvironment( const QLTensor<TenElemT, QNT> &renv, const QLTensor<TenElemT, QNT> &mpo, const MPI_Comm &comm ) || < Growing right environment tensors, slave function. < Refer to `SlaveGrowLeftEnvironment` to find more details.\n（函数体 78 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  TenT mps;\n  #ifdef QLMPS_MPI_TIMING_MODE\n  Timer broadcast_mps_timer("grow_env_broadcast_mps_recv");
+qlmps/algo_mpi/env_ten_update_slave.h:209 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> inline void SlaveGrowLeftEnvironmentInit(const MPI_Comm &comm) || < used in initially generate the environment tensors, because at that time slave has no env data.\n（函数体 5 行；开头：）\n  QLTensor<TenElemT, QNT> mpo;\n  QLTensor<TenElemT, QNT> lenv;\n  mpo.MPI_Bcast(kMPIMasterRank, comm);\n  lenv.MPI_Bcast(kMPIMasterRank, comm);
+qlmps/algo_mpi/env_ten_update_slave.h:218 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> inline void SlaveGrowRightEnvironmentInit(const MPI_Comm &comm) || 按名字：MPI 从进程、初始化、环境张量。\n（函数体 5 行；开头：）\n  QLTensor<TenElemT, QNT> mpo;\n  QLTensor<TenElemT, QNT> renv;\n  mpo.MPI_Bcast(kMPIMasterRank, comm);\n  renv.MPI_Bcast(kMPIMasterRank, comm);
+
+@ DMRG 3.88 速览 · qlmps/algo_mpi/mps_algo_order.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（4 个）
+qlmps/algo_mpi/mps_algo_order.h:46 · 这个函数做什么？\ninline void BroadcastOrder(MPS_AlGO_ORDER algo_order, const int root, const MPI_Comm &comm) || BroadcastOrder：源码里没有注释，看函数体。\n（函数体 1 行；开头：）\n  ::MPI_Bcast(&algo_order, 1, MPI_INT, root, comm);
+qlmps/algo_mpi/mps_algo_order.h:52 · 这个函数做什么？\ninline void MasterBroadcastOrder(MPS_AlGO_ORDER algo_order, const int root, const MPI_Comm &comm) || 按名字：MPI 主进程。\n（函数体 1 行；开头：）\n  ::MPI_Bcast(&algo_order, 1, MPI_INT, root, comm);
+qlmps/algo_mpi/mps_algo_order.h:58 · 这个函数做什么？\ninline MPS_AlGO_ORDER SlaveGetBroadcastOrder( const int root, const MPI_Comm &comm) || 按名字：MPI 从进程。\n（函数体 3 行；开头：）\n  MPS_AlGO_ORDER algo_order;\n  MPI_Bcast(&algo_order, 1, MPI_INT, root, comm);\n  return algo_order;
+qlmps/algo_mpi/mps_algo_order.h:66 · 这个函数做什么？\ninline size_t FinalSignal(size_t task_size) || FinalSignal：源码里没有注释，看函数体。\n（函数体 1 行；开头：）\n  return task_size + 10086;
+
+@ DMRG 3.89 速览 · qlmps/algo_mpi/tdvp/lanczos_expmv_solver_mpi.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（1 个）
+qlmps/algo_mpi/tdvp/lanczos_expmv_solver_mpi.h:32 · 这个函数做什么？\nExpmvRes<TenT> MasterLanczosExpmvSolver( const std::vector<TenT *> &rpeff_ham, TenT *pinit_state, const double step_length, const LanczosParams &params, const MPI_Comm &comm ) || 按名字：MPI 主进程、Lanczos。\n（函数体 146 行；开头：）\n  const size_t eff_ham_eff_dim = pinit_state->size();\n  const size_t eff_ham_size = pinit_state->Rank();\n  #ifdef QLMPS_TIMING_MODE\n  Timer broadcast_eff_ham_timer("broadcast_eff_ham_send");
+
+@ DMRG 3.90 速览 · qlmps/algo_mpi/tdvp/two_site_update_finite_tdvp_mpi_impl_master.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（3 个）
+qlmps/algo_mpi/tdvp/two_site_update_finite_tdvp_mpi_impl_master.h:60 · 这个函数做什么？\nDynamicMeasuRes<TenElemT> TwoSiteFiniteTDVP( FiniteMPS<TenElemT, QNT> &mps, //initial state, empty, saved in disk const MPO<QLTensor<TenElemT, QNT>> &mpo, //saved in memory, const MPITDVPSweepParams<QNT> &sweep_params, c || @tparam TenElemT     should be QLTEN_Complex @tparam QNT @param mps @param mpo @param sweep_params @param measure_file_base_name @param rank @return\n（函数体 9 行；开头：）\n  int rank;\n  MPI_Comm_rank(comm, &rank);\n  const size_t N = mps.size();\n  DynamicMeasuRes<TenElemT> measure_res(N * (sweep_params.step + 1));
+qlmps/algo_mpi/tdvp/two_site_update_finite_tdvp_mpi_impl_master.h:80 · 这个函数做什么？\nDynamicMeasuRes<TenElemT> MasterTwoSiteFiniteTDVP( FiniteMPS<TenElemT, QNT> &mps, //initial state, empty, saved in disk const MPO<QLTensor<TenElemT, QNT>> &mpo, //saved in memory, const MPITDVPSweepParams<QNT> &sweep_par || 按名字：MPI 主进程、两格点、格点。\n（函数体 65 行；开头：）\n  int rank, mpi_size;\n  MPI_Comm_rank(comm, &rank);\n  MPI_Comm_size(comm, &mpi_size);\n  assert(rank == kMPIMasterRank);
+qlmps/algo_mpi/tdvp/two_site_update_finite_tdvp_mpi_impl_master.h:175 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void TwoSiteFiniteTDVPSweep( const SiteVec<TenElemT, QNT> &site_vec, const MPO<QLTensor<TenElemT, QNT>> &mpo, const MPITDVPSweepParams<QNT> &sweep_params, const MPI_Comm &comm ) || 按名字：两格点、格点、扫描。\n（函数体 48 行；开头：）\n  //rank == 0\n  using TenT = QLTensor<TenElemT, QNT>;\n  FiniteMPS<TenElemT, QNT> mps(site_vec);\n  auto N = mps.size();
+
+@ DMRG 3.91 速览 · qlmps/algo_mpi/tdvp/two_site_update_finite_tdvp_mpi_impl_slave.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（1 个）
+qlmps/algo_mpi/tdvp/two_site_update_finite_tdvp_mpi_impl_slave.h:23 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void SlaveTwoSiteFiniteTDVP( const MPO<QLTensor<TenElemT, QNT>> &mpo, const MPI_Comm &comm ) || 按名字：MPI 从进程、两格点、格点。\n（函数体 48 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  std::vector<TenT *> eff_ham(two_site_eff_ham_size);\n  int rank_int;\n  MPI_Comm_rank(comm, &rank_int);
+
+@ DMRG 3.92 速览 · qlmps/algo_mpi/vmps/lanczos_solver_mpi_master.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（2 个）
+qlmps/algo_mpi/vmps/lanczos_solver_mpi_master.h:48 · 这个函数做什么？\ntemplate<typename TenT> LanczosRes<TenT> MasterLanczosSolver( const std::vector<TenT *> &rpeff_ham, TenT *pinit_state, const LanczosParams &params, const MPI_Comm &comm ) || 按名字：MPI 主进程、Lanczos。\n（函数体 166 行；开头：）\n  // Take care that init_state will be destroyed after call the solver\n  size_t eff_ham_eff_dim = pinit_state->size();\n  const size_t eff_ham_size = pinit_state->Rank();//4\n  #ifdef QLMPS_TIMING_MODE
+qlmps/algo_mpi/vmps/lanczos_solver_mpi_master.h:253 · 这个函数做什么？\ntemplate<typename ElemT, typename QNT> QLTEN_Double master_two_site_eff_ham_mul_state( const std::vector<QLTensor<ElemT, QNT> *> &eff_ham, QLTensor<ElemT, QNT> *state, QLTensor<ElemT, QNT> &res, const MPI_Comm &comm ) || two site effective hamiltonian multiplying on state, the dispatch works of master. and calculation the overlap by the way Once the order lanczos_mat_vec_dynamic has broadcast to Slave, master will pre\n（函数体 81 行；开头：）\n  assert(res.IsDefault());\n  int mpi_size;\n  MPI_Comm_size(comm, &mpi_size);\n  using TenT = QLTensor<ElemT, QNT>;
+
+@ DMRG 3.93 速览 · qlmps/algo_mpi/vmps/lanczos_solver_mpi_slave.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（2 个）
+qlmps/algo_mpi/vmps/lanczos_solver_mpi_slave.h:35 · 这个函数做什么？\ntemplate<typename TenT> void SlaveLanczosSolver( std::vector<TenT *> &rpeff_ham, const MPI_Comm &comm ) || SlaveLanczosSolver Receive the effective Hamiltonian, and do the multiplications until master terminates. @note effective Hamiltonian tensors are not deleted after calling this function. @note deceler\n（函数体 15 行；开头：）\n  // Receive Hamiltonian\n  #ifdef QLMPS_MPI_TIMING_MODE\n  Timer broadcast_eff_ham_timer("broadcast_eff_ham_recv");\n  #endif
+qlmps/algo_mpi/vmps/lanczos_solver_mpi_slave.h:72 · 这个函数做什么？\ntemplate<typename ElemT, typename QNT> void slave_two_site_eff_ham_mul_state( const std::vector<QLTensor<ElemT, QNT> *> &eff_ham, const MPI_Comm &comm ) || two site effective hamiltonian multiplying on state, split index contract tasks worked on slave. The works are controlled by master. every slave should have a copy of all of the eff_ham before call th\n（函数体 107 行；开头：）\n  int rank;\n  MPI_Comm_rank(comm, &rank);\n  const size_t worker_rank = rank;\n  using TenT = QLTensor<ElemT, QNT>;
+
+@ DMRG 3.94 速览 · qlmps/algo_mpi/vmps/two_site_update_finite_vmps_mpi_impl_master.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（4 个）
+qlmps/algo_mpi/vmps/two_site_update_finite_vmps_mpi_impl_master.h:66 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> inline QLTEN_Double TwoSiteFiniteVMPS( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, const MPI_Comm &comm ) || 按名字：两格点、MPS、格点。\n（函数体 13 行；开头：）\n  QLTEN_Double e0(0.0);\n  int mpi_size, rank;\n  MPI_Comm_rank(comm, &rank);\n  MPI_Comm_size(comm, &mpi_size);
+qlmps/algo_mpi/vmps/two_site_update_finite_vmps_mpi_impl_master.h:91 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> QLTEN_Double MasterTwoSiteFiniteVMPS( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, const MPI_Comm &comm ) || 按名字：MPI 主进程、两格点、MPS、格点。\n（函数体 27 行；开头：）\n  int rank, mpi_size;\n  MPI_Comm_rank(comm, &rank);\n  MPI_Comm_size(comm, &mpi_size);\n  assert(rank == kMPIMasterRank); //only master can call this function
+qlmps/algo_mpi/vmps/two_site_update_finite_vmps_mpi_impl_master.h:418 · 这个函数做什么？\ninline void DumpRelatedTensOnTwoSiteAlgWhenRightMoving( FiniteMPS<TenElemT, QNT> &mps, TenVec<QLTensor<TenElemT, QNT>> &lenvs, TenVec<QLTensor<TenElemT, QNT>> &renvs, const size_t target_site, const FiniteVMPSSweepParams || 按名字：两格点、写盘、格点、张量。\n（函数体 18 行；开头：）\n  #ifdef QLMPS_TIMING_MODE\n  Timer postprocessing_timer("two_site_fvmps_postprocessing");\n  #endif\n  auto N = mps.size();
+qlmps/algo_mpi/vmps/two_site_update_finite_vmps_mpi_impl_master.h:446 · 这个函数做什么？\ninline void DumpRelatedTensOnTwoSiteAlgWhenLeftMoving( FiniteMPS<TenElemT, QNT> &mps, TenVec<QLTensor<TenElemT, QNT>> &lenvs, TenVec<QLTensor<TenElemT, QNT>> &renvs, const size_t target_site, const FiniteVMPSSweepParams  || 按名字：两格点、写盘、格点、张量。\n（函数体 19 行；开头：）\n  #ifdef QLMPS_TIMING_MODE\n  Timer postprocessing_timer("two_site_fvmps_postprocessing");\n  #endif\n  auto N = mps.size();
+
+@ DMRG 3.95 速览 · qlmps/algo_mpi/vmps/two_site_update_finite_vmps_mpi_impl_slave.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（1 个）
+qlmps/algo_mpi/vmps/two_site_update_finite_vmps_mpi_impl_slave.h:36 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void SlaveTwoSiteFiniteVMPS( const MPO<QLTensor<TenElemT, QNT>> &mpo, const MPI_Comm &comm ) || 按名字：MPI 从进程、两格点、MPS、格点。\n（函数体 47 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  int rank;\n  MPI_Comm_rank(comm, &rank);\n  size_t node_num = rank;
+
+@ DMRG 3.96 速览 · qlmps/algo_mpi/vmps/two_site_update_noised_finite_vmps_mpi_impl.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（4 个）
+qlmps/algo_mpi/vmps/two_site_update_noised_finite_vmps_mpi_impl.h:56 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> inline QLTEN_Double TwoSiteFiniteVMPSWithNoise_( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, const MPI_Comm || @note It's better master the tensor manipulation thread number = slave's -2. For the other threads used to read/dump tensors.\n（函数体 13 行；开头：）\n  QLTEN_Double e0(0.0);\n  if (sweep_params.noises.size() == 0) {\n  if (sweep_params.noise_valid == true) {\n  std::cerr << "noise parameters setting conflict" << std::endl;
+qlmps/algo_mpi/vmps/two_site_update_noised_finite_vmps_mpi_impl.h:81 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> QLTEN_Double MasterTwoSiteFiniteVMPSWithNoise( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, const MPI_Comm & || 按名字：带噪声、MPI 主进程、两格点、MPS、格点。\n（函数体 41 行；开头：）\n  assert(mps.size() == mpo.size());\n  int rank, mpi_size;\n  MPI_Comm_rank(comm, &rank);\n  MPI_Comm_size(comm, &mpi_size);
+qlmps/algo_mpi/vmps/two_site_update_noised_finite_vmps_mpi_impl.h:574 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void SlaveTwoSiteFiniteVMPSRightMovingExpand( const std::vector<QLTensor<TenElemT, QNT> *> &eff_ham, const MPI_Comm &comm ) || 按名字：MPI 从进程、两格点、MPS、格点。\n（函数体 96 行；开头：）\n  int rank, mpi_size;\n  MPI_Comm_size(comm, &mpi_size);\n  MPI_Comm_rank(comm, &rank);\n  using TenT = QLTensor<TenElemT, QNT>;
+qlmps/algo_mpi/vmps/two_site_update_noised_finite_vmps_mpi_impl.h:804 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void SlaveTwoSiteFiniteVMPSLeftMovingExpand( const std::vector<QLTensor<TenElemT, QNT> *> &eff_ham, const MPI_Comm &comm ) || 按名字：MPI 从进程、两格点、MPS、格点。\n（函数体 96 行；开头：）\n  int rank, mpi_size;\n  MPI_Comm_size(comm, &mpi_size);\n  MPI_Comm_rank(comm, &rank);\n  using TenT = QLTensor<TenElemT, QNT>;
+
+@ DMRG 3.97 速览 · qlmps/algo_mpi/vmps/vmps_mpi_init_master.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（1 个）
+qlmps/algo_mpi/vmps/vmps_mpi_init_master.h:73 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> std::pair<size_t, size_t> TwoSiteFiniteVMPSInit( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, const MPI_Comm || 按名字：两格点、初始化、MPS、格点。\n（函数体 44 行；开头：）\n  int rank, mpi_size;\n  MPI_Comm_size(comm, &mpi_size);\n  MPI_Comm_rank(comm, &rank);\n  assert(rank == kMPIMasterRank);
+
+@ DMRG 3.98 速览 · qlmps/algo_mpi/vmps/vmps_mpi_init_slave.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（1 个）
+qlmps/algo_mpi/vmps/vmps_mpi_init_slave.h:19 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void InitEnvsSlave(const MPI_Comm &comm) || 按名字：MPI 从进程、初始化、环境张量。\n（函数体 6 行；开头：）\n  auto order = SlaveGetBroadcastOrder(kMPIMasterRank, comm);\n  while (order != init_grow_env_finish) {\n  assert(order == init_grow_env_grow);\n  SlaveGrowRightEnvironmentInit<TenElemT, QNT>(comm);
+
+@ DMRG 3.99 速览 · qlmps/algorithm/dmrg/dmrg.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（1 个）
+qlmps/algorithm/dmrg/dmrg.h:49 · 这个函数做什么？\npublic: EffectiveHamiltonianTermGroup<TenT> GetEffectiveHamiltonianTermGroup() || GetEffectiveHamiltonianTermGroup：源码里没有注释，看函数体。\n（EffectiveHamiltonian 的成员，函数体 0 行；开头：）\n
+
+@ DMRG 3.100 速览 · qlmps/algorithm/dmrg/dmrg_impl.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（3 个）
+qlmps/algorithm/dmrg/dmrg_impl.h:121 · 这个函数做什么？\n): sweep_params(sweep_params), N_(mat_repr_mpo.size()), mps_(SiteVec<TenElemT, QNT>(mat_repr_mpo[0](0, 0).GetIndexes())), mat_repr_mpo_(mat_repr_mpo), lopg_vec_(N_), ropg_vec_(N_), dir_('r') || sweep_params：源码里没有注释，看函数体。\n（函数体 8 行；开头：）\n  // Initial for MPS.\n  IndexVec<QNT> index_vec(N_);\n  for (size_t site = 0; site < N_; site++) {\n  index_vec[site] = mat_repr_mpo[site].data.front().GetIndexes()[1];
+qlmps/algorithm/dmrg/dmrg_impl.h:374 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGExecutor<TenElemT, QNT>::EmergencyDumpRelatedTens_() || 按名字：写盘、张量。\n（函数体 16 行；开头：）\n  switch (dir_) {\n  case 'r':\n  mps_.DumpTen(\n  r_site_,
+qlmps/algorithm/dmrg/dmrg_impl.h:489 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void DMRGExecutor<TenElemT, QNT>::SignalHandler_(int sig) || SignalHandler_：源码里没有注释，看函数体。\n（函数体 10 行；开头：）\n  if (sig == SIGUSR1 \|\| sig == SIGUSR2) {\n  stop_requested_.store(true);\n  const char msg[] = "SIGUSR received: Stopping after current sweep.\\n";\n  // use write instead of cout to avoid deadlock
+
+@ DMRG 3.101 速览 · qlmps/algorithm/dmrg/dmrg_init.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（2 个）
+qlmps/algorithm/dmrg/dmrg_init.h:117 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> RightBlockOperatorGroup<QLTensor<TenElemT, QNT>> UpdateRightBlockOps( const std::vector<QLTensor<TenElemT, QNT>> &site_block_ops, const QLTensor<TenElemT, QNT> &mps ) || 按名字：更新、算符。\n（函数体 7 行；开头：）\n  auto mps_dag = Dag(mps);\n  RightBlockOperatorGroup<QLTensor<TenElemT, QNT>> rog_next(site_block_ops.size());\n  for (size_t i = 0; i < site_block_ops.size(); i++) {\n  QLTensor<TenElemT, QNT> temp;
+qlmps/algorithm/dmrg/dmrg_init.h:163 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> LeftBlockOperatorGroup<QLTensor<TenElemT, QNT>> UpdateLeftBlockOps( const std::vector<QLTensor<TenElemT, QNT>> &block_site_ops, const QLTensor<TenElemT, QNT> &mps) || 按名字：更新、算符。\n（函数体 7 行；开头：）\n  auto mps_dag = Dag(mps);\n  LeftBlockOperatorGroup<QLTensor<TenElemT, QNT>> log_next(block_site_ops.size());\n  for (size_t i = 0; i < block_site_ops.size(); i++) {\n  QLTensor<TenElemT, QNT> temp;
+
+@ DMRG 3.102 速览 · qlmps/algorithm/dmrg/lanczos_dmrg_solver_impl.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（2 个）
+qlmps/algorithm/dmrg/lanczos_dmrg_solver_impl.h:295 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void combine_operators_in_super_blk_hamiltonian( //first time do this SuperBlockHamiltonianTerms<QLTensor<TenElemT, QNT>> &eff_ham, std::vector<QLTensor<TenElemT, QNT>> &block_si || |----1                       1----- |          1        1             | |          |        |             | |          |        |             | |          0        0             | |          1        \n（函数体 60 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  size_t num_terms = eff_ham.size();\n  block_site_ops.resize(num_terms);\n  site_block_ops.resize(num_terms);
+qlmps/algorithm/dmrg/lanczos_dmrg_solver_impl.h:381 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> *super_block_hamiltonian_mul_two_site_state( const std::vector<QLTensor<TenElemT, QNT>> &block_site_ops, const std::vector<QLTensor<TenElemT, QNT>> &site_ || super_block_hamiltonian_mul_two_site_state：源码里没有注释，看函数体。\n（函数体 25 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  size_t num_terms = block_site_ops.size();\n  const bool save_mem = true;\n  auto res = new TenT;
+
+@ DMRG 3.103 速览 · qlmps/algorithm/finite_vmps_sweep_params.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（1 个）
+qlmps/algorithm/finite_vmps_sweep_params.h:65 · 这个函数做什么？\nmps_path(mps_path), temp_path(temp_path), noises(noises), max_noise(max_noise), noise_increase(noise_increase), noise_decrease(noise_decrease), alpha(alpha) || mps_path：源码里没有注释，看函数体。\n（FiniteVMPSSweepParams 的成员，函数体 8 行；开头：）\n  if (noises.size() == 0) {\n  noise_valid = false;\n  } else {\n  for (auto noise: noises) {
+
+@ DMRG 3.104 速览 · qlmps/algorithm/tdvp/lanczos_expmv_solver_impl.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（3 个）
+qlmps/algorithm/tdvp/lanczos_expmv_solver_impl.h:71 · 这个函数做什么？\nExpmvRes<TenT> LanczosExpmvSolver( const std::vector<TenT *> &rpeff_ham, TenT *pinit_state, TenT *(* eff_ham_mul_state)(const std::vector<TenT *> &, TenT *), //eff_ham_mul_two_site_state or eff_ham_mul_single_site_state  || Obtain real time evolution on the given initial state. Hamiltonian are given by effective hamiltonian forms on single or two site. and the function pointer should consist with effective hamiltonian. S\n（函数体 88 行；开头：）\n  // Take care that init_state will be destroyed after call the solver\n  const size_t eff_ham_eff_dim = pinit_state->size();\n  ExpmvRes<TenT> expmv_res;\n  std::vector<std::vector<size_t>> energy_measu_ctrct_axes;
+qlmps/algorithm/tdvp/lanczos_expmv_solver_impl.h:199 · 这个函数做什么？\ninline void TridiagExpme1Solver( const std::vector<double> &a, const std::vector<double> &b, const size_t n, const double step_length, QLTEN_Complex *res ) || $\\exp( - 1i  \\delta  A)  e_1$, where $e_1 = (1,0,....,0)^T$, and $A$ is tridiagonal real symmetric matrix. res is the exponential of matrix multiplied on vector $e_1$. method: first we do an eigenvalu\n（函数体 29 行；开头：）\n  double *d = (double *) malloc(n * sizeof(double));\n  memcpy(d, a.data(), n * sizeof(double));\n  double *e = (double *) malloc(n * sizeof(double));\n  memcpy(e, b.data(), (n - 1) * sizeof(double));
+qlmps/algorithm/tdvp/lanczos_expmv_solver_impl.h:252 · 这个函数做什么？\ntemplate<typename ElemType> inline double Distance( ElemType *v1, const ElemType *v2, const size_t n ) || Euclidean distance of complex vector `v1` and `v2`. Namely, $$ \|\|v_1 - v_2\|\|_2 $$ @note v1 is not a const type vector, it will be changed after call this function. @param v1 @param v2 @param n @return\n（函数体 10 行；开头：）\n  #ifndef USE_GPU\n  qlten::hp_numeric::VectorAddTo(v2, n, v1, -1.0);\n  return qlten::hp_numeric::Vector2Norm(v1, n);\n  #else
+
+@ DMRG 3.105 速览 · qlmps/algorithm/tdvp/tdvp_evolve_params.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（1 个）
+qlmps/algorithm/tdvp/tdvp_evolve_params.h:48 · 这个函数做什么？\noperator FiniteVMPSSweepParams() const || 按名字：MPS、扫描。\n（TDVPEvolveParams 的成员，函数体 5 行；开头：）\n  return FiniteVMPSSweepParams(\n  step, Dmin, Dmax, trunc_err,\n  lancz_params,\n  mps_path, temp_path
+
+@ DMRG 3.106 速览 · qlmps/algorithm/tdvp/two_site_update_finite_tdvp_impl.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（6 个）
+qlmps/algorithm/tdvp/two_site_update_finite_tdvp_impl.h:25 · 这个函数做什么？\nvoid ActOperatorOnMps( const QLTensor<TenElemT, QNT> &op, const QLTensor<TenElemT, QNT> &inst, const size_t site, FiniteMPS<TenElemT, QNT> &mps, //empty const std::string &mps_path ) || 按名字：MPS、算符。\n（函数体 18 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  TenT *res = new TenT();\n  mps.LoadTen(site, GenMPSTenName(mps_path, site));\n  Contract(&op, mps(site), {{0}, {1}}, res);
+qlmps/algorithm/tdvp/two_site_update_finite_tdvp_impl.h:56 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void ActMpoOnMps( const MPO<QLTensor<TenElemT, QNT>> &mpo, FiniteMPS<TenElemT, QNT> &mps, //empty const std::string &mps_path ) || 按名字：MPS、MPO。\n（函数体 11 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  for (size_t i = 0; i < mps.size(); i++) {\n  TenT *res = new TenT();\n  mps.LoadTen(i, GenMPSTenName(mps_path, i));
+qlmps/algorithm/tdvp/two_site_update_finite_tdvp_impl.h:123 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> DynamicMeasuRes<TenElemT> TwoSiteFiniteTDVP( FiniteMPS<TenElemT, QNT> &mps, //initial state, empty, saved in disk const MPO<QLTensor<TenElemT, QNT>> &ham_mpo, //saved in memory,  || 按名字：两格点、格点。\n（函数体 52 行；开头：）\n  //TenElemT == QLTEN_Complex\n  assert(mps.size() == ham_mpo.size());\n  const size_t site_0 = sweep_params.site_0;\n  std::cout << "Please make sure the central of mps in disk is less than " << site_0 << "." << "\\n";
+qlmps/algorithm/tdvp/two_site_update_finite_tdvp_impl.h:204 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void TwoSiteFiniteTDVPSweep( const SiteVec<TenElemT, QNT> &site_vec, const MPO<QLTensor<TenElemT, QNT>> &mpo, const TDVPEvolveParams<QNT> &sweep_params ) || 按名字：两格点、格点、扫描。\n（函数体 49 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  FiniteMPS<TenElemT, QNT> mps(site_vec);\n  auto N = mps.size();\n  TenVec<TenT> lenvs(N - 1);
+qlmps/algorithm/tdvp/two_site_update_finite_tdvp_impl.h:540 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> std::vector<TenElemT> CalPsi1OpPsi2( const SiteVec<TenElemT, QNT> &site_vec, const TDVPEvolveParams<QNT> &sweep_params ) || <Psi_2 | Op | Psi_1> where |Psi_1> is the evolved state, and |Psi_2> is the initial state. The states are read from disk.\n（函数体 68 行；开头：）\n  const std::string mps1_path = sweep_params.mps_path;\n  const std::string mps2_path = sweep_params.initial_mps_path;\n  const std::string temp_path = sweep_params.measure_temp_path;\n  FiniteMPS<TenElemT, QNT> mps1(site_vec);
+qlmps/algorithm/tdvp/two_site_update_finite_tdvp_impl.h:633 · 这个函数做什么？\ntemplate<typename AvgT> void DumpMeasuRes( const DynamicMeasuRes<AvgT> &res, const std::string &basename ) || Data dump.\n（函数体 14 行；开头：）\n  auto file = basename + ".json";\n  std::ofstream ofs(file);\n  ofs << "[\\n";\n  for (auto it = res.begin(); it != res.end(); ++it) {
+
+@ DMRG 3.107 速览 · qlmps/algorithm/vmps/lanczos_vmps_solver_impl.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（4 个）
+qlmps/algorithm/vmps/lanczos_vmps_solver_impl.h:64 · 这个函数做什么？\ntemplate<typename TenT, typename T> inline void LanczosFree( T *&a, std::vector<TenT *> &b, TenT *&last_mat_mul_vec_res ) || 按名字：Lanczos。\n（函数体 3 行；开头：）\n  if (a != nullptr) { delete[] a; }\n  for (auto &ptr : b) { delete ptr; }\n  delete last_mat_mul_vec_res;
+qlmps/algorithm/vmps/lanczos_vmps_solver_impl.h:114 · 这个函数做什么？\ntemplate<typename TenT> LanczosRes<TenT> LanczosSolver( const std::vector<TenT *> &rpeff_ham, TenT *pinit_state, TenT *(*eff_ham_mul_state)(const std::vector<TenT *> &, TenT *), //this is a pointer pointing to a function || 按名字：Lanczos。\n（函数体 107 行；开头：）\n  // Take care that init_state will be destroyed after call the solver\n  size_t eff_ham_eff_dim = pinit_state->size();\n  LanczosRes<TenT> lancz_res;\n  std::vector<std::vector<size_t>> energy_measu_ctrct_axes;
+qlmps/algorithm/vmps/lanczos_vmps_solver_impl.h:260 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> *eff_ham_mul_two_site_state( const std::vector<QLTensor<TenElemT, QNT> *> &eff_ham, QLTensor<TenElemT, QNT> *state ) || |----0                       0----- |          2         2            | |          |         |            | |----1 0-------3 0--------3  1----- |          |        |             | |          1       1\n（函数体 16 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  auto res = new TenT;\n  TenT temp_ten1, temp_ten2, temp_ten3;\n  Contract(eff_ham[0], state, {{2},
+qlmps/algorithm/vmps/lanczos_vmps_solver_impl.h:291 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> *eff_ham_mul_single_site_state( const std::vector<QLTensor<TenElemT, QNT> *> &eff_ham, QLTensor<TenElemT, QNT> *state ) || eff_ham_mul_single_site_state：源码里没有注释，看函数体。\n（函数体 8 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  auto res = new TenT;\n  TenT temp_ten;\n  Contract(eff_ham[0], state, {{2},
+
+@ DMRG 3.108 速览 · qlmps/algorithm/vmps/single_site_update_finite_vmps_impl.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（3 个）
+qlmps/algorithm/vmps/single_site_update_finite_vmps_impl.h:55 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> QLTEN_Double SingleSiteFiniteVMPS( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, FiniteVMPSSweepParams &sweep_params ) || 按名字：单格点、MPS、格点。\n（函数体 43 行；开头：）\n  assert(mps.size() == mpo.size());\n  std::cout << std::endl;\n  std::cout << "=====> Sweep Parameter <=====" << std::endl;\n  std::cout << "MPS/MPO size: \\t " << mpo.size() << std::endl;
+qlmps/algorithm/vmps/single_site_update_finite_vmps_impl.h:119 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> double SingleSiteFiniteVMPSSweep( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, double &noise_start ) || 按名字：单格点、MPS、格点、扫描。\n（函数体 53 行；开头：）\n  auto N = mps.size();\n  using TenT = QLTensor<TenElemT, QNT>;\n  TenVec<TenT> lenvs(N), renvs(N);\n  double e0(0.0), actual_e0(0.0), actual_laststep_e0(0.0);
+qlmps/algorithm/vmps/single_site_update_finite_vmps_impl.h:592 · 这个函数做什么？\ndouble CalEnergyEptSingleSite( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, TenVec<QLTensor<TenElemT, QNT>> &lenvs, TenVec<QLTensor<TenElemT, QNT>> &renvs, const size_t target_site ) || 按名字：单格点、格点。\n（函数体 22 行；开头：）\n  #ifdef QLMPS_TIMING_MODE\n  Timer cal_energy_timer("single_site_fvmps_pre_caluclate_energy");\n  #endif\n  using TenT = QLTensor<TenElemT, QNT>;
+
+@ DMRG 3.109 速览 · qlmps/algorithm/vmps/two_site_update_finite_vmps_impl.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（5 个）
+qlmps/algorithm/vmps/two_site_update_finite_vmps_impl.h:51 · 这个函数做什么？\ninline std::string GenEnvTenName( const std::string &dir, const long blk_len, const std::string temp_path ) || 按名字：环境张量、生成、张量。\n（函数体 3 行；开头：）\n  return temp_path + "/" +\n  dir + kEnvFileBaseName + std::to_string(blk_len) +\n  "." + kQLTenFileSuffix;
+qlmps/algorithm/vmps/two_site_update_finite_vmps_impl.h:95 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> QLTEN_Double TwoSiteFiniteVMPS( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params ) || 按名字：两格点、MPS、格点。\n（函数体 20 行；开头：）\n  assert(mps.empty());\n  if (sweep_params.noise_valid) {\n  return TwoSiteFiniteVMPSWithNoise(mps, mpo, sweep_params);\n  assert(mps.size() == mpo.size());
+qlmps/algorithm/vmps/two_site_update_finite_vmps_impl.h:127 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> void InitEnvs( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, const size_t update_site_num = 2 ) || 按名字：初始化、环境张量。\n（函数体 7 行；开头：）\n  InitEnvs(\n  mps,\n  mpo,\n  sweep_params.mps_path,
+qlmps/algorithm/vmps/two_site_update_finite_vmps_impl.h:147 · 这个函数做什么？\nvoid InitEnvs( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const std::string mps_path, const std::string temp_path, const size_t update_site_num = 2 ) || Generate the environment tensors before the first sweep\n（函数体 31 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  auto N = mps.size();\n  TenT renv;\n  //Write a trivial right environment tensor to disk
+qlmps/algorithm/vmps/two_site_update_finite_vmps_impl.h:197 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> double TwoSiteFiniteVMPSSweep( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params ) || 按名字：两格点、MPS、格点、扫描。\n（函数体 16 行；开头：）\n  auto N = mps.size();\n  using TenT = QLTensor<TenElemT, QNT>;\n  TenVec<TenT> lenvs(N - 1);\n  TenVec<TenT> renvs(N - 1);
+
+@ DMRG 3.110 速览 · qlmps/algorithm/vmps/two_site_update_noise_finite_vmps_impl.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（2 个）
+qlmps/algorithm/vmps/two_site_update_noise_finite_vmps_impl.h:82 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> QLTEN_Double TwoSiteFiniteVMPSWithNoise( //same function name, overload by class of FiniteVMPSSweepParams FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo,  || 按名字：带噪声、两格点、MPS、格点。\n（函数体 32 行；开头：）\n  if (sweep_params.noises.size() == 0) {\n  FiniteVMPSSweepParams sweep_params_copy = sweep_params;\n  sweep_params_copy.noise_valid = false;\n  TwoSiteFiniteVMPS(mps, mpo, sweep_params_copy);
+qlmps/algorithm/vmps/two_site_update_noise_finite_vmps_impl.h:730 · 这个函数做什么？\ntemplate<typename QNT> bool IsQNCovered(const QNSectorVec<QNT> &qnsectors1, const QNSectorVec<QNT> &qnsectors2) || if qnsectors1's qn set contains qnsectors2's qn set\n（函数体 27 行；开头：）\n  size_t size1(qnsectors1.size()), size2(qnsectors2.size());\n  if (size1 < size2) {\n  return false;\n  std::vector<size_t> hash_set_of_qns_in_qnsectors1, hash_set_of_qns_in_qnsectors2;
+
+@ DMRG 3.111 速览 · qlmps/algorithm/vmps/vmps_init.h
+> 本次 L=8 海森堡运行没有执行到的函数，只列签名和源码里的说明（4 个）
+qlmps/algorithm/vmps/vmps_init.h:74 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> std::pair<size_t, size_t> FiniteVMPSInit( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params ) || 按名字：初始化、MPS。\n（函数体 33 行；开头：）\n  std::cout << "\\n";\n  std::cout << "=====> Sweep Parameters <=====" << "\\n";\n  std::cout << "MPS/MPO size: \\t " << mpo.size() << "\\n";\n  std::cout << "Sweep times: \\t " << sweep_params.sweeps << "\\n";
+qlmps/algorithm/vmps/vmps_init.h:253 · 这个函数做什么？\ninline bool NeedGenerateRightEnvs( const size_t N, //mps size const size_t left_boundary, const size_t right_boundary, const std::string &temp_path ) || 按名字：环境张量、生成。\n（函数体 11 行；开头：）\n  if (IsPathExist(temp_path)) {\n  for (size_t env_num = (N - 1) - right_boundary; env_num <= (N - 1) - (left_boundary + 1); env_num++)\n  std::string file = GenEnvTenName("r", env_num, temp_path);\n  if (access(file.c_str(), 4) != 0) {
+qlmps/algorithm/vmps/vmps_init.h:343 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> UpdateSiteRenvs( const QLTensor<TenElemT, QNT> &renv, const QLTensor<TenElemT, QNT> &mps_ten, const QLTensor<TenElemT, QNT> &mpo_ten ) || 按名字：更新、格点。\n（函数体 8 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  TenT mps_ten_dag = Dag(mps_ten);\n  TenT renv_next, temp_ten, temp_ten2;\n  Contract<TenElemT, QNT, true, true>(mps_ten_dag, renv, 2, 0, 1, temp_ten);
+qlmps/algorithm/vmps/vmps_init.h:359 · 这个函数做什么？\ntemplate<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> UpdateSiteLenvs( const QLTensor<TenElemT, QNT> &lenv, const QLTensor<TenElemT, QNT> &mps_ten, const QLTensor<TenElemT, QNT> &mpo_ten ) || 按名字：更新、格点。\n（函数体 8 行；开头：）\n  using TenT = QLTensor<TenElemT, QNT>;\n  TenT mps_ten_dag = Dag(mps_ten);\n  TenT lenv_next, temp_ten, temp_ten2;\n  Contract<TenElemT, QNT, true, true>(lenv, mps_ten, 2, 0, 1, temp_ten);

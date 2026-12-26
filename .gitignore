@@ -1,0 +1,6 @@
+# DMRG build/run artifacts
+dmrg/heisenberg_dmrg
+dmrg/*.dSYM/
+dmrg/tmp_heis/
+dmrg/mps_heis/
+.DS_Store

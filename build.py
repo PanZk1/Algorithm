@@ -99,11 +99,12 @@ for ln, line in enumerate((ROOT / 'cpp_cards.txt').read_text(encoding='utf-8').s
 #   = lang | 显示名        语言（cpp / julia / gpu）
 #   @ 主题名               一个知识点主题
 #   > 知识点说明           主题下的讲解，速刷前先展示
-#   问题 || 答案           卡片；用 \\n 表示换行，内容里的 || 写成 \\|\\|
+#   % N 板块名             大板块（之后的主题都属于第 N 板块）；不写时按主题名里的 “N.x” 编号推断
+#   问题 || 答案           卡片；用 \\n 表示换行，内容里的 || 写成 \\|\\|，反斜杠本身写成 \\\\
 LANGS, TOPICS, LCARDS = [], [], []
 _seen_q = {}
 for path in sorted((ROOT / 'lang').glob('*.txt')):
-    lang = topic = None
+    lang = topic = None; part = None
     for ln, line in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
         line = line.rstrip()
         where = f'lang/{path.name}:{ln}'
@@ -114,11 +115,16 @@ for path in sorted((ROOT / 'lang').glob('*.txt')):
             lang = lid
             if lid not in [l['id'] for l in LANGS]:
                 LANGS.append({'id': lid, 'name': name or lid})
-            topic = None; continue
+            topic = None; part = None; continue
+        if line.startswith('% '):
+            num, _, pname = line[2:].strip().partition(' ')
+            part = int(num); L0 = next(l for l in LANGS if l['id'] == lang)
+            L0.setdefault('parts', {})[str(part)] = pname.strip(); continue
         if lang is None:
             sys.exit(f'{where}: file must start with "= lang | name"')
         if line.startswith('@ '):
-            topic = {'id': f't{len(TOPICS) + 1}', 'lang': lang, 'name': line[2:].strip(), 'notes': []}
+            tname = line[2:].strip(); m = re.search(r'(\d+)\.\d+', tname)
+            topic = {'id': f't{len(TOPICS) + 1}', 'lang': lang, 'name': tname, 'notes': [], 'part': part or (int(m.group(1)) if m else 1)}
             TOPICS.append(topic); continue
         if topic is None:
             sys.exit(f'{where}: need an "@ topic" first')
@@ -129,14 +135,14 @@ for path in sorted((ROOT / 'lang').glob('*.txt')):
         q, sep, a = line.partition(' || ')
         if not sep or not q.strip() or not a.strip():
             sys.exit(f'{where}: need "question || answer", got: {line[:80]}')
-        q, a = [x.strip().replace('\\n', '\n').replace('\\|\\|', '||') for x in (q, a)]
+        q, a = [re.sub(r'\\(\\|n|\|)', lambda m: '\n' if m.group(1) == 'n' else m.group(1), x.strip()) for x in (q, a)]
         key = (lang, q)
         if key in _seen_q:
             sys.exit(f'{where}: duplicate question (first at {_seen_q[key]}): {q[:60]}')
         _seen_q[key] = where
         cid = 'l' + hashlib.sha1(f'{lang}|{q}'.encode()).hexdigest()[:9]
         LCARDS.append({'id': cid, 'lang': lang, 't': topic['id'], 'q': q, 'a': a})
-ORDER = ['cpp', 'julia', 'gpu']
+ORDER = ['cpp', 'julia', 'gpu', 'dmrg', 'math']
 LANGS.sort(key=lambda l: ORDER.index(l['id']) if l['id'] in ORDER else 99)
 for t in TOPICS:
     if not any(c['t'] == t['id'] for c in LCARDS):
@@ -244,6 +250,11 @@ page = page.replace('/*__DATA__*/null', blob)
 OUT.mkdir(exist_ok=True)
 VERSION = 'algo-' + hashlib.sha1(page.encode()).hexdigest()[:10]
 (OUT / 'index.html').write_text(page, encoding='utf-8')
+import shutil
+KX = ROOT / 'vendor' / 'katex'
+if KX.exists():
+    shutil.copytree(KX, OUT / 'katex', dirs_exist_ok=True)
+KFILES = ['./katex/' + str(f.relative_to(KX)) for f in sorted(KX.rglob('*')) if f.is_file()] if KX.exists() else []
 (OUT / 'manifest.webmanifest').write_text(json.dumps({
     'name': '刷题训练场', 'short_name': '刷题', 'lang': 'zh-CN',
     'description': 'LeetCode 150 题按解题方法归类，加 C++ / Julia 语法 1500 题与 GPU 1000 题速刷；FSRS 记忆模型安排复习',
@@ -255,7 +266,7 @@ VERSION = 'algo-' + hashlib.sha1(page.encode()).hexdigest()[:10]
 }, ensure_ascii=False, indent=2), encoding='utf-8')
 (OUT / 'sw.js').write_text(f"""// Offline cache for 刷题训练场. VERSION changes whenever the page changes.
 const VERSION = '{VERSION}';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'].concat({json.dumps(KFILES)});
 self.addEventListener('install', e => {{ e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); }});
 self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
 self.addEventListener('fetch', e => {{

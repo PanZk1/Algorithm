@@ -142,8 +142,13 @@ table.tbl { border-collapse: collapse; width: 100%; min-width: 560px; font-size:
 ul.notes { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
 code { font-family: var(--f-mono); font-size: .92em; background: var(--sunken); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
 .flash-q.codeq, .flash-a { white-space: pre-wrap; }
+.mathA { font-family: var(--f-body); line-height: 1.65; white-space: pre-wrap; }
+.mathA sup, .mathA sub { font-size: .72em; line-height: 0; }
+.mathA .mlab { color: var(--accent); }
 .sticky-go { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 </style>
+<link rel="stylesheet" href="katex/katex.min.css">
+<script defer src="katex/katex.min.js"></script>
 </head>
 <body>
 <header class="top"><div class="top-in">
@@ -169,7 +174,7 @@ const related = id => PROBS.filter(p => p.module === id || (p.also || []).includ
 const LS = 'algo-trainer-v1';
 const DEF = { qTime: 30, cTime: 2, sTime: 3, qN: 10, cN: 15, sN: 6, newP: 10, scope: 'all', lTime: 3, lN: 100, lMode: 'judge', lQ: 0.5, lAns: 0.7, lLang: 'cpp', lTopic: 'all', ret: 0.9, v: 2 };
 const S = { p: {}, c: {}, s: {}, l: {}, adapt: {}, notes: {}, log: {}, settings: { ...DEF } };
-try { const o = JSON.parse(localStorage.getItem(LS) || 'null'); if (o) { Object.assign(S, o); S.settings = { ...DEF, ...(o.settings || {}) }; S.l = S.l || {}; S.adapt = S.adapt || {}; if ((o.settings || {}).v !== 2) Object.assign(S.settings, { qTime: 30, qN: 10, newP: 10, v: 2 }); } } catch (e) {}
+try { const o = JSON.parse(localStorage.getItem(LS) || 'null'); if (o) { Object.assign(S, o); S.settings = { ...DEF, ...(o.settings || {}) }; S.l = S.l || {}; S.adapt = S.adapt || {}; S.lseen = S.lseen || {}; if ((o.settings || {}).v !== 2) Object.assign(S.settings, { qTime: 30, qN: 10, newP: 10, v: 2 }); } } catch (e) {}
 let saveT;
 function persist() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(S)); setSync('进度已保存在本机'); } catch (e) { setSync('保存失败：浏览器存储不可用'); } }, 250); }
 function setSync(t) { const el = document.getElementById('sync'); if (el) el.textContent = t; }
@@ -719,11 +724,32 @@ function langStats(list) {
   for (const c of list) { const r = rec('l', c.id); if (!r) continue; seen++; if (retr(r) <= target()) due++; if (isMastered('l', c.id)) mast++; if (isWeak('l', c.id)) weak++; }
   return { seen, due, mast, weak, n: list.length };
 }
+// 大板块：每门语言可以自定义从第几个大板块开始（新卡按 起始板块 → 末尾 → 再回到开头 的顺序推进）
+function langParts(lang) {
+  const L0 = LANGS.find(l => l.id === lang) || {}, ps = {};
+  for (const t of TOPICS) if (t.lang === lang) { const n = t.part || 1; if (!ps[n]) ps[n] = (L0.parts && L0.parts[n]) || (t.name.replace(/^.*?\d+\.\d+\s*/, '') + ' 起'); }
+  return Object.keys(ps).map(Number).sort((a, b) => a - b).map(n => ({ n, name: ps[n] }));
+}
+function startPart(lang) { return ((S.settings.lPart || {})[lang]) || 1; }
+function fromStart(list) {
+  const lo = Object.fromEntries(LANGS.map((l, i) => [l.id, i])), idx = new Map(list.map((c, i) => [c.id, i]));
+  return list.slice().sort((a, b) => {
+    const pa = (TMAP[a.t] || {}).part || 1, pb = (TMAP[b.t] || {}).part || 1;
+    return (lo[a.lang] - lo[b.lang]) || ((pa < startPart(a.lang)) - (pb < startPart(b.lang))) || (idx.get(a.id) - idx.get(b.id));
+  });
+}
 function buildLang() {
   const st = S.settings, list = langCards(st.lLang, st.lTopic), N = st.lN;
   const quota = Math.min(N, newQuota('l', Math.round(N * 0.4)));
   const due = list.filter(c => isDue('l', c.id)).sort((a, b) => retr(rec('l', a.id)) - retr(rec('l', b.id)));
-  const fresh = list.filter(c => !rec('l', c.id));      // 保持章节顺序：系统地往前推
+  S.lseen = S.lseen || {};
+  // 答案闪现里没标记的卡记为“看过”：下一轮从看到的地方接着往后，整个范围看完一遍再从头
+  let fresh = fromStart(list.filter(c => !rec('l', c.id)));      // 保持章节顺序，从选定的大板块开始往后推
+  if (st.lMode === 'peek') {
+    const unseen = fresh.filter(c => !S.lseen[c.id]);
+    if (!unseen.length && fresh.length) { fresh.forEach(c => delete S.lseen[c.id]); persist(); }
+    else fresh = unseen;
+  }
   let q = due.slice(0, N - Math.min(quota, fresh.length));
   q = q.concat(fresh.slice(0, N - q.length));
   if (q.length < N) {      // 还不够：提前复习回忆概率最低的
@@ -760,6 +786,7 @@ function langSetup(el) {
       <div class="grid" style="gap:10px">
         <label class="f" for="ll">语言<select class="field" id="ll"><option value="all">全部语言</option>${LANGS.map(l => `<option value="${l.id}" ${st.lLang === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
         <label class="f" for="lt">章节<select class="field" id="lt"><option value="all">按章节顺序往前推</option>${topics.map(t => { const s = langStats(langCards(t.lang, t.id)); return `<option value="${t.id}" ${st.lTopic === t.id ? 'selected' : ''}>${st.lLang === 'all' ? esc(LNAME[t.lang]) + ' · ' : ''}${esc(t.name)}（${s.seen}/${s.n}）</option>`; }).join('')}</select></label>
+        ${st.lTopic === 'all' ? (st.lLang === 'all' ? LANGS : LANGS.filter(l => l.id === st.lLang)).filter(l => langParts(l.id).length > 1).map(l => `<label class="f">${st.lLang === 'all' ? esc(l.name) + ' · ' : ''}从第几个大板块开始<select class="field" data-lpart="${l.id}">${langParts(l.id).map(p => { const s = langStats(langCards(l.id, 'all').filter(c => (TMAP[c.t] || {}).part === p.n)); return `<option value="${p.n}" ${startPart(l.id) === p.n ? 'selected' : ''}>第 ${p.n} 板块 · ${esc(p.name)}（${s.seen}/${s.n}）</option>`; }).join('')}</select></label>`).join('') : ''}
         <label class="f" for="ln">每轮题数<select class="field" id="ln">${[30, 50, 100, 150, 200].map(n => `<option value="${n}" ${st.lN === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
         <label class="f" for="lm">方式<select class="field" id="lm"><option value="judge" ${st.lMode !== 'peek' ? 'selected' : ''}>自己判断（看答案后 1/2/3）</option><option value="peek" ${st.lMode === 'peek' ? 'selected' : ''}>答案闪现（自动翻，只标不会）</option></select></label>
         ${st.lMode === 'peek' ? `<label class="f" for="lq">题目亮<select class="field" id="lq">${[0.5, 1, 1.5, 2, 3, 5].map(n => `<option value="${n}" ${st.lQ === n ? 'selected' : ''}>${n} 秒</option>`).join('')}</select></label>
@@ -768,6 +795,8 @@ function langSetup(el) {
         <label class="f" for="lret">目标记住率<select class="field" id="lret">${[[0.85, '85%（复习少）'], [0.9, '90%（推荐）'], [0.95, '95%（考前）']].map(([v, t]) => `<option value="${v}" ${target() === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
       </div>
       <p class="small muted">新题配额：本轮最多 ${Math.min(st.lN, newQuota('l', Math.round(st.lN * 0.4)))} 张新卡${ad && ad.hist.length ? `（最近几轮正确率 ${ad.hist.slice(-5).join('% · ')}%）` : '，其余是到期复习'}。</p>
+      ${st.lMode === 'peek' ? (() => { const list = langCards(st.lLang, st.lTopic), fr = list.filter(c => !rec('l', c.id)), sn = fr.filter(c => S.lseen && S.lseen[c.id]).length;
+        return `<p class="small muted">答案闪现进度：这个范围 ${list.length} 张里已过 ${list.length - fr.length + sn} 张，下一轮从第 ${Math.min(list.length, list.length - fr.length + sn + 1)} 张接着往后。${sn ? ' <button class="btn sm" id="lzero">从头开始</button>' : ''}</p>`; })() : ''}
       <div><button class="btn primary" id="lgo">先看知识点，然后开始</button></div>
       <p class="small muted">${st.lMode === 'peek' ? `答案闪现：题目亮 ${st.lQ} 秒，紧接着亮出答案 ${st.lAns} 秒，自动下一题。不会按 1（或 ←），模糊按 2（或 ↓）；标了的按记忆模型记一次“不会 / 犹豫”并在本轮稍后重考，没标的只算看过，不改变复习安排。代码题 0.5 秒读不完，可以把“题目亮”调长。` : '快捷键：空格看答案；1 不会、2 犹豫、3 秒答。限时一半以内答出并按“秒答”算作很熟，间隔拉得更长。'}</p>
     </section>
@@ -783,12 +812,31 @@ function langSetup(el) {
   const lq = document.getElementById('lq'); if (lq) lq.onchange = e => set('lQ', +e.target.value);
   const la = document.getElementById('la'); if (la) la.onchange = e => set('lAns', +e.target.value);
   document.getElementById('lret').onchange = e => set('ret', +e.target.value);
+  el.querySelectorAll('[data-lpart]').forEach(s => s.onchange = e => { st.lPart = { ...(st.lPart || {}), [s.dataset.lpart]: +e.target.value }; persist(); render(); });
   el.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { st.lTopic = 'all'; set('lLang', b.dataset.lang); });
   el.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => { st.lTopic = b.dataset.topic; persist(); L = buildLang(); render(); window.scrollTo(0, 0); });
   document.getElementById('lgo').onclick = () => { L = buildLang(); render(); window.scrollTo(0, 0); };
+  const lz = document.getElementById('lzero'); if (lz) lz.onclick = () => { for (const c of langCards(st.lLang, st.lTopic)) delete S.lseen[c.id]; persist(); render(); };
 }
 function noteHTML(t) { return t.notes.length ? `<ul class="notes">${t.notes.map(n => `<li>${inlineCode(n)}</li>`).join('')}</ul>` : ''; }
 function inlineCode(s) { return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>'); }
+// 数学卡：x^{…} / x_{…} / x^n / x_i → 上下标；“陈述/上游/下游/证明”加粗
+const MGRP = '\\{((?:[^{}]|\\{[^{}]*\\})*)\\}', MTOK = '(−?(?:[A-Za-zα-ωΑ-Ω]|\\d+)|[*∗′⊥∞×+\-−∨∧#±ℓ∇])';
+function mathPlain(s) {
+  let h = esc(s);
+  for (let k = 0; k < 3; k++) h = h.replace(new RegExp('\\^' + MGRP, 'g'), '<sup>$1</sup>').replace(new RegExp('_' + MGRP, 'g'), '<sub>$1</sub>');
+  return h.replace(new RegExp('\\^' + MTOK, 'g'), '<sup>$1</sup>').replace(new RegExp('_' + MTOK, 'g'), '<sub>$1</sub>');
+}
+// $…$ 段交给 KaTeX（离线打包在 katex/）；其余 Unicode 文本用 mathPlain 处理上下标
+function mathFmt(s) {
+  const h = String(s ?? '').split(/\$([^$\n]+)\$/).map((seg, i) => {
+    if (!(i % 2)) return mathPlain(seg);
+    if (window.katex) try { return katex.renderToString(seg, { throwOnError: false }); } catch (e) {}
+    return '<code>' + esc(seg) + '</code>';
+  }).join('');
+  return h.replace(/(^|\n)(陈述：|模型：|⬆ 上游：|⬆ 数学基础：|⬇ 下游：|⬇ 应用：|🛠 应用：|证明[^：\n]{0,16}：|推导[^：\n]{0,16}：)/g, '$1<b class="mlab">$2</b>');
+}
+function cardText(c, s) { return c.lang === 'math' ? mathFmt(s) : inlineCode(s); }
 function langNotes(el) {
   if (!L.q.length) { el.innerHTML = `<div class="stack"><div class="empty">这个范围里没有可考的卡片。</div><div><button class="btn" id="lback">换个范围</button></div></div>`; document.getElementById('lback').onclick = () => { L = null; render(); }; return; }
   const order = [], fresh = new Set();
@@ -809,14 +857,14 @@ let LPT = null;
 function langPeek(el) {
   clearTimeout(LPT); stopTimer();
   const it = L.q[L.i], c = LMAP[it.id], t = TMAP[c.t], st = S.settings;
-  const code = /[;{}()<>\[\]=:]|::|->|\n/.test(c.q);
+  const code = c.lang !== 'math' && /[;{}()<>\[\]=:]|::|->|\n/.test(c.q);
   L.mark = null;
   el.innerHTML = `<div class="stack">
     <div class="row between small muted"><span class="mono">${L.i + 1} / ${L.q.length}</span><span>${esc(LNAME[c.lang])} · ${esc(t.name)} ${it.redo ? '<span class="chip">本轮重考</span>' : statusChip('l', c.id)}</span><button class="btn sm" id="lquit">结束本轮</button></div>
     <div class="bar"><i style="width:${L.i / L.q.length * 100}%;background:var(--accent)"></i></div>
     <div class="qcard">
-      <p class="flash-q ${code ? 'codeq' : ''}">${inlineCode(c.q)}</p>
-      <div class="flash-a" id="lpa" style="visibility:hidden">${inlineCode(c.a)}</div>
+      <p class="flash-q ${code ? 'codeq' : ''}">${cardText(c, c.q)}</p>
+      <div class="flash-a ${c.lang === 'math' ? 'mathA' : ''}" id="lpa" style="visibility:hidden">${cardText(c, c.a)}</div>
       <div class="row"><button class="btn bad" data-pm="0"><span class="kbd">1</span>不会</button><button class="btn warn" data-pm="1"><span class="kbd">2</span>模糊</button></div>
     </div>
     <p class="small muted">看过 ${L.seen} · 模糊 ${L.res[1]} · 不会 ${L.res[0]}</p>
@@ -841,20 +889,20 @@ function langPeekNext() {
     grade('l', it.id, g, {});
     if (!it.redo) L.res[g]++;
     if (!L.redo.has(it.id)) { L.redo.add(it.id); L.q.splice(Math.min(L.q.length, L.i + 1 + 6 + Math.floor(Math.random() * 4)), 0, { id: it.id, redo: true }); }
-  } else if (!it.redo) L.seen++;
+  } else if (!it.redo) { L.seen++; S.lseen[it.id] = 1; persist(); }
   L.i++; if (route().v === 'lang') render();
 }
 function langCard(el) {
   if (L.peek) return langPeek(el);
   const it = L.q[L.i], c = LMAP[it.id], t = TMAP[c.t], lim = S.settings.lTime * 1000;
-  const code = /[;{}()<>\[\]=:]|::|->|\n/.test(c.q);
+  const code = c.lang !== 'math' && /[;{}()<>\[\]=:]|::|->|\n/.test(c.q);
   el.innerHTML = `<div class="stack">
     <div class="row between small muted"><span class="mono">${L.i + 1} / ${L.q.length}</span><span>${esc(LNAME[c.lang])} · ${esc(t.name)} ${it.redo ? '<span class="chip">本轮重考</span>' : statusChip('l', c.id)}</span><button class="btn sm" id="lquit">结束本轮</button></div>
     <div class="bar"><i style="width:${L.i / L.q.length * 100}%;background:var(--accent)"></i></div>
     <div class="qcard">
-      <p class="flash-q ${code ? 'codeq' : ''}">${inlineCode(c.q)}</p>
+      <p class="flash-q ${code ? 'codeq' : ''}">${cardText(c, c.q)}</p>
       <div class="timer" id="lbox" ${L.shown ? 'hidden' : ''}><div class="bar" id="lbar"><i style="width:100%"></i></div><span class="tl mono small"></span></div>
-      ${L.shown ? `<div class="flash-a">${inlineCode(c.a)}</div>${L.late ? '<p class="small" style="color:var(--bad)">超时：这张卡会在本轮稍后和明天再出现。</p>' : `<p class="small muted">用时 ${(L.rt / 1000).toFixed(1)} 秒</p>`}${gradeRow(['不会', '犹豫', '秒答'])}`
+      ${L.shown ? `<div class="flash-a ${c.lang === 'math' ? 'mathA' : ''}">${cardText(c, c.a)}</div>${L.late ? '<p class="small" style="color:var(--bad)">超时：这张卡会在本轮稍后和明天再出现。</p>' : `<p class="small muted">用时 ${(L.rt / 1000).toFixed(1)} 秒</p>`}${gradeRow(['不会', '犹豫', '秒答'])}`
         : `<div><button class="btn primary" id="lshow"><span class="kbd" style="color:inherit;border-color:currentColor">空格</span>看答案</button></div>`}
     </div>
     <p class="small muted">正确 ${L.res[2]} · 犹豫 ${L.res[1]} · 不会 ${L.res[0]}</p>
@@ -887,7 +935,7 @@ function langDone(el) {
         <div class="kpi"><b style="color:var(--bad)">${L.res[0]}</b><span>不会</span></div>
       </div>
       <p class="muted">答案闪现适合快速过一遍、建立印象；标了的卡已按记忆模型记下，明天会再出现。想检验是不是真会，换回“自己判断”。</p>
-      ${weak.length ? `<section class="card"><h3>这一轮标了的</h3><div class="tbl-wrap"><table class="tbl"><tbody>${weak.map(c => `<tr><td>${inlineCode(c.q)}</td><td class="mono small">${inlineCode(c.a)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+      ${weak.length ? `<section class="card"><h3>这一轮标了的</h3><div class="tbl-wrap"><table class="tbl"><tbody>${weak.map(c => `<tr><td>${cardText(c, c.q)}</td><td class="${c.lang === 'math' ? 'mathA' : 'mono'} small">${cardText(c, c.a)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
       <div class="row"><button class="btn primary" id="lagain">再来 ${S.settings.lN} 题</button><button class="btn" id="lback">调整设置</button></div></div>`;
     document.getElementById('lagain').onclick = () => { L = buildLang(); render(); window.scrollTo(0, 0); };
     document.getElementById('lback').onclick = () => { L = null; render(); };
@@ -907,7 +955,7 @@ function langDone(el) {
       <div class="kpi"><b>${pct ?? '–'}%</b><span>正确率 · 平均 ${avg.toFixed(1)} 秒</span></div>
     </div>
     ${tip ? `<p>${tip}${L.next != null ? ` 下一轮新卡上限：${L.next}。` : ''}</p>` : ''}
-    ${weak.length ? `<section class="card"><h3>这一轮答错的</h3><div class="tbl-wrap"><table class="tbl"><tbody>${weak.map(c => `<tr><td>${inlineCode(c.q)}</td><td class="mono small">${inlineCode(c.a)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
+    ${weak.length ? `<section class="card"><h3>这一轮答错的</h3><div class="tbl-wrap"><table class="tbl"><tbody>${weak.map(c => `<tr><td>${cardText(c, c.q)}</td><td class="${c.lang === 'math' ? 'mathA' : 'mono'} small">${cardText(c, c.a)}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
     <div class="row"><button class="btn primary" id="lagain">再来 ${S.settings.lN} 题</button><button class="btn" id="lback">调整设置</button></div></div>`;
   document.getElementById('lagain').onclick = () => { L = buildLang(); render(); window.scrollTo(0, 0); };
   document.getElementById('lback').onclick = () => { L = null; render(); };
@@ -951,7 +999,7 @@ function vNotes(el) {
   document.getElementById('bcopy').onclick = async () => { const t = document.getElementById('bout'); try { await navigator.clipboard.writeText(t.value); toast('已复制'); } catch (e) { t.select(); toast('已选中，请手动复制'); } };
   document.getElementById('bimp').onclick = () => {
     try { const o = JSON.parse(document.getElementById('bin').value); if (!o || typeof o !== 'object' || !o.p) throw 0;
-      for (const k of ['p', 'c', 's', 'l', 'adapt', 'notes', 'log', 'draft']) S[k] = o[k] || {}; S.settings = { ...DEF, ...(o.settings || {}) }; persist(); document.getElementById('bmsg').textContent = '已恢复'; render();
+      for (const k of ['p', 'c', 's', 'l', 'adapt', 'lseen', 'notes', 'log', 'draft']) S[k] = o[k] || {}; S.settings = { ...DEF, ...(o.settings || {}) }; persist(); document.getElementById('bmsg').textContent = '已恢复'; render();
     } catch (e) { document.getElementById('bmsg').textContent = '内容不是有效的备份，请检查是否完整复制。'; }
   };
 }

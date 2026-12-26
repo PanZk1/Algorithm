@@ -1,0 +1,4427 @@
+[
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi.h",
+"line": 19,
+"end": 45,
+"sig": "template<typename TenElemT, typename QNT> inline QLTEN_Double FiniteDMRG( FiniteMPS<TenElemT, QNT> &mps, const MatReprMPO<QLTensor<TenElemT, QNT>> &mat_repr_mpo, const FiniteVMPSSweepParams &sweep_params, const MPI_Comm ",
+"name": "FiniteDMRG",
+"doc": "",
+"body": [
+"QLTEN_Double e0(0.0);",
+"int mpi_size, rank;",
+"MPI_Comm_rank(comm, &rank);",
+"MPI_Comm_size(comm, &mpi_size);",
+"if (mpi_size == 1) {",
+"DMRGExecutor<TenElemT, QNT> dmrg_executor = DMRGExecutor(mat_repr_mpo, sweep_params);"
+],
+"nbody": 16,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 31,
+"end": 33,
+"sig": "double GetEnergy() const",
+"name": "GetEnergy",
+"doc": "",
+"body": [
+"return e0_;"
+],
+"nbody": 1,
+"cls": "DMRGMPIMasterExecutor"
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 100,
+"end": 119,
+"sig": "sweep_params(sweep_params), N_(mat_repr_mpo.size()), mps_(SiteVec<TenElemT, QNT>(mat_repr_mpo[0](0, 0).GetIndexes())), mat_repr_mpo_(mat_repr_mpo), lopg_vec_(N_), ropg_vec_(N_), dir_('r'), comm_(comm)",
+"name": "sweep_params",
+"doc": "",
+"body": [
+"MPI_Comm_size(comm, &mpi_size_);",
+"MPI_Comm_rank(comm, &rank_);",
+"worker_num_ = mpi_size_ - 1;",
+"// Initial for MPS.",
+"IndexVec<QNT> index_vec(N_);",
+"for (size_t site = 0; site < N_; site++) {"
+],
+"nbody": 10,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 121,
+"end": 141,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::Execute()",
+"name": "Execute",
+"doc": "",
+"body": [
+"SetStatus(ExecutorStatus::EXEING);",
+"assert(mps_.size() == mat_repr_mpo_.size());",
+"MasterBroadcastOrder(program_start, rank_, comm_);",
+"DMRGInit_();",
+"std::cout << \"\\n\";",
+"mps_.LoadTen(left_boundary_ + 1, GenMPSTenName(sweep_params.mps_path, left_boundary_ + 1));"
+],
+"nbody": 16,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 143,
+"end": 166,
+"sig": "template<typename TenElemT, typename QNT> double DMRGMPIMasterExecutor<TenElemT, QNT>::DMRGSweep_()",
+"name": "DMRGSweep_",
+"doc": "",
+"body": [
+"dir_ = 'r';",
+"//TODO : asynchronous IO",
+"for (size_t i = left_boundary_; i < right_boundary_ - 1; ++i) {",
+"l_site_ = i;",
+"r_site_ = i + 1;",
+"LoadRelatedTensSweep_();"
+],
+"nbody": 18,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 169,
+"end": 180,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::DMRGPostProcess_()",
+"name": "DMRGPostProcess_",
+"doc": "< Move center from left_boundary_ + 1 to 0",
+"body": [
+"size_t center = left_boundary_ + 1;",
+"mps_.LoadTen(sweep_params.mps_path, center);",
+"for (size_t site = center; site > 0; site--) {",
+"mps_.LoadTen(sweep_params.mps_path, site - 1);",
+"mps_.RightCanonicalizeTen(site);",
+"mps_.DumpTen(sweep_params.mps_path, site);"
+],
+"nbody": 8,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 182,
+"end": 275,
+"sig": "template<typename TenElemT, typename QNT> double DMRGMPIMasterExecutor<TenElemT, QNT>::TwoSiteUpdate_()",
+"name": "TwoSiteUpdate_",
+"doc": "",
+"body": [
+"Timer update_timer(\"two_site_dmrg_update\");",
+"const std::vector<std::vector<size_t>> init_state_ctrct_axes = {{2}, {0}};",
+"const size_t svd_ldims = 2;",
+"const size_t l_block_len = l_site_, r_block_len = N_ - 1 - r_site_;",
+"auto init_state = new Tensor;",
+"Contract(&mps_[l_site_], &mps_[r_site_], init_state_ctrct_axes, init_state);"
+],
+"nbody": 84,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 277,
+"end": 303,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::SetEffectiveHamiltonianTerms_()",
+"name": "SetEffectiveHamiltonianTerms_",
+"doc": "",
+"body": [
+"hamiltonian_terms_.clear();",
+"block_site_ops_.clear();",
+"site_block_ops_.clear();",
+"// in the sense of this function, we should set the block_site_ops_ and site_block_ops_ here",
+"// but, for the convenience of MPI parallel, we move this part into LanczosSolver_",
+"for (size_t j = 0; j < mat_repr_mpo_[l_site_].cols; j++) { // the middle index"
+],
+"nbody": 19,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 305,
+"end": 334,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::DumpRelatedTensSweep_()",
+"name": "DumpRelatedTensSweep_",
+"doc": "",
+"body": [
+"#ifdef QLMPS_TIMING_MODE",
+"Timer postprocessing_timer(\"two_site_dmrg_postprocessing\");",
+"#endif",
+"lopg_vec_[l_site_].clear();",
+"ropg_vec_[(N_ - 1) - r_site_].clear();",
+"switch (dir_) {"
+],
+"nbody": 26,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 336,
+"end": 394,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::LoadRelatedTensSweep_( )",
+"name": "LoadRelatedTensSweep_",
+"doc": "",
+"body": [
+"#ifdef QLMPS_TIMING_MODE",
+"Timer preprocessing_timer(\"two_site_dmrg_preprocessing\");",
+"#endif",
+"switch (dir_) {",
+"case 'r':",
+"if (l_site_ == left_boundary_) {"
+],
+"nbody": 52,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 396,
+"end": 443,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::DMRGInit_()",
+"name": "DMRGInit_",
+"doc": "",
+"body": [
+"std::cout << \"\\n\";",
+"std::cout << \"=====> MPI Sweep Parameters For DMRG <=====\" << \"\\n\";",
+"std::cout << \"MPS/MPO size: \\t \" << mps_.size() << \"\\n\";",
+"std::cout << \"Sweep times: \\t \" << sweep_params.sweeps << \"\\n\";",
+"std::cout << \"Bond dimension: \\t \" << sweep_params.Dmin << \"/\" << sweep_params.Dmax << \"\\n\";",
+"std::cout << \"Truncation error: \\t \" << sweep_params.trunc_err << \"\\n\";"
+],
+"nbody": 41,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 445,
+"end": 473,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::InitBlockOps_( )",
+"name": "InitBlockOps_",
+"doc": "",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"auto N = mps_.size();",
+"const std::string &mps_path = sweep_params.mps_path;",
+"const std::string &temp_path = sweep_params.temp_path;",
+"// right operators",
+"RightBlockOperatorGroup<TenT> rog(1);"
+],
+"nbody": 21,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 475,
+"end": 550,
+"sig": "template<typename TenElemT, typename QNT> RightBlockOperatorGroup<QLTensor<TenElemT, QNT>> DMRGMPIMasterExecutor<TenElemT, QNT>::InitUpdateRightBlockOps_( const RightBlockOperatorGroup<QLTensor<TenElemT, QNT>> &rog, cons",
+"name": "InitUpdateRightBlockOps_",
+"doc": "",
+"body": [
+"size_t res_op_num = mat_repr_mpo.rows;",
+"std::cout << \"right block operator number : \" << res_op_num << std::endl;",
+"size_t &task_num = res_op_num;",
+"HANDLE_MPI_ERROR(::MPI_Bcast(&task_num, 1, MPI_UNSIGNED_LONG_LONG, rank_, comm_));",
+"#ifdef QLMPS_MPI_TIMING_MODE",
+"Timer broadcast_mps_timer(\"grow_ops_broadcast_mps_send\");"
+],
+"nbody": 54,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 552,
+"end": 562,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::SendBlockSiteHamiltonianTermGroup_( const BlockSiteHamiltonianTermGroup<Tensor> &block_site_terms, size_t id)",
+"name": "SendBlockSiteHamiltonianTermGroup_",
+"doc": "",
+"body": [
+"const size_t num_terms = block_site_terms.size();",
+"hp_numeric::MPI_Send(num_terms, id, 2 * id, comm_);",
+"for (size_t i = 0; i < num_terms; i++) {",
+"block_site_terms[i][0]->MPI_Send(id, i * id, comm_);",
+"block_site_terms[i][1]->MPI_Send(id, i * id, comm_);"
+],
+"nbody": 5,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 564,
+"end": 577,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::SendSiteBlockHamiltonianTermGroup_( const SiteBlockHamiltonianTermGroup<Tensor> &site_block_hamiltonian_term_group, size_t id)",
+"name": "SendSiteBlockHamiltonianTermGroup_",
+"doc": "",
+"body": [
+"const size_t num_terms = site_block_hamiltonian_term_group.size();",
+"hp_numeric::MPI_Send(num_terms, id, 2 * id, comm_);",
+"for (size_t i = 0; i < num_terms; i++) {",
+"Tensor &h_site = *site_block_hamiltonian_term_group[i][0];",
+"h_site.MPI_Send(id, i * id, comm_);",
+"Tensor &h_env = *site_block_hamiltonian_term_group[i][1];"
+],
+"nbody": 7,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 640,
+"end": 653,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::GrowLeftBlockOps_()",
+"name": "GrowLeftBlockOps_",
+"doc": "",
+"body": [
+"mps_[l_site_].MPI_Bcast(rank_, comm_);",
+"const size_t l_block_len = l_site_;",
+"const size_t num_ops = mat_repr_mpo_[l_site_].cols;",
+"lopg_vec_[l_block_len + 1] = std::vector<Tensor>(num_ops, Tensor());",
+"for (size_t i = 0; i < num_ops; i++) {",
+"size_t op_order;"
+],
+"nbody": 9,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_master.h",
+"line": 655,
+"end": 668,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPIMasterExecutor<TenElemT, QNT>::GrowRightBlockOps_()",
+"name": "GrowRightBlockOps_",
+"doc": "",
+"body": [
+"mps_[r_site_].MPI_Bcast(rank_, comm_);",
+"const size_t r_block_len = N_ - 1 - r_site_;",
+"const size_t num_ops = mat_repr_mpo_[r_site_].rows;",
+"ropg_vec_[r_block_len + 1] = std::vector<Tensor>(num_ops, Tensor());",
+"for (size_t i = 0; i < num_ops; i++) {",
+"size_t op_order;"
+],
+"nbody": 9,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h",
+"line": 25,
+"end": 27,
+"sig": "size_t GetId()",
+"name": "GetId",
+"doc": "",
+"body": [
+"return rank_;"
+],
+"nbody": 1,
+"cls": "DMRGMPISlaveExecutor"
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h",
+"line": 64,
+"end": 74,
+"sig": "template<typename TenElemT, typename QNT> DMRGMPISlaveExecutor<TenElemT, QNT>::DMRGMPISlaveExecutor( const MatReprMPO<QLTensor<TenElemT, QNT>> &mat_repr_mpo, const MPI_Comm &comm ):N_(mat_repr_mpo.size()), mat_repr_mpo_(",
+"name": "DMRGMPISlaveExecutor",
+"doc": "",
+"body": [
+"MPI_Comm_rank(comm, &rank_);",
+"MPI_Comm_size(comm, &mpi_size_);",
+"SetStatus(ExecutorStatus::INITED);"
+],
+"nbody": 3,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h",
+"line": 76,
+"end": 116,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::Execute()",
+"name": "Execute",
+"doc": "",
+"body": [
+"SetStatus(ExecutorStatus::EXEING);",
+"auto order = SlaveGetBroadcastOrder(master_rank_, comm_);",
+"if (order != program_start) {",
+"std::cout << \"Instruction received by rank \" << rank_ << \" is unexpected!\" << std::endl;",
+"exit(1);",
+"DMRGInit_();"
+],
+"nbody": 28,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h",
+"line": 118,
+"end": 126,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::DMRGInit_()",
+"name": "DMRGInit_",
+"doc": "",
+"body": [
+"auto order = SlaveGetBroadcastOrder(master_rank_, comm_);",
+"while (order != init_grow_env_finish) {",
+"assert(order == init_grow_env_grow);",
+"UpdateRightBlockOpsSlave_();",
+"order = SlaveGetBroadcastOrder(master_rank_, comm_);"
+],
+"nbody": 5,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h",
+"line": 128,
+"end": 205,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::UpdateRightBlockOpsSlave_()",
+"name": "UpdateRightBlockOpsSlave_",
+"doc": "",
+"body": [
+"size_t task_num;",
+"HANDLE_MPI_ERROR(::MPI_Bcast(&task_num, 1, MPI_UNSIGNED_LONG_LONG, master_rank_, comm_));",
+"Tensor mps;",
+"#ifdef QLMPS_MPI_TIMING_MODE",
+"Timer broadcast_mps_timer(\"grow_ops_broadcast_mps_recv\");",
+"#endif"
+],
+"nbody": 64,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h",
+"line": 207,
+"end": 220,
+"sig": "template<typename TenElemT, typename QNT> MPI_Status DMRGMPISlaveExecutor<TenElemT, QNT>::RecvBlockSiteHamiltonianTermGroup_()",
+"name": "RecvBlockSiteHamiltonianTermGroup_",
+"doc": "",
+"body": [
+"size_t num_terms;",
+"hp_numeric::MPI_Recv(num_terms, master_rank_, 2 * rank_, comm_);",
+"block_site_hamiltonian_term_group_.resize(num_terms);",
+"MPI_Status status;",
+"for (size_t i = 0; i < num_terms; i++) {",
+"block_site_hamiltonian_term_group_[i][0] = new Tensor();"
+],
+"nbody": 10,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h",
+"line": 222,
+"end": 238,
+"sig": "template<typename TenElemT, typename QNT> MPI_Status DMRGMPISlaveExecutor<TenElemT, QNT>::RecvSiteBlockHamiltonianTermGroup_()",
+"name": "RecvSiteBlockHamiltonianTermGroup_",
+"doc": "",
+"body": [
+"size_t num_terms;",
+"auto status = hp_numeric::MPI_Recv(num_terms, master_rank_, 2 * rank_, comm_);",
+"site_block_hamiltonian_term_group_.resize(num_terms);",
+"for (size_t i = 0; i < num_terms; i++) {",
+"site_block_hamiltonian_term_group_[i][0] = new Tensor();",
+"Tensor &h_site = *site_block_hamiltonian_term_group_[i][0];"
+],
+"nbody": 11,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h",
+"line": 240,
+"end": 251,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::SlaveLanczosSolver_()",
+"name": "SlaveLanczosSolver_",
+"doc": "",
+"body": [
+"auto order = SlaveGetBroadcastOrder(master_rank_, comm_);",
+"assert(order == lanczos_mat_vec_dynamic);",
+"WorkForDynamicHamiltonianMultiplyState_();",
+"order = SlaveGetBroadcastOrder(master_rank_, comm_);",
+"while (order != lanczos_finish) {",
+"assert(order == lanczos_mat_vec_static);"
+],
+"nbody": 8,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h",
+"line": 253,
+"end": 403,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::WorkForDynamicHamiltonianMultiplyState_()",
+"name": "WorkForDynamicHamiltonianMultiplyState_",
+"doc": "",
+"body": [
+"#ifdef QLMPS_MPI_TIMING_MODE",
+"Timer slave_hamil_multiply_state_timer(\"node-\" + std::to_string(rank_) + \"_hamiltonian_multiply_state_total_time\");",
+"Timer slave_hamil_multiply_state_computation_timer",
+"(\"node-\" + std::to_string(rank_) + \"_hamiltonian_multiply_state_computation\");",
+"slave_hamil_multiply_state_computation_timer.Suspend();",
+"Timer slave_hamil_multiply_state_delete_timer"
+],
+"nbody": 134,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h",
+"line": 405,
+"end": 479,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::WorkForStaticHamiltonianMultiplyState_()",
+"name": "WorkForStaticHamiltonianMultiplyState_",
+"doc": "",
+"body": [
+"const size_t num_terms = block_site_ops_.size();",
+"#ifdef QLMPS_MPI_TIMING_MODE",
+"Timer slave_hamil_multiply_state_timer(\"node-\" + std::to_string(rank_) + \"_hamiltonian_multiply_state_total_time\");",
+"Timer slave_hamil_multiply_state_computation_timer",
+"(\"node-\" + std::to_string(rank_) + \"_hamiltonian_multiply_state_computation_time_task_num=\"",
+"+ std::to_string(num_terms));"
+],
+"nbody": 65,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h",
+"line": 481,
+"end": 494,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::WorkForGrowLeftBlockOps_()",
+"name": "WorkForGrowLeftBlockOps_",
+"doc": "",
+"body": [
+"Tensor mps;",
+"mps.MPI_Bcast(master_rank_, comm_);",
+"const size_t local_num_ops = block_site_ops_.size();",
+"Tensor mps_dag = Dag(mps);",
+"for (size_t i = 0; i < local_num_ops; i++) {",
+"Tensor lop, temp;"
+],
+"nbody": 10,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/dmrg_mpi_impl_slave.h",
+"line": 496,
+"end": 509,
+"sig": "template<typename TenElemT, typename QNT> void DMRGMPISlaveExecutor<TenElemT, QNT>::WorkForGrowRightBlockOps_()",
+"name": "WorkForGrowRightBlockOps_",
+"doc": "",
+"body": [
+"Tensor mps;",
+"mps.MPI_Bcast(master_rank_, comm_);",
+"const size_t local_num_ops = site_block_ops_.size();",
+"Tensor mps_dag = Dag(mps);",
+"for (size_t i = 0; i < local_num_ops; i++) {",
+"Tensor rop, temp;"
+],
+"nbody": 10,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/lanczos_dmrg_solver_mpi_master.h",
+"line": 43,
+"end": 166,
+"sig": "template<typename TenElemT, typename QNT> LanczosRes<QLTensor<TenElemT, QNT>> DMRGMPIMasterExecutor<TenElemT, QNT>::LanczosSolver_(DMRGMPIMasterExecutor::Tensor *pinit_state)",
+"name": "LanczosSolver_",
+"doc": "",
+"body": [
+"const LanczosParams &params = sweep_params.lancz_params;",
+"// Take care that init_state will be destroyed after call the solver",
+"size_t eff_ham_eff_dim = pinit_state->size();",
+"LanczosRes<Tensor> lancz_res;",
+"std::vector<std::vector<size_t>> energy_measu_ctrct_axes;",
+"if (pinit_state->Rank() == 3) {            // For single site update algorithm"
+],
+"nbody": 101,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/lanczos_dmrg_solver_mpi_master.h",
+"line": 179,
+"end": 248,
+"sig": "template<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> *DMRGMPIMasterExecutor<TenElemT, QNT>::DynamicHamiltonianMultiplyState_( DMRGMPIMasterExecutor::Tensor &state)",
+"name": "DynamicHamiltonianMultiplyState_",
+"doc": "",
+"body": [
+"size_t num_terms = hamiltonian_terms_.size();",
+"#ifdef QLMPS_MPI_TIMING_MODE",
+"Timer broadcast_state_timer(\"broadcast_state_send\");",
+"#endif",
+"HANDLE_MPI_ERROR(::MPI_Bcast(&num_terms, 1, MPI_UNSIGNED_LONG_LONG, rank_, comm_));",
+"state.MPI_Bcast(rank_, comm_);"
+],
+"nbody": 56,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/dmrg/lanczos_dmrg_solver_mpi_master.h",
+"line": 250,
+"end": 287,
+"sig": "template<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> *DMRGMPIMasterExecutor<TenElemT, QNT>::StaticHamiltonianMultiplyState_( DMRGMPIMasterExecutor::Tensor &state, QLTEN_Double &overlap)",
+"name": "StaticHamiltonianMultiplyState_",
+"doc": "",
+"body": [
+"using Tensor = QLTensor<TenElemT, QNT>;",
+"#ifdef QLMPS_MPI_TIMING_MODE",
+"Timer broadcast_state_timer(\"broadcast_state_send\");",
+"#endif",
+"state.MPI_Bcast(rank_, comm_);",
+"#ifdef QLMPS_MPI_TIMING_MODE"
+],
+"nbody": 30,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/env_ten_update_master.h",
+"line": 26,
+"end": 28,
+"sig": "inline int TaskTag(int rank)",
+"name": "TaskTag",
+"doc": "helper",
+"body": [
+"return 2 * rank;"
+],
+"nbody": 1,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/env_ten_update_master.h",
+"line": 39,
+"end": 110,
+"sig": "template<typename TenElemT, typename QNT> inline QLTensor<TenElemT, QNT> *MasterGrowLeftEnvironment( const QLTensor<TenElemT, QNT> &mpo, QLTensor<TenElemT, QNT> &mps, const MPI_Comm &comm )",
+"name": "MasterGrowLeftEnvironment",
+"doc": "Growing left environment tensors, master function @param mpo   the one mpo tensor been using in this step of the update @param mps   the one mps tensor been using in this step of the update @return th",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"int rank, mpi_size;",
+"MPI_Comm_rank(comm, &rank);",
+"MPI_Comm_size(comm, &mpi_size);",
+"#ifdef QLMPS_MPI_TIMING_MODE",
+"Timer broadcast_mps_timer(\"grow_env_broadcast_mps_send\");"
+],
+"nbody": 59,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/env_ten_update_master.h",
+"line": 115,
+"end": 197,
+"sig": "template<typename TenElemT, typename QNT> inline QLTensor<TenElemT, QNT> *MasterGrowRightEnvironment( const QLTensor<TenElemT, QNT> &mpo, QLTensor<TenElemT, QNT> &mps, const MPI_Comm &comm )",
+"name": "MasterGrowRightEnvironment",
+"doc": "dual function of MasterGrowLeftEnvironment",
+"body": [
+"int rank, mpi_size;",
+"MPI_Comm_rank(comm, &rank);",
+"MPI_Comm_size(comm, &mpi_size);",
+"using TenT = QLTensor<TenElemT, QNT>;",
+"#ifdef QLMPS_MPI_TIMING_MODE",
+"Timer broadcast_mps_timer(\"grow_env_broadcast_mps_send\");"
+],
+"nbody": 69,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/env_ten_update_master.h",
+"line": 201,
+"end": 211,
+"sig": "template<typename TenElemT, typename QNT> inline QLTensor<TenElemT, QNT> *MasterGrowLeftEnvironmentInit( QLTensor<TenElemT, QNT> &lenv, QLTensor<TenElemT, QNT> &mpo, QLTensor<TenElemT, QNT> &mps, const MPI_Comm &comm )",
+"name": "MasterGrowLeftEnvironmentInit",
+"doc": "< used in initially generate the environment tensors. < because at that time workers have no env data, so master need send more data to worker.",
+"body": [
+"mpo.MPI_Bcast(kMPIMasterRank, comm);",
+"lenv.MPI_Bcast(kMPIMasterRank, comm);",
+"return MasterGrowLeftEnvironment(mpo, mps, comm);"
+],
+"nbody": 3,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/env_ten_update_master.h",
+"line": 213,
+"end": 223,
+"sig": "template<typename TenElemT, typename QNT> inline QLTensor<TenElemT, QNT> *MasterGrowRightEnvironmentInit( QLTensor<TenElemT, QNT> &renv, QLTensor<TenElemT, QNT> &mpo, QLTensor<TenElemT, QNT> &mps, const MPI_Comm &comm )",
+"name": "MasterGrowRightEnvironmentInit",
+"doc": "",
+"body": [
+"mpo.MPI_Bcast(kMPIMasterRank, comm);",
+"renv.MPI_Bcast(kMPIMasterRank, comm);",
+"return MasterGrowRightEnvironment(mpo, mps, comm);"
+],
+"nbody": 3,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/env_ten_update_slave.h",
+"line": 31,
+"end": 116,
+"sig": "template<typename TenElemT, typename QNT> inline void SlaveGrowLeftEnvironment( const QLTensor<TenElemT, QNT> &lenv, const QLTensor<TenElemT, QNT> &mpo, const MPI_Comm &comm )",
+"name": "SlaveGrowLeftEnvironment",
+"doc": "Growing left environment tensors, slave function @param lenv old left environment tensor @param mpo the one mpo tensor been using in this step of the update Mps tensor will be received from master sid",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"TenT mps;",
+"#ifdef QLMPS_MPI_TIMING_MODE",
+"Timer broadcast_mps_timer(\"grow_env_broadcast_mps_recv\");",
+"#endif",
+"mps.MPI_Bcast(kMPIMasterRank, comm);"
+],
+"nbody": 76,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/env_ten_update_slave.h",
+"line": 120,
+"end": 206,
+"sig": "template<typename TenElemT, typename QNT> inline void SlaveGrowRightEnvironment( const QLTensor<TenElemT, QNT> &renv, const QLTensor<TenElemT, QNT> &mpo, const MPI_Comm &comm )",
+"name": "SlaveGrowRightEnvironment",
+"doc": "< Growing right environment tensors, slave function. < Refer to `SlaveGrowLeftEnvironment` to find more details.",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"TenT mps;",
+"#ifdef QLMPS_MPI_TIMING_MODE",
+"Timer broadcast_mps_timer(\"grow_env_broadcast_mps_recv\");",
+"#endif",
+"mps.MPI_Bcast(kMPIMasterRank, comm);"
+],
+"nbody": 78,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/env_ten_update_slave.h",
+"line": 209,
+"end": 216,
+"sig": "template<typename TenElemT, typename QNT> inline void SlaveGrowLeftEnvironmentInit(const MPI_Comm &comm)",
+"name": "SlaveGrowLeftEnvironmentInit",
+"doc": "< used in initially generate the environment tensors, because at that time slave has no env data.",
+"body": [
+"QLTensor<TenElemT, QNT> mpo;",
+"QLTensor<TenElemT, QNT> lenv;",
+"mpo.MPI_Bcast(kMPIMasterRank, comm);",
+"lenv.MPI_Bcast(kMPIMasterRank, comm);",
+"SlaveGrowLeftEnvironment(lenv, mpo, comm);"
+],
+"nbody": 5,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/env_ten_update_slave.h",
+"line": 218,
+"end": 225,
+"sig": "template<typename TenElemT, typename QNT> inline void SlaveGrowRightEnvironmentInit(const MPI_Comm &comm)",
+"name": "SlaveGrowRightEnvironmentInit",
+"doc": "",
+"body": [
+"QLTensor<TenElemT, QNT> mpo;",
+"QLTensor<TenElemT, QNT> renv;",
+"mpo.MPI_Bcast(kMPIMasterRank, comm);",
+"renv.MPI_Bcast(kMPIMasterRank, comm);",
+"SlaveGrowRightEnvironment(renv, mpo, comm);"
+],
+"nbody": 5,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/mps_algo_order.h",
+"line": 46,
+"end": 50,
+"sig": "inline void BroadcastOrder(MPS_AlGO_ORDER algo_order, const int root, const MPI_Comm &comm)",
+"name": "BroadcastOrder",
+"doc": "",
+"body": [
+"::MPI_Bcast(&algo_order, 1, MPI_INT, root, comm);"
+],
+"nbody": 1,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/mps_algo_order.h",
+"line": 52,
+"end": 56,
+"sig": "inline void MasterBroadcastOrder(MPS_AlGO_ORDER algo_order, const int root, const MPI_Comm &comm)",
+"name": "MasterBroadcastOrder",
+"doc": "",
+"body": [
+"::MPI_Bcast(&algo_order, 1, MPI_INT, root, comm);"
+],
+"nbody": 1,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/mps_algo_order.h",
+"line": 58,
+"end": 64,
+"sig": "inline MPS_AlGO_ORDER SlaveGetBroadcastOrder( const int root, const MPI_Comm &comm)",
+"name": "SlaveGetBroadcastOrder",
+"doc": "",
+"body": [
+"MPS_AlGO_ORDER algo_order;",
+"MPI_Bcast(&algo_order, 1, MPI_INT, root, comm);",
+"return algo_order;"
+],
+"nbody": 3,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/mps_algo_order.h",
+"line": 66,
+"end": 68,
+"sig": "inline size_t FinalSignal(size_t task_size)",
+"name": "FinalSignal",
+"doc": "",
+"body": [
+"return task_size + 10086;"
+],
+"nbody": 1,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/tdvp/lanczos_expmv_solver_mpi.h",
+"line": 32,
+"end": 201,
+"sig": "ExpmvRes<TenT> MasterLanczosExpmvSolver( const std::vector<TenT *> &rpeff_ham, TenT *pinit_state, const double step_length, const LanczosParams &params, const MPI_Comm &comm )",
+"name": "MasterLanczosExpmvSolver",
+"doc": "",
+"body": [
+"const size_t eff_ham_eff_dim = pinit_state->size();",
+"const size_t eff_ham_size = pinit_state->Rank();",
+"#ifdef QLMPS_TIMING_MODE",
+"Timer broadcast_eff_ham_timer(\"broadcast_eff_ham_send\");",
+"#endif",
+"MPI_Bcast((*rpeff_ham[0]), kMPIMasterRank, comm);"
+],
+"nbody": 146,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/tdvp/two_site_update_finite_tdvp_mpi_impl_master.h",
+"line": 60,
+"end": 77,
+"sig": "DynamicMeasuRes<TenElemT> TwoSiteFiniteTDVP( FiniteMPS<TenElemT, QNT> &mps, //initial state, empty, saved in disk const MPO<QLTensor<TenElemT, QNT>> &mpo, //saved in memory, const MPITDVPSweepParams<QNT> &sweep_params, c",
+"name": "TwoSiteFiniteTDVP",
+"doc": "@tparam TenElemT     should be QLTEN_Complex @tparam QNT @param mps @param mpo @param sweep_params @param measure_file_base_name @param rank @return",
+"body": [
+"int rank;",
+"MPI_Comm_rank(comm, &rank);",
+"const size_t N = mps.size();",
+"DynamicMeasuRes<TenElemT> measure_res(N * (sweep_params.step + 1));",
+"if (rank == kMPIMasterRank) {",
+"measure_res = MasterTwoSiteFiniteTDVP(mps, mpo, sweep_params, measure_file_base_name, comm);"
+],
+"nbody": 9,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/tdvp/two_site_update_finite_tdvp_mpi_impl_master.h",
+"line": 80,
+"end": 173,
+"sig": "DynamicMeasuRes<TenElemT> MasterTwoSiteFiniteTDVP( FiniteMPS<TenElemT, QNT> &mps, //initial state, empty, saved in disk const MPO<QLTensor<TenElemT, QNT>> &mpo, //saved in memory, const MPITDVPSweepParams<QNT> &sweep_par",
+"name": "MasterTwoSiteFiniteTDVP",
+"doc": "",
+"body": [
+"int rank, mpi_size;",
+"MPI_Comm_rank(comm, &rank);",
+"MPI_Comm_size(comm, &mpi_size);",
+"assert(rank == kMPIMasterRank);",
+"assert(mps.size() == mpo.size());",
+"MasterBroadcastOrder(program_start, rank, comm);"
+],
+"nbody": 65,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/tdvp/two_site_update_finite_tdvp_mpi_impl_master.h",
+"line": 175,
+"end": 237,
+"sig": "template<typename TenElemT, typename QNT> void TwoSiteFiniteTDVPSweep( const SiteVec<TenElemT, QNT> &site_vec, const MPO<QLTensor<TenElemT, QNT>> &mpo, const MPITDVPSweepParams<QNT> &sweep_params, const MPI_Comm &comm )",
+"name": "TwoSiteFiniteTDVPSweep",
+"doc": "",
+"body": [
+"//rank == 0",
+"using TenT = QLTensor<TenElemT, QNT>;",
+"FiniteMPS<TenElemT, QNT> mps(site_vec);",
+"auto N = mps.size();",
+"TenVec<TenT> lenvs(N - 1);",
+"TenVec<TenT> renvs(N - 1);"
+],
+"nbody": 48,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/tdvp/two_site_update_finite_tdvp_mpi_impl_slave.h",
+"line": 23,
+"end": 84,
+"sig": "template<typename TenElemT, typename QNT> void SlaveTwoSiteFiniteTDVP( const MPO<QLTensor<TenElemT, QNT>> &mpo, const MPI_Comm &comm )",
+"name": "SlaveTwoSiteFiniteTDVP",
+"doc": "",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"std::vector<TenT *> eff_ham(two_site_eff_ham_size);",
+"int rank_int;",
+"MPI_Comm_rank(comm, &rank_int);",
+"size_t rank = rank_int;",
+"MPS_AlGO_ORDER order = program_start;"
+],
+"nbody": 48,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/lanczos_solver_mpi_master.h",
+"line": 48,
+"end": 236,
+"sig": "template<typename TenT> LanczosRes<TenT> MasterLanczosSolver( const std::vector<TenT *> &rpeff_ham, TenT *pinit_state, const LanczosParams &params, const MPI_Comm &comm )",
+"name": "MasterLanczosSolver",
+"doc": "",
+"body": [
+"// Take care that init_state will be destroyed after call the solver",
+"size_t eff_ham_eff_dim = pinit_state->size();",
+"const size_t eff_ham_size = pinit_state->Rank();//4",
+"#ifdef QLMPS_TIMING_MODE",
+"Timer broadcast_eff_ham_timer(\"broadcast_eff_ham_send\");",
+"#endif"
+],
+"nbody": 166,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/lanczos_solver_mpi_master.h",
+"line": 253,
+"end": 351,
+"sig": "template<typename ElemT, typename QNT> QLTEN_Double master_two_site_eff_ham_mul_state( const std::vector<QLTensor<ElemT, QNT> *> &eff_ham, QLTensor<ElemT, QNT> *state, QLTensor<ElemT, QNT> &res, const MPI_Comm &comm )",
+"name": "master_two_site_eff_ham_mul_state",
+"doc": "two site effective hamiltonian multiplying on state, the dispatch works of master. and calculation the overlap by the way Once the order lanczos_mat_vec_dynamic has broadcast to Slave, master will pre",
+"body": [
+"assert(res.IsDefault());",
+"int mpi_size;",
+"MPI_Comm_size(comm, &mpi_size);",
+"using TenT = QLTensor<ElemT, QNT>;",
+"#ifdef QLMPS_MPI_TIMING_MODE",
+"Timer broadcast_state_timer(\" broadcast_state_send\");"
+],
+"nbody": 81,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/lanczos_solver_mpi_slave.h",
+"line": 35,
+"end": 58,
+"sig": "template<typename TenT> void SlaveLanczosSolver( std::vector<TenT *> &rpeff_ham, const MPI_Comm &comm )",
+"name": "SlaveLanczosSolver",
+"doc": "SlaveLanczosSolver Receive the effective Hamiltonian, and do the multiplications until master terminates. @note effective Hamiltonian tensors are not deleted after calling this function. @note deceler",
+"body": [
+"// Receive Hamiltonian",
+"#ifdef QLMPS_MPI_TIMING_MODE",
+"Timer broadcast_eff_ham_timer(\"broadcast_eff_ham_recv\");",
+"#endif",
+"MPI_Bcast(*rpeff_ham[0], kMPIMasterRank, comm);",
+"MPI_Bcast(*rpeff_ham[two_site_eff_ham_size - 1], kMPIMasterRank, comm);"
+],
+"nbody": 15,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/lanczos_solver_mpi_slave.h",
+"line": 72,
+"end": 192,
+"sig": "template<typename ElemT, typename QNT> void slave_two_site_eff_ham_mul_state( const std::vector<QLTensor<ElemT, QNT> *> &eff_ham, const MPI_Comm &comm )",
+"name": "slave_two_site_eff_ham_mul_state",
+"doc": "two site effective hamiltonian multiplying on state, split index contract tasks worked on slave. The works are controlled by master. every slave should have a copy of all of the eff_ham before call th",
+"body": [
+"int rank;",
+"MPI_Comm_rank(comm, &rank);",
+"const size_t worker_rank = rank;",
+"using TenT = QLTensor<ElemT, QNT>;",
+"TenT *state = new TenT();",
+"TenT temp_scalar_ten;"
+],
+"nbody": 107,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/two_site_update_finite_vmps_mpi_impl_master.h",
+"line": 66,
+"end": 89,
+"sig": "template<typename TenElemT, typename QNT> inline QLTEN_Double TwoSiteFiniteVMPS( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, const MPI_Comm &comm )",
+"name": "TwoSiteFiniteVMPS",
+"doc": "",
+"body": [
+"QLTEN_Double e0(0.0);",
+"int mpi_size, rank;",
+"MPI_Comm_rank(comm, &rank);",
+"MPI_Comm_size(comm, &mpi_size);",
+"if (mpi_size == 1) {",
+"return TwoSiteFiniteVMPS(mps, mpo, sweep_params);"
+],
+"nbody": 13,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/two_site_update_finite_vmps_mpi_impl_master.h",
+"line": 91,
+"end": 130,
+"sig": "template<typename TenElemT, typename QNT> QLTEN_Double MasterTwoSiteFiniteVMPS( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, const MPI_Comm &comm )",
+"name": "MasterTwoSiteFiniteVMPS",
+"doc": "",
+"body": [
+"int rank, mpi_size;",
+"MPI_Comm_rank(comm, &rank);",
+"MPI_Comm_size(comm, &mpi_size);",
+"assert(rank == kMPIMasterRank); //only master can call this function",
+"assert(mps.size() == mpo.size());",
+"MasterBroadcastOrder(program_start, kMPIMasterRank, comm);"
+],
+"nbody": 27,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/two_site_update_finite_vmps_mpi_impl_master.h",
+"line": 418,
+"end": 443,
+"sig": "inline void DumpRelatedTensOnTwoSiteAlgWhenRightMoving( FiniteMPS<TenElemT, QNT> &mps, TenVec<QLTensor<TenElemT, QNT>> &lenvs, TenVec<QLTensor<TenElemT, QNT>> &renvs, const size_t target_site, const FiniteVMPSSweepParams",
+"name": "DumpRelatedTensOnTwoSiteAlgWhenRightMoving",
+"doc": "",
+"body": [
+"#ifdef QLMPS_TIMING_MODE",
+"Timer postprocessing_timer(\"two_site_fvmps_postprocessing\");",
+"#endif",
+"auto N = mps.size();",
+"lenvs.dealloc(target_site);",
+"renvs.dealloc(N - (target_site + 2));"
+],
+"nbody": 18,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/two_site_update_finite_vmps_mpi_impl_master.h",
+"line": 446,
+"end": 473,
+"sig": "inline void DumpRelatedTensOnTwoSiteAlgWhenLeftMoving( FiniteMPS<TenElemT, QNT> &mps, TenVec<QLTensor<TenElemT, QNT>> &lenvs, TenVec<QLTensor<TenElemT, QNT>> &renvs, const size_t target_site, const FiniteVMPSSweepParams ",
+"name": "DumpRelatedTensOnTwoSiteAlgWhenLeftMoving",
+"doc": "",
+"body": [
+"#ifdef QLMPS_TIMING_MODE",
+"Timer postprocessing_timer(\"two_site_fvmps_postprocessing\");",
+"#endif",
+"auto N = mps.size();",
+"lenvs.dealloc((target_site + 1) - 2);",
+"renvs.dealloc(N - (target_site + 1));"
+],
+"nbody": 19,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/two_site_update_finite_vmps_mpi_impl_slave.h",
+"line": 36,
+"end": 98,
+"sig": "template<typename TenElemT, typename QNT> void SlaveTwoSiteFiniteVMPS( const MPO<QLTensor<TenElemT, QNT>> &mpo, const MPI_Comm &comm )",
+"name": "SlaveTwoSiteFiniteVMPS",
+"doc": "",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"int rank;",
+"MPI_Comm_rank(comm, &rank);",
+"size_t node_num = rank;",
+"//global variables, and please careful the memory controlling for these variables.",
+"std::vector<TenT *> eff_ham(two_site_eff_ham_size);"
+],
+"nbody": 47,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/two_site_update_noised_finite_vmps_mpi_impl.h",
+"line": 56,
+"end": 79,
+"sig": "template<typename TenElemT, typename QNT> inline QLTEN_Double TwoSiteFiniteVMPSWithNoise_( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, const MPI_Comm",
+"name": "TwoSiteFiniteVMPSWithNoise_",
+"doc": "@note It's better master the tensor manipulation thread number = slave's -2. For the other threads used to read/dump tensors.",
+"body": [
+"QLTEN_Double e0(0.0);",
+"if (sweep_params.noises.size() == 0) {",
+"if (sweep_params.noise_valid == true) {",
+"std::cerr << \"noise parameters setting conflict\" << std::endl;",
+"exit(-1);",
+"TwoSiteFiniteVMPS(mps, mpo, sweep_params, comm);"
+],
+"nbody": 13,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/two_site_update_noised_finite_vmps_mpi_impl.h",
+"line": 81,
+"end": 136,
+"sig": "template<typename TenElemT, typename QNT> QLTEN_Double MasterTwoSiteFiniteVMPSWithNoise( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, const MPI_Comm &",
+"name": "MasterTwoSiteFiniteVMPSWithNoise",
+"doc": "",
+"body": [
+"assert(mps.size() == mpo.size());",
+"int rank, mpi_size;",
+"MPI_Comm_rank(comm, &rank);",
+"MPI_Comm_size(comm, &mpi_size);",
+"std::cout << \"***** Two-Site Noised Update VMPS Program (with MPI Parallel) *****\" << \"\\n\";",
+"MasterBroadcastOrder(program_start, rank, comm);"
+],
+"nbody": 41,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/two_site_update_noised_finite_vmps_mpi_impl.h",
+"line": 574,
+"end": 681,
+"sig": "template<typename TenElemT, typename QNT> void SlaveTwoSiteFiniteVMPSRightMovingExpand( const std::vector<QLTensor<TenElemT, QNT> *> &eff_ham, const MPI_Comm &comm )",
+"name": "SlaveTwoSiteFiniteVMPSRightMovingExpand",
+"doc": "",
+"body": [
+"int rank, mpi_size;",
+"MPI_Comm_size(comm, &mpi_size);",
+"MPI_Comm_rank(comm, &rank);",
+"using TenT = QLTensor<TenElemT, QNT>;",
+"TenT ground_state;",
+"double noise;"
+],
+"nbody": 96,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/two_site_update_noised_finite_vmps_mpi_impl.h",
+"line": 804,
+"end": 909,
+"sig": "template<typename TenElemT, typename QNT> void SlaveTwoSiteFiniteVMPSLeftMovingExpand( const std::vector<QLTensor<TenElemT, QNT> *> &eff_ham, const MPI_Comm &comm )",
+"name": "SlaveTwoSiteFiniteVMPSLeftMovingExpand",
+"doc": "",
+"body": [
+"int rank, mpi_size;",
+"MPI_Comm_size(comm, &mpi_size);",
+"MPI_Comm_rank(comm, &rank);",
+"using TenT = QLTensor<TenElemT, QNT>;",
+"TenT ground_state;",
+"double noise;"
+],
+"nbody": 96,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/vmps_mpi_init_master.h",
+"line": 73,
+"end": 131,
+"sig": "template<typename TenElemT, typename QNT> std::pair<size_t, size_t> TwoSiteFiniteVMPSInit( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, const MPI_Comm",
+"name": "TwoSiteFiniteVMPSInit",
+"doc": "",
+"body": [
+"int rank, mpi_size;",
+"MPI_Comm_size(comm, &mpi_size);",
+"MPI_Comm_rank(comm, &rank);",
+"assert(rank == kMPIMasterRank);",
+"std::cout << \"\\n\";",
+"std::cout << \"=====> Two-Site MPI Update Sweep Parameters <=====\" << \"\\n\";"
+],
+"nbody": 44,
+"cls": ""
+},
+{
+"file": "qlmps/algo_mpi/vmps/vmps_mpi_init_slave.h",
+"line": 19,
+"end": 28,
+"sig": "template<typename TenElemT, typename QNT> void InitEnvsSlave(const MPI_Comm &comm)",
+"name": "InitEnvsSlave",
+"doc": "",
+"body": [
+"auto order = SlaveGetBroadcastOrder(kMPIMasterRank, comm);",
+"while (order != init_grow_env_finish) {",
+"assert(order == init_grow_env_grow);",
+"SlaveGrowRightEnvironmentInit<TenElemT, QNT>(comm);",
+"order = SlaveGetBroadcastOrder(kMPIMasterRank, comm);",
+"return;"
+],
+"nbody": 6,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/dmrg/dmrg.h",
+"line": 49,
+"end": 52,
+"sig": "public: EffectiveHamiltonianTermGroup<TenT> GetEffectiveHamiltonianTermGroup()",
+"name": "GetEffectiveHamiltonianTermGroup",
+"doc": "",
+"body": [],
+"nbody": 0,
+"cls": "EffectiveHamiltonian"
+},
+{
+"file": "qlmps/algorithm/dmrg/dmrg_impl.h",
+"line": 121,
+"end": 138,
+"sig": "): sweep_params(sweep_params), N_(mat_repr_mpo.size()), mps_(SiteVec<TenElemT, QNT>(mat_repr_mpo[0](0, 0).GetIndexes())), mat_repr_mpo_(mat_repr_mpo), lopg_vec_(N_), ropg_vec_(N_), dir_('r')",
+"name": "sweep_params",
+"doc": "",
+"body": [
+"// Initial for MPS.",
+"IndexVec<QNT> index_vec(N_);",
+"for (size_t site = 0; site < N_; site++) {",
+"index_vec[site] = mat_repr_mpo[site].data.front().GetIndexes()[1];",
+"auto hilbert_space = SiteVec<TenElemT, QNT>(index_vec);",
+"mps_ = FiniteMPS(hilbert_space);"
+],
+"nbody": 8,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/dmrg/dmrg_impl.h",
+"line": 374,
+"end": 393,
+"sig": "template<typename TenElemT, typename QNT> void DMRGExecutor<TenElemT, QNT>::EmergencyDumpRelatedTens_()",
+"name": "EmergencyDumpRelatedTens_",
+"doc": "",
+"body": [
+"switch (dir_) {",
+"case 'r':",
+"mps_.DumpTen(",
+"r_site_,",
+"GenMPSTenName(sweep_params.mps_path, r_site_),",
+"true"
+],
+"nbody": 16,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/dmrg/dmrg_impl.h",
+"line": 489,
+"end": 502,
+"sig": "template<typename TenElemT, typename QNT> void DMRGExecutor<TenElemT, QNT>::SignalHandler_(int sig)",
+"name": "SignalHandler_",
+"doc": "",
+"body": [
+"if (sig == SIGUSR1 || sig == SIGUSR2) {",
+"stop_requested_.store(true);",
+"const char msg[] = \"SIGUSR received: Stopping after current sweep.\\n\";",
+"// use write instead of cout to avoid deadlock",
+"write(STDERR_FILENO, msg, sizeof(msg) - 1);",
+"} else if (sig == SIGINT || sig == SIGTERM) {"
+],
+"nbody": 10,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/dmrg/dmrg_init.h",
+"line": 117,
+"end": 130,
+"sig": "template<typename TenElemT, typename QNT> RightBlockOperatorGroup<QLTensor<TenElemT, QNT>> UpdateRightBlockOps( const std::vector<QLTensor<TenElemT, QNT>> &site_block_ops, const QLTensor<TenElemT, QNT> &mps )",
+"name": "UpdateRightBlockOps",
+"doc": "",
+"body": [
+"auto mps_dag = Dag(mps);",
+"RightBlockOperatorGroup<QLTensor<TenElemT, QNT>> rog_next(site_block_ops.size());",
+"for (size_t i = 0; i < site_block_ops.size(); i++) {",
+"QLTensor<TenElemT, QNT> temp;",
+"Contract(&mps, &site_block_ops[i], {{1, 2}, {0, 1}}, &temp);",
+"Contract(&temp, &mps_dag, {{1, 2}, {1, 2}}, &rog_next[i]);"
+],
+"nbody": 7,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/dmrg/dmrg_init.h",
+"line": 163,
+"end": 175,
+"sig": "template<typename TenElemT, typename QNT> LeftBlockOperatorGroup<QLTensor<TenElemT, QNT>> UpdateLeftBlockOps( const std::vector<QLTensor<TenElemT, QNT>> &block_site_ops, const QLTensor<TenElemT, QNT> &mps)",
+"name": "UpdateLeftBlockOps",
+"doc": "",
+"body": [
+"auto mps_dag = Dag(mps);",
+"LeftBlockOperatorGroup<QLTensor<TenElemT, QNT>> log_next(block_site_ops.size());",
+"for (size_t i = 0; i < block_site_ops.size(); i++) {",
+"QLTensor<TenElemT, QNT> temp;",
+"Contract(&block_site_ops[i], &mps, {{2, 3}, {0, 1}}, &temp);",
+"Contract(&temp, &mps_dag, {{0, 1}, {0, 1}}, &log_next[i]);"
+],
+"nbody": 7,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/dmrg/lanczos_dmrg_solver_impl.h",
+"line": 295,
+"end": 379,
+"sig": "template<typename TenElemT, typename QNT> void combine_operators_in_super_blk_hamiltonian( //first time do this SuperBlockHamiltonianTerms<QLTensor<TenElemT, QNT>> &eff_ham, std::vector<QLTensor<TenElemT, QNT>> &block_si",
+"name": "combine_operators_in_super_blk_hamiltonian",
+"doc": "|----1                       1----- |          1        1             | |          |        |             | |          |        |             | |          0        0             | |          1        ",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"size_t num_terms = eff_ham.size();",
+"block_site_ops.resize(num_terms);",
+"site_block_ops.resize(num_terms);",
+"const bool save_mem = true; // may make slightly slow in this step",
+"for (size_t i = 0; i < num_terms; i++) {"
+],
+"nbody": 60,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/dmrg/lanczos_dmrg_solver_impl.h",
+"line": 381,
+"end": 416,
+"sig": "template<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> *super_block_hamiltonian_mul_two_site_state( const std::vector<QLTensor<TenElemT, QNT>> &block_site_ops, const std::vector<QLTensor<TenElemT, QNT>> &site_",
+"name": "super_block_hamiltonian_mul_two_site_state",
+"doc": "",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"size_t num_terms = block_site_ops.size();",
+"const bool save_mem = true;",
+"auto res = new TenT;",
+"if constexpr (save_mem) {",
+"for (size_t i = 0; i < num_terms; i++) {"
+],
+"nbody": 25,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/finite_vmps_sweep_params.h",
+"line": 65,
+"end": 83,
+"sig": "mps_path(mps_path), temp_path(temp_path), noises(noises), max_noise(max_noise), noise_increase(noise_increase), noise_decrease(noise_decrease), alpha(alpha)",
+"name": "mps_path",
+"doc": "",
+"body": [
+"if (noises.size() == 0) {",
+"noise_valid = false;",
+"} else {",
+"for (auto noise: noises) {",
+"if (std::abs(noise) > 0.0) {",
+"noise_valid = true;"
+],
+"nbody": 8,
+"cls": "FiniteVMPSSweepParams"
+},
+{
+"file": "qlmps/algorithm/tdvp/lanczos_expmv_solver_impl.h",
+"line": 71,
+"end": 184,
+"sig": "ExpmvRes<TenT> LanczosExpmvSolver( const std::vector<TenT *> &rpeff_ham, TenT *pinit_state, TenT *(* eff_ham_mul_state)(const std::vector<TenT *> &, TenT *), //eff_ham_mul_two_site_state or eff_ham_mul_single_site_state ",
+"name": "LanczosExpmvSolver",
+"doc": "Obtain real time evolution on the given initial state. Hamiltonian are given by effective hamiltonian forms on single or two site. and the function pointer should consist with effective hamiltonian. S",
+"body": [
+"// Take care that init_state will be destroyed after call the solver",
+"const size_t eff_ham_eff_dim = pinit_state->size();",
+"ExpmvRes<TenT> expmv_res;",
+"std::vector<std::vector<size_t>> energy_measu_ctrct_axes;",
+"if (pinit_state->Rank() == 3) {            // single site update",
+"energy_measu_ctrct_axes = {{0, 1, 2}, {0, 1, 2}};"
+],
+"nbody": 88,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/tdvp/lanczos_expmv_solver_impl.h",
+"line": 199,
+"end": 240,
+"sig": "inline void TridiagExpme1Solver( const std::vector<double> &a, const std::vector<double> &b, const size_t n, const double step_length, QLTEN_Complex *res )",
+"name": "TridiagExpme1Solver",
+"doc": "$\\exp( - 1i  \\delta  A)  e_1$, where $e_1 = (1,0,....,0)^T$, and $A$ is tridiagonal real symmetric matrix. res is the exponential of matrix multiplied on vector $e_1$. method: first we do an eigenvalu",
+"body": [
+"double *d = (double *) malloc(n * sizeof(double));",
+"memcpy(d, a.data(), n * sizeof(double));",
+"double *e = (double *) malloc(n * sizeof(double));",
+"memcpy(e, b.data(), (n - 1) * sizeof(double));",
+"double *z = (double *) malloc(n * n * sizeof(double));",
+"const char *stev_err_msg = \"?stev error.\";"
+],
+"nbody": 29,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/tdvp/lanczos_expmv_solver_impl.h",
+"line": 252,
+"end": 269,
+"sig": "template<typename ElemType> inline double Distance( ElemType *v1, const ElemType *v2, const size_t n )",
+"name": "Distance",
+"doc": "Euclidean distance of complex vector `v1` and `v2`. Namely, $$ ||v_1 - v_2||_2 $$ @note v1 is not a const type vector, it will be changed after call this function. @param v1 @param v2 @param n @return",
+"body": [
+"#ifndef USE_GPU",
+"qlten::hp_numeric::VectorAddTo(v2, n, v1, -1.0);",
+"return qlten::hp_numeric::Vector2Norm(v1, n);",
+"#else",
+"double sum(0);",
+"for(size_t i = 0; i < n;i++){"
+],
+"nbody": 10,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/tdvp/tdvp_evolve_params.h",
+"line": 48,
+"end": 54,
+"sig": "operator FiniteVMPSSweepParams() const",
+"name": "FiniteVMPSSweepParams",
+"doc": "",
+"body": [
+"return FiniteVMPSSweepParams(",
+"step, Dmin, Dmax, trunc_err,",
+"lancz_params,",
+"mps_path, temp_path",
+");"
+],
+"nbody": 5,
+"cls": "TDVPEvolveParams"
+},
+{
+"file": "qlmps/algorithm/tdvp/two_site_update_finite_tdvp_impl.h",
+"line": 25,
+"end": 54,
+"sig": "void ActOperatorOnMps( const QLTensor<TenElemT, QNT> &op, const QLTensor<TenElemT, QNT> &inst, const size_t site, FiniteMPS<TenElemT, QNT> &mps, //empty const std::string &mps_path )",
+"name": "ActOperatorOnMps",
+"doc": "",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"TenT *res = new TenT();",
+"mps.LoadTen(site, GenMPSTenName(mps_path, site));",
+"Contract(&op, mps(site), {{0}, {1}}, res);",
+"res->Transpose({1, 0, 2});",
+"delete mps(site);"
+],
+"nbody": 18,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/tdvp/two_site_update_finite_tdvp_impl.h",
+"line": 56,
+"end": 74,
+"sig": "template<typename TenElemT, typename QNT> void ActMpoOnMps( const MPO<QLTensor<TenElemT, QNT>> &mpo, FiniteMPS<TenElemT, QNT> &mps, //empty const std::string &mps_path )",
+"name": "ActMpoOnMps",
+"doc": "",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"for (size_t i = 0; i < mps.size(); i++) {",
+"TenT *res = new TenT();",
+"mps.LoadTen(i, GenMPSTenName(mps_path, i));",
+"Contract(mps(i), {1}, mpo(i), {1}, res);",
+"res->FuseIndex(0, 2);"
+],
+"nbody": 11,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/tdvp/two_site_update_finite_tdvp_impl.h",
+"line": 123,
+"end": 202,
+"sig": "template<typename TenElemT, typename QNT> DynamicMeasuRes<TenElemT> TwoSiteFiniteTDVP( FiniteMPS<TenElemT, QNT> &mps, //initial state, empty, saved in disk const MPO<QLTensor<TenElemT, QNT>> &ham_mpo, //saved in memory, ",
+"name": "TwoSiteFiniteTDVP",
+"doc": "",
+"body": [
+"//TenElemT == QLTEN_Complex",
+"assert(mps.size() == ham_mpo.size());",
+"const size_t site_0 = sweep_params.site_0;",
+"std::cout << \"Please make sure the central of mps in disk is less than \" << site_0 << \".\" << \"\\n\";",
+"if (!IsPathExist(sweep_params.initial_mps_path)) {",
+"//cp the directory"
+],
+"nbody": 52,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/tdvp/two_site_update_finite_tdvp_impl.h",
+"line": 204,
+"end": 270,
+"sig": "template<typename TenElemT, typename QNT> void TwoSiteFiniteTDVPSweep( const SiteVec<TenElemT, QNT> &site_vec, const MPO<QLTensor<TenElemT, QNT>> &mpo, const TDVPEvolveParams<QNT> &sweep_params )",
+"name": "TwoSiteFiniteTDVPSweep",
+"doc": "",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"FiniteMPS<TenElemT, QNT> mps(site_vec);",
+"auto N = mps.size();",
+"TenVec<TenT> lenvs(N - 1);",
+"TenVec<TenT> renvs(N - 1);",
+"FiniteVMPSSweepParams sweep_params_temp = FiniteVMPSSweepParams(sweep_params); //used to load and dump data"
+],
+"nbody": 49,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/tdvp/two_site_update_finite_tdvp_impl.h",
+"line": 540,
+"end": 630,
+"sig": "template<typename TenElemT, typename QNT> std::vector<TenElemT> CalPsi1OpPsi2( const SiteVec<TenElemT, QNT> &site_vec, const TDVPEvolveParams<QNT> &sweep_params )",
+"name": "CalPsi1OpPsi2",
+"doc": "<Psi_2 | Op | Psi_1> where |Psi_1> is the evolved state, and |Psi_2> is the initial state. The states are read from disk.",
+"body": [
+"const std::string mps1_path = sweep_params.mps_path;",
+"const std::string mps2_path = sweep_params.initial_mps_path;",
+"const std::string temp_path = sweep_params.measure_temp_path;",
+"FiniteMPS<TenElemT, QNT> mps1(site_vec);",
+"FiniteMPS<TenElemT, QNT> mps2(site_vec);",
+"const size_t N = mps1.size();"
+],
+"nbody": 68,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/tdvp/two_site_update_finite_tdvp_impl.h",
+"line": 633,
+"end": 660,
+"sig": "template<typename AvgT> void DumpMeasuRes( const DynamicMeasuRes<AvgT> &res, const std::string &basename )",
+"name": "DumpMeasuRes",
+"doc": "Data dump.",
+"body": [
+"auto file = basename + \".json\";",
+"std::ofstream ofs(file);",
+"ofs << \"[\\n\";",
+"for (auto it = res.begin(); it != res.end(); ++it) {",
+"ofs << \"  [\";",
+"DumpSites(ofs, it->sites);"
+],
+"nbody": 14,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/lanczos_vmps_solver_impl.h",
+"line": 64,
+"end": 73,
+"sig": "template<typename TenT, typename T> inline void LanczosFree( T *&a, std::vector<TenT *> &b, TenT *&last_mat_mul_vec_res )",
+"name": "LanczosFree",
+"doc": "",
+"body": [
+"if (a != nullptr) { delete[] a; }",
+"for (auto &ptr : b) { delete ptr; }",
+"delete last_mat_mul_vec_res;"
+],
+"nbody": 3,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/lanczos_vmps_solver_impl.h",
+"line": 114,
+"end": 248,
+"sig": "template<typename TenT> LanczosRes<TenT> LanczosSolver( const std::vector<TenT *> &rpeff_ham, TenT *pinit_state, TenT *(*eff_ham_mul_state)(const std::vector<TenT *> &, TenT *), //this is a pointer pointing to a function",
+"name": "LanczosSolver",
+"doc": "",
+"body": [
+"// Take care that init_state will be destroyed after call the solver",
+"size_t eff_ham_eff_dim = pinit_state->size();",
+"LanczosRes<TenT> lancz_res;",
+"std::vector<std::vector<size_t>> energy_measu_ctrct_axes;",
+"if (pinit_state->Rank() == 3) {            // For single site update algorithm",
+"energy_measu_ctrct_axes = {{0, 1, 2},"
+],
+"nbody": 107,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/lanczos_vmps_solver_impl.h",
+"line": 260,
+"end": 289,
+"sig": "template<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> *eff_ham_mul_two_site_state( const std::vector<QLTensor<TenElemT, QNT> *> &eff_ham, QLTensor<TenElemT, QNT> *state )",
+"name": "eff_ham_mul_two_site_state",
+"doc": "|----0                       0----- |          2         2            | |          |         |            | |----1 0-------3 0--------3  1----- |          |        |             | |          1       1",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"auto res = new TenT;",
+"TenT temp_ten1, temp_ten2, temp_ten3;",
+"Contract(eff_ham[0], state, {{2},",
+"{0}}, &temp_ten1);",
+"Contract<TenElemT, QNT, true, true>(temp_ten1, *eff_ham[1], 1, 0, 2, temp_ten2);"
+],
+"nbody": 16,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/lanczos_vmps_solver_impl.h",
+"line": 291,
+"end": 304,
+"sig": "template<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> *eff_ham_mul_single_site_state( const std::vector<QLTensor<TenElemT, QNT> *> &eff_ham, QLTensor<TenElemT, QNT> *state )",
+"name": "eff_ham_mul_single_site_state",
+"doc": "",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"auto res = new TenT;",
+"TenT temp_ten;",
+"Contract(eff_ham[0], state, {{2},",
+"{0}}, res);",
+"Contract<TenElemT, QNT, true, true>(*res, *eff_ham[1], 1, 0, 2, temp_ten);"
+],
+"nbody": 8,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/single_site_update_finite_vmps_impl.h",
+"line": 55,
+"end": 113,
+"sig": "template<typename TenElemT, typename QNT> QLTEN_Double SingleSiteFiniteVMPS( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, FiniteVMPSSweepParams &sweep_params )",
+"name": "SingleSiteFiniteVMPS",
+"doc": "",
+"body": [
+"assert(mps.size() == mpo.size());",
+"std::cout << std::endl;",
+"std::cout << \"=====> Sweep Parameter <=====\" << std::endl;",
+"std::cout << \"MPS/MPO size: \\t \" << mpo.size() << std::endl;",
+"std::cout << \"The number of sweep times: \\t \" << sweep_params.sweeps << std::endl;",
+"std::cout << \"Bond dimension: \\t \" << sweep_params.Dmin << \"/\" << sweep_params.Dmax << std::endl;"
+],
+"nbody": 43,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/single_site_update_finite_vmps_impl.h",
+"line": 119,
+"end": 186,
+"sig": "template<typename TenElemT, typename QNT> double SingleSiteFiniteVMPSSweep( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, double &noise_start )",
+"name": "SingleSiteFiniteVMPSSweep",
+"doc": "",
+"body": [
+"auto N = mps.size();",
+"using TenT = QLTensor<TenElemT, QNT>;",
+"TenVec<TenT> lenvs(N), renvs(N);",
+"double e0(0.0), actual_e0(0.0), actual_laststep_e0(0.0);",
+"const double alpha = sweep_params.alpha;",
+"const double noise_decrease = sweep_params.noise_decrease;"
+],
+"nbody": 53,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/single_site_update_finite_vmps_impl.h",
+"line": 592,
+"end": 621,
+"sig": "double CalEnergyEptSingleSite( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, TenVec<QLTensor<TenElemT, QNT>> &lenvs, TenVec<QLTensor<TenElemT, QNT>> &renvs, const size_t target_site )",
+"name": "CalEnergyEptSingleSite",
+"doc": "",
+"body": [
+"#ifdef QLMPS_TIMING_MODE",
+"Timer cal_energy_timer(\"single_site_fvmps_pre_caluclate_energy\");",
+"#endif",
+"using TenT = QLTensor<TenElemT, QNT>;",
+"std::vector<TenT *> eff_ham(3);",
+"size_t lenv_len = target_site;"
+],
+"nbody": 22,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/two_site_update_finite_vmps_impl.h",
+"line": 51,
+"end": 57,
+"sig": "inline std::string GenEnvTenName( const std::string &dir, const long blk_len, const std::string temp_path )",
+"name": "GenEnvTenName",
+"doc": "",
+"body": [
+"return temp_path + \"/\" +",
+"dir + kEnvFileBaseName + std::to_string(blk_len) +",
+"\".\" + kQLTenFileSuffix;"
+],
+"nbody": 3,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/two_site_update_finite_vmps_impl.h",
+"line": 95,
+"end": 125,
+"sig": "template<typename TenElemT, typename QNT> QLTEN_Double TwoSiteFiniteVMPS( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params )",
+"name": "TwoSiteFiniteVMPS",
+"doc": "",
+"body": [
+"assert(mps.empty());",
+"if (sweep_params.noise_valid) {",
+"return TwoSiteFiniteVMPSWithNoise(mps, mpo, sweep_params);",
+"assert(mps.size() == mpo.size());",
+"// If the runtime temporary directory does not exit, create it and initialize",
+"// the left/right environments"
+],
+"nbody": 20,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/two_site_update_finite_vmps_impl.h",
+"line": 127,
+"end": 141,
+"sig": "template<typename TenElemT, typename QNT> void InitEnvs( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params, const size_t update_site_num = 2 )",
+"name": "InitEnvs",
+"doc": "",
+"body": [
+"InitEnvs(",
+"mps,",
+"mpo,",
+"sweep_params.mps_path,",
+"sweep_params.temp_path,",
+"update_site_num"
+],
+"nbody": 7,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/two_site_update_finite_vmps_impl.h",
+"line": 147,
+"end": 190,
+"sig": "void InitEnvs( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const std::string mps_path, const std::string temp_path, const size_t update_site_num = 2 )",
+"name": "InitEnvs",
+"doc": "Generate the environment tensors before the first sweep",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"auto N = mps.size();",
+"TenT renv;",
+"//Write a trivial right environment tensor to disk",
+"mps.LoadTen(N - 1, GenMPSTenName(mps_path, N - 1));",
+"auto mps_trivial_index = mps.back().GetIndexes()[2];"
+],
+"nbody": 31,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/two_site_update_finite_vmps_impl.h",
+"line": 197,
+"end": 222,
+"sig": "template<typename TenElemT, typename QNT> double TwoSiteFiniteVMPSSweep( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params )",
+"name": "TwoSiteFiniteVMPSSweep",
+"doc": "",
+"body": [
+"auto N = mps.size();",
+"using TenT = QLTensor<TenElemT, QNT>;",
+"TenVec<TenT> lenvs(N - 1);",
+"TenVec<TenT> renvs(N - 1);",
+"double e0;",
+"for (size_t i = 0; i < N - 2; ++i) {"
+],
+"nbody": 16,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/two_site_update_noise_finite_vmps_impl.h",
+"line": 82,
+"end": 127,
+"sig": "template<typename TenElemT, typename QNT> QLTEN_Double TwoSiteFiniteVMPSWithNoise( //same function name, overload by class of FiniteVMPSSweepParams FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, ",
+"name": "TwoSiteFiniteVMPSWithNoise",
+"doc": "",
+"body": [
+"if (sweep_params.noises.size() == 0) {",
+"FiniteVMPSSweepParams sweep_params_copy = sweep_params;",
+"sweep_params_copy.noise_valid = false;",
+"TwoSiteFiniteVMPS(mps, mpo, sweep_params_copy);",
+"assert(mps.size() == mpo.size());",
+"std::cout << \"\\n\";"
+],
+"nbody": 32,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/two_site_update_noise_finite_vmps_impl.h",
+"line": 730,
+"end": 768,
+"sig": "template<typename QNT> bool IsQNCovered(const QNSectorVec<QNT> &qnsectors1, const QNSectorVec<QNT> &qnsectors2)",
+"name": "IsQNCovered",
+"doc": "if qnsectors1's qn set contains qnsectors2's qn set",
+"body": [
+"size_t size1(qnsectors1.size()), size2(qnsectors2.size());",
+"if (size1 < size2) {",
+"return false;",
+"std::vector<size_t> hash_set_of_qns_in_qnsectors1, hash_set_of_qns_in_qnsectors2;",
+"hash_set_of_qns_in_qnsectors1.reserve(size1);",
+"hash_set_of_qns_in_qnsectors2.reserve(size2);"
+],
+"nbody": 27,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/vmps_init.h",
+"line": 74,
+"end": 117,
+"sig": "template<typename TenElemT, typename QNT> std::pair<size_t, size_t> FiniteVMPSInit( FiniteMPS<TenElemT, QNT> &mps, const MPO<QLTensor<TenElemT, QNT>> &mpo, const FiniteVMPSSweepParams &sweep_params )",
+"name": "FiniteVMPSInit",
+"doc": "",
+"body": [
+"std::cout << \"\\n\";",
+"std::cout << \"=====> Sweep Parameters <=====\" << \"\\n\";",
+"std::cout << \"MPS/MPO size: \\t \" << mpo.size() << \"\\n\";",
+"std::cout << \"Sweep times: \\t \" << sweep_params.sweeps << \"\\n\";",
+"std::cout << \"Bond dimension: \\t \" << sweep_params.Dmin << \"/\" << sweep_params.Dmax << \"\\n\";",
+"std::cout << \"Truncation error: \\t \" << sweep_params.trunc_err << \"\\n\";"
+],
+"nbody": 33,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/vmps_init.h",
+"line": 253,
+"end": 273,
+"sig": "inline bool NeedGenerateRightEnvs( const size_t N, //mps size const size_t left_boundary, const size_t right_boundary, const std::string &temp_path )",
+"name": "NeedGenerateRightEnvs",
+"doc": "",
+"body": [
+"if (IsPathExist(temp_path)) {",
+"for (size_t env_num = (N - 1) - right_boundary; env_num <= (N - 1) - (left_boundary + 1); env_num++) {",
+"std::string file = GenEnvTenName(\"r\", env_num, temp_path);",
+"if (access(file.c_str(), 4) != 0) {",
+"std::cout << \"Lost file\" << file << \".\" << \"\\n\";",
+"return true;"
+],
+"nbody": 11,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/vmps_init.h",
+"line": 343,
+"end": 357,
+"sig": "template<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> UpdateSiteRenvs( const QLTensor<TenElemT, QNT> &renv, const QLTensor<TenElemT, QNT> &mps_ten, const QLTensor<TenElemT, QNT> &mpo_ten )",
+"name": "UpdateSiteRenvs",
+"doc": "",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"TenT mps_ten_dag = Dag(mps_ten);",
+"TenT renv_next, temp_ten, temp_ten2;",
+"Contract<TenElemT, QNT, true, true>(mps_ten_dag, renv, 2, 0, 1, temp_ten);",
+"Contract<TenElemT, QNT, true, false>(temp_ten, mpo_ten, 1, 2, 2, temp_ten2);",
+"temp_ten.GetBlkSparDataTen().Clear();"
+],
+"nbody": 8,
+"cls": ""
+},
+{
+"file": "qlmps/algorithm/vmps/vmps_init.h",
+"line": 359,
+"end": 373,
+"sig": "template<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> UpdateSiteLenvs( const QLTensor<TenElemT, QNT> &lenv, const QLTensor<TenElemT, QNT> &mps_ten, const QLTensor<TenElemT, QNT> &mpo_ten )",
+"name": "UpdateSiteLenvs",
+"doc": "",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"TenT mps_ten_dag = Dag(mps_ten);",
+"TenT lenv_next, temp_ten, temp_ten2;",
+"Contract<TenElemT, QNT, true, true>(lenv, mps_ten, 2, 0, 1, temp_ten);",
+"Contract<TenElemT, QNT, true, true>(temp_ten, mpo_ten, 1, 0, 2, temp_ten2);",
+"temp_ten.GetBlkSparDataTen().Clear();"
+],
+"nbody": 8,
+"cls": ""
+},
+{
+"file": "qlmps/case_params_parser.h",
+"line": 43,
+"end": 58,
+"sig": "CaseParamsParserBasic( const char *file )",
+"name": "CaseParamsParserBasic",
+"doc": "",
+"body": [
+"std::ifstream ifs(file);",
+"json raw_json;",
+"ifs >> raw_json;",
+"ifs.close();",
+"if (raw_json.find(kCaseParamsJsonObjName) != raw_json.end()) {",
+"case_params_ = raw_json[kCaseParamsJsonObjName];"
+],
+"nbody": 11,
+"cls": "CaseParamsParserBasic"
+},
+{
+"file": "qlmps/case_params_parser.h",
+"line": 61,
+"end": 65,
+"sig": "int ParseInt( const std::string &item ///< Parameter key. )",
+"name": "ParseInt",
+"doc": "Parse a int parameter.",
+"body": [
+"return case_params_[item].get<int>();"
+],
+"nbody": 1,
+"cls": "CaseParamsParserBasic"
+},
+{
+"file": "qlmps/case_params_parser.h",
+"line": 68,
+"end": 72,
+"sig": "double ParseDouble( const std::string &item ///< Parameter key. )",
+"name": "ParseDouble",
+"doc": "Parse a float parameter.",
+"body": [
+"return case_params_[item].get<double>();"
+],
+"nbody": 1,
+"cls": "CaseParamsParserBasic"
+},
+{
+"file": "qlmps/case_params_parser.h",
+"line": 75,
+"end": 80,
+"sig": "char ParseChar( const std::string &item ///< Parameter key. )",
+"name": "ParseChar",
+"doc": "Parse a char parameter.",
+"body": [
+"auto char_str = case_params_[item].get<std::string>();",
+"return char_str.at(0);"
+],
+"nbody": 2,
+"cls": "CaseParamsParserBasic"
+},
+{
+"file": "qlmps/case_params_parser.h",
+"line": 83,
+"end": 87,
+"sig": "std::string ParseStr( const std::string &item ///< Parameter key. )",
+"name": "ParseStr",
+"doc": "Parse a std::string parameter.",
+"body": [
+"return case_params_[item].get<std::string>();"
+],
+"nbody": 1,
+"cls": "CaseParamsParserBasic"
+},
+{
+"file": "qlmps/case_params_parser.h",
+"line": 90,
+"end": 94,
+"sig": "bool ParseBool( const std::string &item ///< Parameter key. )",
+"name": "ParseBool",
+"doc": "Parse a bool parameter.",
+"body": [
+"return case_params_[item].get<bool>();"
+],
+"nbody": 1,
+"cls": "CaseParamsParserBasic"
+},
+{
+"file": "qlmps/case_params_parser.h",
+"line": 97,
+"end": 101,
+"sig": "std::vector<int> ParseIntVec( const std::string &item )",
+"name": "ParseIntVec",
+"doc": "Parse a std::vector<int> parameter.",
+"body": [
+"return case_params_[item].get<std::vector<int>>();"
+],
+"nbody": 1,
+"cls": "CaseParamsParserBasic"
+},
+{
+"file": "qlmps/case_params_parser.h",
+"line": 104,
+"end": 108,
+"sig": "std::vector<size_t> ParseSizeTVec( const std::string &item )",
+"name": "ParseSizeTVec",
+"doc": "Parse a std::vector<int> parameter.",
+"body": [
+"return case_params_[item].get<std::vector<size_t>>();"
+],
+"nbody": 1,
+"cls": "CaseParamsParserBasic"
+},
+{
+"file": "qlmps/case_params_parser.h",
+"line": 111,
+"end": 115,
+"sig": "std::vector<double> ParseDoubleVec( const std::string &item ///< Parameter key. )",
+"name": "ParseDoubleVec",
+"doc": "Parse a std::vector<double> parameter.",
+"body": [
+"return case_params_[item].get<std::vector<double>>();"
+],
+"nbody": 1,
+"cls": "CaseParamsParserBasic"
+},
+{
+"file": "qlmps/consts.h",
+"line": 47,
+"end": 53,
+"sig": "__device__ __host__ inline cuda::std::complex<double> complex_exp(const cuda::std::complex<double>& z)",
+"name": "complex_exp",
+"doc": "",
+"body": [
+"double x = z.real();",
+"double y = z.imag();",
+"double e_x = exp(x); // Exponential part for real value",
+"return cuda::std::complex<double>(e_x * cos(y), e_x * sin(y));"
+],
+"nbody": 4,
+"cls": ""
+},
+{
+"file": "qlmps/consts.h",
+"line": 55,
+"end": 57,
+"sig": "inline std::complex<double> complex_exp(const std::complex<double> &z)",
+"name": "complex_exp",
+"doc": "",
+"body": [
+"return std::exp(z);"
+],
+"nbody": 1,
+"cls": ""
+},
+{
+"file": "qlmps/memory_monitor.h",
+"line": 22,
+"end": 37,
+"sig": "public: explicit MemoryMonitor(int device_id = 0) : device_id_(device_id)",
+"name": "MemoryMonitor",
+"doc": "",
+"body": [
+"// Set and verify device",
+"cudaError_t err = cudaSetDevice(device_id_);",
+"checkCudaError(err, \"Failed to set device\");",
+"// Get current device ID (verify actual device)",
+"err = cudaGetDevice(&device_id_);",
+"checkCudaError(err, \"Failed to get device\");"
+],
+"nbody": 11,
+"cls": "MemoryMonitor"
+},
+{
+"file": "qlmps/memory_monitor.h",
+"line": 40,
+"end": 49,
+"sig": "void GetMemoryInfo(double& free_gb, double& used_gb, double& total_gb)",
+"name": "GetMemoryInfo",
+"doc": "Get memory information in GB",
+"body": [
+"size_t free, total;",
+"cudaError_t err = cudaMemGetInfo(&free, &total);",
+"checkCudaError(err, \"Failed to query CUDA memory\");",
+"const double GB = 1024.0 * 1024 * 1024;",
+"free_gb = free / GB;",
+"total_gb = total / GB;"
+],
+"nbody": 7,
+"cls": "MemoryMonitor"
+},
+{
+"file": "qlmps/memory_monitor.h",
+"line": 52,
+"end": 66,
+"sig": "void Checkpoint(const std::string& message)",
+"name": "Checkpoint",
+"doc": "Display formatted checkpoint",
+"body": [
+"double free, used, total;",
+"GetMemoryInfo(free, used, total);",
+"auto now = std::chrono::system_clock::now();",
+"auto time = std::chrono::system_clock::to_time_t(now);",
+"std::stringstream ss;",
+"ss << \"[\" << std::put_time(std::localtime(&time), \"%Y-%m-%d %X\") << \"] \""
+],
+"nbody": 10,
+"cls": "MemoryMonitor"
+},
+{
+"file": "qlmps/memory_monitor.h",
+"line": 69,
+"end": 80,
+"sig": "static void ListAvailableDevices()",
+"name": "ListAvailableDevices",
+"doc": "Static method to show available devices",
+"body": [
+"int device_count;",
+"cudaError_t err = cudaGetDeviceCount(&device_count);",
+"checkCudaError(err, \"Failed to get device count\");",
+"std::cout << \"Available CUDA Devices:\\n\";",
+"for(int i = 0; i < device_count; ++i) {",
+"cudaDeviceProp props;"
+],
+"nbody": 8,
+"cls": "MemoryMonitor"
+},
+{
+"file": "qlmps/memory_monitor.h",
+"line": 89,
+"end": 93,
+"sig": "static void checkCudaError(cudaError_t err, const std::string& msg)",
+"name": "checkCudaError",
+"doc": "",
+"body": [
+"if(err != cudaSuccess) {",
+"throw std::runtime_error(msg + \": \" + cudaGetErrorString(err));"
+],
+"nbody": 2,
+"cls": "MemoryMonitor"
+},
+{
+"file": "qlmps/memory_monitor.h",
+"line": 182,
+"end": 192,
+"sig": "static void ListAvailableDevices()",
+"name": "ListAvailableDevices",
+"doc": "Static method to show system memory summary",
+"body": [
+"double total, used, free;",
+"MemoryMonitor temp;",
+"temp.GetMemoryInfo(free, used, total);",
+"std::cout << \"System Memory Summary:\\n\"",
+"<< std::fixed << std::setprecision(2)",
+"<< \"Total: \" << total << \" GB\\n\""
+],
+"nbody": 8,
+"cls": "MemoryMonitor"
+},
+{
+"file": "qlmps/model_relevant/operators/fermion/hubbard_operators.h",
+"line": 47,
+"end": 119,
+"sig": "nfsquare({site.phys_bond_in, site.phys_bond_out}), nup({site.phys_bond_in, site.phys_bond_out}), ndn({site.phys_bond_in, site.phys_bond_out}), cupccdna(sp), // Initialize reference cdnccupa(sm), // Initialize reference U",
+"name": "cupccdna",
+"doc": "",
+"body": [
+"const size_t empty = site.empty;",
+"const size_t double_occupy = site.double_occupancy;",
+"const size_t spin_up = site.spin_up;",
+"const size_t spin_down = site.spin_down;",
+"// Spin operators",
+"sz({spin_up, spin_up}) = 0.5;         // ⟨↑| S_z |↑⟩ = 0.5"
+],
+"nbody": 57,
+"cls": "HubbardOperators"
+},
+{
+"file": "qlmps/model_relevant/operators/fermion/hubbard_operators.h",
+"line": 128,
+"end": 131,
+"sig": "template<typename Q = QNT> typename std::enable_if<std::is_same<Q, qlten::special_qn::TrivialRepQN>::value, Tensor>::type GetSx() const",
+"name": "GetSx",
+"doc": "Access to sx is restricted to TrivialRepQN",
+"body": [
+"return sx;"
+],
+"nbody": 1,
+"cls": "HubbardOperators"
+},
+{
+"file": "qlmps/model_relevant/operators/fermion/hubbard_operators.h",
+"line": 134,
+"end": 138,
+"sig": "template<typename Q = QNT, typename T = TenElemT> typename std::enable_if<std::is_same<Q, qlten::special_qn::TrivialRepQN>::value && std::is_same<T, QLTEN_Complex>::value, Tensor>::type GetSy() const",
+"name": "GetSy",
+"doc": "Access to sy is restricted to TrivialRepQN and QLTEN_Complex",
+"body": [
+"return sy;"
+],
+"nbody": 1,
+"cls": "HubbardOperators"
+},
+{
+"file": "qlmps/model_relevant/operators/fermion/hubbard_operators.h",
+"line": 184,
+"end": 194,
+"sig": "template<typename TenElemT, typename QNT> void AddHubbardHoppingTerms(MPOGenerator<TenElemT, QNT> &mpo_gen, const double t, const size_t i, const size_t j, const HubbardOperators<TenElemT, QNT> &ops = HubbardOperators<Te",
+"name": "template",
+"doc": "Add hopping terms of Hubbard model with specified site indices (i, j) into the MPO generator. The hopping term is given by -t \\sum_{\\sigma} \\left(c_{i,\\sigma}^dag c_{j,\\sigma} + c_{j,\\sigma}^dag c_{i,",
+"body": [
+"const size_t site1 = std::min(i, j), site2 = std::max(i, j);",
+"mpo_gen.AddTerm(-t, ops.bupcF, site1, ops.bupa, site2, ops.f);",
+"mpo_gen.AddTerm(t, ops.bupaF, site1, ops.bupc, site2, ops.f);",
+"mpo_gen.AddTerm(-t, ops.bdnc, site1, ops.Fbdna, site2, ops.f);",
+"mpo_gen.AddTerm(t, ops.bdna, site1, ops.Fbdnc, site2, ops.f);"
+],
+"nbody": 5,
+"cls": ""
+},
+{
+"file": "qlmps/model_relevant/operators/fermion/tJ_operators.h",
+"line": 109,
+"end": 128,
+"sig": "template<typename TenElemT, typename QNT> void AddTJHoppingTerms(MPOGenerator<TenElemT, QNT> &mpo_gen, const TenElemT &t, const size_t i, const size_t j, const tJOperators<TenElemT, QNT> &ops = tJOperators<TenElemT, QNT>",
+"name": "template",
+"doc": "Add hopping terms of t-J model with specified site indices (i, j) into the MPO generator. The hopping term is given by -t \\sum_{\\sigma} c_{i,\\sigma}^dag c_{j,\\sigma} + (-t)^* \\sum_{\\sigma} c_{j,\\sigma",
+"body": [
+"const size_t site1 = std::min(i, j), site2 = std::max(i, j);",
+"TenElemT t0;",
+"if (i < j) {",
+"t0 = t;",
+"} else if (i > j) {",
+"t0 = CalcConj(t);"
+],
+"nbody": 12,
+"cls": ""
+},
+{
+"file": "qlmps/model_relevant/operators/spin/spin_one_half_operators.h",
+"line": 45,
+"end": 52,
+"sig": "if constexpr (std::is_same_v<QNT, qlten::special_qn::TrivialRepQN>)",
+"name": "constexpr",
+"doc": "",
+"body": [
+"sx({spin_down, spin_up}) = 0.5;     // ⟨↑| S_x |↓⟩ = 0.5",
+"sx({spin_up, spin_down}) = 0.5;     // ⟨↓| S_x |↑⟩ = 0.5",
+"if constexpr (std::is_same_v<TenElemT, QLTEN_Complex>) {",
+"sy({spin_down, spin_up}) = std::complex<double>(0, -0.5);  // ⟨↑| S_y |↓⟩ = -0.5i",
+"sy({spin_up, spin_down}) = std::complex<double>(0, 0.5);   // ⟨↓| S_y |↑⟩ = 0.5i"
+],
+"nbody": 5,
+"cls": "SpinOneHalfOperators"
+},
+{
+"file": "qlmps/model_relevant/operators/spin/spin_one_half_operators.h",
+"line": 62,
+"end": 65,
+"sig": "template<typename Q = QNT> typename std::enable_if<std::is_same<Q, qlten::special_qn::TrivialRepQN>::value, Tensor>::type GetSx() const",
+"name": "GetSx",
+"doc": "Access to sx is restricted to TrivialRepQN",
+"body": [
+"return sx;"
+],
+"nbody": 1,
+"cls": "SpinOneHalfOperators"
+},
+{
+"file": "qlmps/model_relevant/operators/spin/spin_one_half_operators.h",
+"line": 68,
+"end": 72,
+"sig": "template<typename Q = QNT, typename T = TenElemT> typename std::enable_if<std::is_same<Q, qlten::special_qn::TrivialRepQN>::value && std::is_same<T, QLTEN_Complex>::value, Tensor>::type GetSy() const",
+"name": "GetSy",
+"doc": "Access to sy is restricted to TrivialRepQN and QLTEN_Complex",
+"body": [
+"return sy;"
+],
+"nbody": 1,
+"cls": "SpinOneHalfOperators"
+},
+{
+"file": "qlmps/model_relevant/operators/spin/spin_one_half_operators.h",
+"line": 88,
+"end": 98,
+"sig": "template<typename TenElemT, typename QNT, typename OperatorT> void AddHeisenbergCoupling(MPOGenerator<TenElemT, QNT> &mpo_gen, const double J, const size_t i, const size_t j, const OperatorT &ops = OperatorT())",
+"name": "AddHeisenbergCoupling",
+"doc": "Add Heisenberg coupling to the MPO generator. The coupling is defined as: H = J * (S_i^z S_j^z + 1/2 (S_i^+ S_j^- + S_i^- S_j^+)) where S_i^z, S_i^+, and S_i^- are the spin operators at site i. Operat",
+"body": [
+"assert(i != j);",
+"const size_t site1 = std::min(i, j), site2 = std::max(i, j);",
+"mpo_gen.AddTerm(J, {ops.sz, ops.sz}, {site1, site2});",
+"mpo_gen.AddTerm(J / 2, {ops.sp, ops.sm}, {site1, site2});",
+"mpo_gen.AddTerm(J / 2, {ops.sm, ops.sp}, {site1, site2});"
+],
+"nbody": 5,
+"cls": ""
+},
+{
+"file": "qlmps/model_relevant/sites/fermion/hubbard_sites.h",
+"line": 29,
+"end": 69,
+"sig": "HubbardSite()",
+"name": "HubbardSite",
+"doc": "",
+"body": [
+"if constexpr (std::is_same_v<QNT, qlten::special_qn::U1U1QN>) {",
+"// U(1) x U(1) symmetry",
+"this->phys_bond_out = IndexT({QNSctT(QNT({QNCard(\"N\", U1QNVal(2)), QNCard(\"Sz\", U1QNVal(0))}), 1),",
+"QNSctT(QNT({QNCard(\"N\", U1QNVal(1)), QNCard(\"Sz\", U1QNVal(1))}), 1),",
+"QNSctT(QNT({QNCard(\"N\", U1QNVal(1)), QNCard(\"Sz\", U1QNVal(-1))}), 1),",
+"QNSctT(QNT({QNCard(\"N\", U1QNVal(0)), QNCard(\"Sz\", U1QNVal(0))}), 1)},"
+],
+"nbody": 33,
+"cls": "HubbardSite"
+},
+{
+"file": "qlmps/model_relevant/sites/fermion/tJ_sites.h",
+"line": 29,
+"end": 56,
+"sig": "tJSite()",
+"name": "tJSite",
+"doc": "",
+"body": [
+"if constexpr (std::is_same_v<QNT, qlten::special_qn::U1U1QN>) {",
+"// U(1) x U(1) symmetry",
+"this->phys_bond_out = IndexT({QNSctT(QNT({QNCard(\"N\", U1QNVal(1)), QNCard(\"Sz\", U1QNVal(1))}), 1),",
+"QNSctT(QNT({QNCard(\"N\", U1QNVal(1)), QNCard(\"Sz\", U1QNVal(-1))}), 1),",
+"QNSctT(QNT({QNCard(\"N\", U1QNVal(0)), QNCard(\"Sz\", U1QNVal(0))}), 1)},",
+"TenIndexDirType::OUT"
+],
+"nbody": 23,
+"cls": "tJSite"
+},
+{
+"file": "qlmps/one_dim_tn/framework/duovector.h",
+"line": 53,
+"end": 59,
+"sig": "DuoVector(const DuoVector<ElemT> &duovec) : raw_data_(duovec.size(), nullptr)",
+"name": "DuoVector",
+"doc": "",
+"body": [
+"for (size_t i = 0; i < duovec.size(); ++i) {",
+"if (duovec(i) != nullptr) {",
+"raw_data_[i] = new ElemT(duovec[i]);"
+],
+"nbody": 3,
+"cls": "DuoVector"
+},
+{
+"file": "qlmps/one_dim_tn/framework/duovector.h",
+"line": 89,
+"end": 93,
+"sig": "DuoVector( DuoVector<ElemT> &&duovec ) noexcept : raw_data_(std::move(duovec.raw_data_))",
+"name": "DuoVector",
+"doc": "",
+"body": [
+"duovec.raw_data_ = std::vector<ElemT *>(duovec.size(), nullptr);"
+],
+"nbody": 1,
+"cls": "DuoVector"
+},
+{
+"file": "qlmps/one_dim_tn/framework/duovector.h",
+"line": 178,
+"end": 184,
+"sig": "const std::vector<const ElemT *> cdata(void) const",
+"name": "cdata",
+"doc": "",
+"body": [
+"std::vector<const ElemT *> craw_data;",
+"for (auto &rpelem : raw_data_) {",
+"craw_data.push_back(rpelem);",
+"return craw_data;"
+],
+"nbody": 4,
+"cls": "DuoVector"
+},
+{
+"file": "qlmps/one_dim_tn/framework/duovector.h",
+"line": 215,
+"end": 217,
+"sig": "void clear(void)",
+"name": "clear",
+"doc": "",
+"body": [
+"for (size_t i = 0; i < size(); ++i) { dealloc(i); }"
+],
+"nbody": 1,
+"cls": "DuoVector"
+},
+{
+"file": "qlmps/one_dim_tn/framework/duovector.h",
+"line": 228,
+"end": 235,
+"sig": "bool empty(void) const",
+"name": "empty",
+"doc": "",
+"body": [
+"for (auto &pelem : raw_data_) {",
+"if (pelem != nullptr) {",
+"return false;",
+"return true;"
+],
+"nbody": 4,
+"cls": "DuoVector"
+},
+{
+"file": "qlmps/one_dim_tn/framework/ten_vec.h",
+"line": 83,
+"end": 87,
+"sig": "void DumpTen(const size_t idx, const std::string &file) const",
+"name": "DumpTen",
+"doc": "",
+"body": [
+"std::ofstream ofs(file, std::ofstream::binary);",
+"ofs << (*this)[idx];",
+"ofs.close();"
+],
+"nbody": 3,
+"cls": "TenVec"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/exp_finite_mpo.h",
+"line": 128,
+"end": 134,
+"sig": "inline std::string GenHnMpoPath( const std::string &mpo_path_prefix, const std::size_t n, //the power const double tau )",
+"name": "GenHnMpoPath",
+"doc": "",
+"body": [
+"return mpo_path_prefix + \"_H\" + std::to_string(n) + \"_tau\" + std::to_string(tau);"
+],
+"nbody": 1,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 72,
+"end": 75,
+"sig": "inline std::string GenMPOTenName(const std::string &mpo_path, const size_t idx)",
+"name": "GenMPOTenName",
+"doc": "",
+"body": [
+"return mpo_path + \"/\" +",
+"kMpoTenBaseName + std::to_string(idx) + \".\" + kQLTenFileSuffix;"
+],
+"nbody": 2,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 89,
+"end": 91,
+"sig": "operator MPO<LocalTenT>()",
+"name": "MPO",
+"doc": "",
+"body": [
+"return MPO<LocalTenT>(*this);"
+],
+"nbody": 1,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 125,
+"end": 129,
+"sig": "LocalTenT *&operator()(const size_t idx)",
+"name": "operator",
+"doc": "Access to the pointer to local tensor.",
+"body": [
+"tens_cano_type_[idx] = MPOTenCanoType::NONE;",
+"center_ = kUncentralizedCenterIdx;",
+"return DuoVector<LocalTenT>::operator()(idx);"
+],
+"nbody": 3,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 136,
+"end": 138,
+"sig": "const LocalTenT *operator()(const size_t idx) const",
+"name": "operator",
+"doc": "Read-only access to the pointer to local tensor. @param idx @return",
+"body": [
+"return DuoVector<LocalTenT>::operator()(idx);"
+],
+"nbody": 1,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 173,
+"end": 175,
+"sig": "FiniteMPO SimpleProduct(const FiniteMPO &rhs) const",
+"name": "SimpleProduct",
+"doc": "<  *this * rhs,  *this is at below, represent the front matrix",
+"body": [],
+"nbody": 0,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 183,
+"end": 203,
+"sig": "void Square(const MpoVOptimizeParams &optimize_params)",
+"name": "Square",
+"doc": "square the MPO without normalization @param optimize_params @return",
+"body": [
+"const size_t N = this->size();",
+"FiniteMPO result(N);",
+"result.Load(optimize_params.initial_mpo_path);",
+"MpoProduct(*this, *this, result,",
+"optimize_params.Dmin, optimize_params.Dmax, optimize_params.trunc_err,",
+"optimize_params.sweeps, optimize_params.converge_tolerance,"
+],
+"nbody": 17,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 205,
+"end": 210,
+"sig": "double SquareAndNormlize(const MpoVOptimizeParams &optimize_params)",
+"name": "SquareAndNormlize",
+"doc": "",
+"body": [
+"this->Square(optimize_params);",
+"double norm2 = this->Normalize();",
+"assert(center_ != kUncentralizedCenterIdx);",
+"return norm2;"
+],
+"nbody": 4,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 224,
+"end": 236,
+"sig": "void Dump(const std::string &mpo_path = kMpoPath) const",
+"name": "Dump",
+"doc": "",
+"body": [
+"if (!IsPathExist(mpo_path)) { CreatPath(mpo_path); }",
+"std::string file;",
+"for (size_t i = 0; i < this->size(); ++i) {",
+"file = GenMPOTenName(mpo_path, i);",
+"this->DumpTen(i, file);",
+"file = mpo_path + \"/center\";"
+],
+"nbody": 9,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 238,
+"end": 255,
+"sig": "bool Load(const std::string &mpo_path = kMpoPath)",
+"name": "Load",
+"doc": "",
+"body": [
+"if (!IsPathExist(mpo_path)) {",
+"return false;",
+"//      std::cout << \"DONOT FIND THE PATH \" << mpo_path <<\". Please check the mpo data directory\" << std::endl;",
+"std::string file;",
+"for (size_t i = 0; i < this->size(); ++i) {",
+"file = GenMPOTenName(mpo_path, i);"
+],
+"nbody": 13,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 257,
+"end": 265,
+"sig": "void Scale(const TenElemT s)",
+"name": "Scale",
+"doc": "",
+"body": [
+"if (center_ != kUncentralizedCenterIdx) {",
+"const size_t old_center = center_;",
+"(*this)[old_center] *= s;",
+"center_ = old_center;",
+"} else {",
+"(*this)[0] *= s;"
+],
+"nbody": 6,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 267,
+"end": 277,
+"sig": "double Normalize()",
+"name": "Normalize",
+"doc": "",
+"body": [
+"double norm2;",
+"if (center_ != kUncentralizedCenterIdx) {",
+"const size_t old_center = center_;",
+"norm2 = (*this)(old_center)->Normalize();",
+"center_ = old_center;",
+"} else {"
+],
+"nbody": 8,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 281,
+"end": 287,
+"sig": "size_t GetMaxBondDim(void) const",
+"name": "GetMaxBondDim",
+"doc": "",
+"body": [
+"size_t D = 1;",
+"for (size_t i = 0; i < (*this).size() - 1; i++) {",
+"D = std::max(D, (*this)[i].GetShape()[3]);",
+"return D;"
+],
+"nbody": 4,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 291,
+"end": 293,
+"sig": "std::vector<MPSTenCanoType> GetTensCanoType(void) const",
+"name": "GetTensCanoType",
+"doc": "",
+"body": [
+"return tens_cano_type_;"
+],
+"nbody": 1,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 295,
+"end": 297,
+"sig": "MPSTenCanoType GetTenCanoType(const size_t idx) const",
+"name": "GetTenCanoType",
+"doc": "",
+"body": [
+"return tens_cano_type_[idx];"
+],
+"nbody": 1,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 309,
+"end": 319,
+"sig": "void SetCenter_()",
+"name": "SetCenter_",
+"doc": "",
+"body": [
+"if (center_ != kUncentralizedCenterIdx) {",
+"for (size_t i = 0; i < center_; i++) {",
+"tens_cano_type_[i] = MPOTenCanoType::LEFT;",
+"tens_cano_type_[center_] = MPOTenCanoType::NONE;",
+"for (size_t i = center_ + 1; i < this->size(); i++) {",
+"tens_cano_type_[i] = MPOTenCanoType::RIGHT;"
+],
+"nbody": 6,
+"cls": "FiniteMPO"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 336,
+"end": 345,
+"sig": "template<typename TenElemT, typename QNT> void FiniteMPO<TenElemT, QNT>::Centralize(const int target_center)",
+"name": "Centralize",
+"doc": "",
+"body": [
+"assert(target_center >= 0);",
+"auto mpo_tail_idx = this->size() - 1;",
+"if (target_center != 0) { LeftCanonicalize(target_center - 1); }",
+"if (target_center != mpo_tail_idx) {",
+"RightCanonicalize(target_center + 1);",
+"center_ = target_center;"
+],
+"nbody": 6,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 347,
+"end": 356,
+"sig": "template<typename TenElemT, typename QNT> void FiniteMPO<TenElemT, QNT>::LeftCanonicalize(const size_t stop_idx)",
+"name": "LeftCanonicalize",
+"doc": "",
+"body": [
+"size_t start_idx;",
+"for (size_t i = 0; i <= stop_idx; ++i) {",
+"start_idx = i;",
+"if (tens_cano_type_[i] != MPOTenCanoType::LEFT) { break; }",
+"if (i == stop_idx) { return; }    // All related tensors are left canonical, do nothing.",
+"for (size_t i = start_idx; i <= stop_idx; ++i) { LeftCanonicalizeTen(i); }"
+],
+"nbody": 6,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 358,
+"end": 376,
+"sig": "template<typename TenElemT, typename QNT> void FiniteMPO<TenElemT, QNT>::LeftCanonicalizeTen(const size_t site_idx)",
+"name": "LeftCanonicalizeTen",
+"doc": "",
+"body": [
+"assert(site_idx < this->size() - 1);",
+"size_t ldims(3);",
+"auto pq = new LocalTenT;",
+"LocalTenT r;",
+"QR((*this)(site_idx), ldims, Div((*this)[site_idx]), pq, &r);",
+"delete (*this)(site_idx);"
+],
+"nbody": 14,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 378,
+"end": 388,
+"sig": "template<typename TenElemT, typename QNT> void FiniteMPO<TenElemT, QNT>::RightCanonicalize(const size_t stop_idx)",
+"name": "RightCanonicalize",
+"doc": "",
+"body": [
+"auto mpo_tail_idx = this->size() - 1;",
+"size_t start_idx;",
+"for (size_t i = mpo_tail_idx; i >= stop_idx; --i) {",
+"start_idx = i;",
+"if (tens_cano_type_[i] != MPSTenCanoType::RIGHT) { break; }",
+"if (i == stop_idx) { return; }    // All related tensors are right canonical, do nothing."
+],
+"nbody": 7,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 390,
+"end": 415,
+"sig": "template<typename TenElemT, typename QNT> void FiniteMPO<TenElemT, QNT>::RightCanonicalizeTen(const size_t site_idx)",
+"name": "RightCanonicalizeTen",
+"doc": "",
+"body": [
+"///< TODO: using LU decomposition",
+"assert(site_idx > 0);",
+"size_t ldims = 1;",
+"LocalTenT u;",
+"QLTensor<QLTEN_Double, QNT> s;",
+"auto pvt = new LocalTenT;"
+],
+"nbody": 21,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 417,
+"end": 436,
+"sig": "template<typename TenElemT, typename QNT> void FiniteMPO<TenElemT, QNT>::Truncate(const QLTEN_Double trunc_err, const size_t Dmin, const size_t Dmax)",
+"name": "Truncate",
+"doc": "",
+"body": [
+"auto N = this->size();",
+"assert(N >= 2);",
+"this->Centralize(N - 1);",
+"QLTEN_Double actual_trunc_err;",
+"size_t D;",
+"for (size_t i = N - 1; i > 0; i--) {"
+],
+"nbody": 12,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 443,
+"end": 465,
+"sig": "template<typename TenElemT, typename QNT> TenElemT FiniteMPO<TenElemT, QNT>::Trace()",
+"name": "Trace",
+"doc": "the trace of the operator todo: (not important) using trace(summation) to replace contract with identity one day. @tparam TenElemT @tparam QNT",
+"body": [
+"LocalTenT left_vector_ten;",
+"Index<QNT> left_trivial_index = (*this)[0].GetIndexes()[0];",
+"left_vector_ten = LocalTenT({InverseIndex(left_trivial_index)});",
+"left_vector_ten({0}) = 1.0;",
+"//  LocalTenT right_vector_ten;",
+"//  Index<QNT> right_trivial_index = (*this).back().GetIndexes()[3];"
+],
+"nbody": 18,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo.h",
+"line": 477,
+"end": 506,
+"sig": "template<typename TenElemT, typename QNT> void FiniteMPO<TenElemT, QNT>::RightCanonicalizeTen_(const size_t site_idx, const QLTEN_Double trunc_err, const size_t Dmin, const size_t Dmax, QLTEN_Double &actrual_trunc_err, s",
+"name": "RightCanonicalizeTen_",
+"doc": "Truncate when right canonicalize the tensor on site `site_idx`. @param site_idx @param trunc_err @param Dmin @param Dmax @param actrual_trunc_err  output, the actrual truncation error. @param D       ",
+"body": [
+"assert(site_idx > 0);",
+"size_t ldims = 1;",
+"LocalTenT u;",
+"QLTensor<QLTEN_Double, QNT> s;",
+"auto pvt = new LocalTenT;",
+"auto qndiv = Div((*this)[site_idx]);"
+],
+"nbody": 20,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo_utility.h",
+"line": 79,
+"end": 88,
+"sig": "template<typename TenElemT, typename QNT> void MpoAllScale( FiniteMPO<TenElemT, QNT> &mpo, const TenElemT factor )",
+"name": "MpoAllScale",
+"doc": "",
+"body": [
+"for (QLTensor<TenElemT, QNT> *ptensor : mpo) {",
+"ptensor->MultiplyByScalar(factor);",
+"return;"
+],
+"nbody": 3,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo_utility.h",
+"line": 90,
+"end": 114,
+"sig": "template<typename TenElemT, typename QNT> FiniteMPO<TenElemT, QNT> GenerateIdentityMPO( const FiniteMPO<TenElemT, QNT> &sample_mpo //e.g. Hamiltonian )",
+"name": "GenerateIdentityMPO",
+"doc": "",
+"body": [
+"using Tensor = QLTensor<TenElemT, QNT>;",
+"const size_t N = sample_mpo.size();",
+"FiniteMPO<TenElemT, QNT> identity(N);",
+"const Index<QNT> trivial_index_in = sample_mpo[0].GetIndexes()[0];",
+"const Index<QNT> trivial_index_out = InverseIndex(trivial_index_in);",
+"for (size_t i = 0; i < N; i++) {"
+],
+"nbody": 17,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo_utility.h",
+"line": 125,
+"end": 155,
+"sig": "template<typename TenElemT, typename QNT> void MpoProduct( const FiniteMPO<TenElemT, QNT> &mpo1, const FiniteMPO<TenElemT, QNT> &mpo2, FiniteMPO<TenElemT, QNT> &output_mpo )",
+"name": "MpoProduct",
+"doc": "op1_mpo * mpo2, op1_mpo above mpo2 bottom no compression @tparam TenElemT @tparam QNT @param input_mpo1 @param input_mpo2 @param output_mpo",
+"body": [
+"using Tensor = QLTensor<TenElemT, QNT>;",
+"const size_t N = mpo1.size();",
+"for (size_t i = 0; i < N; i++) {",
+"if (output_mpo(i) != nullptr) {",
+"delete output_mpo(i);",
+"output_mpo(i) = new Tensor();"
+],
+"nbody": 20,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo_utility.h",
+"line": 427,
+"end": 463,
+"sig": "template<typename TenElemT, typename QNT> void Generate3MPOEnvs( const FiniteMPO<TenElemT, QNT> &mpo0, const FiniteMPO<TenElemT, QNT> &mpo1, const FiniteMPO<TenElemT, QNT> &mpo2, const std::string temp_path )",
+"name": "Generate3MPOEnvs",
+"doc": "generate the left and right envs of 3 mpo tensor network. op0_mpo is above op1_mpo and op1_mpo is above mpo2 The data of environment tensors will dump to the disk. For two site update so mpo[0] has no",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"auto N = mpo0.size();",
+"assert(N == mpo1.size());",
+"assert(N == mpo2.size());",
+"auto trivial_index0 = mpo0.back().GetIndexes()[3];",
+"auto trivial_index1 = InverseIndex(mpo1.back().GetIndexes()[3]);"
+],
+"nbody": 24,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo_utility.h",
+"line": 465,
+"end": 483,
+"sig": "template<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> UpdateRenv( const QLTensor<TenElemT, QNT> &renv, const QLTensor<TenElemT, QNT> &mpo_ten_o, const QLTensor<TenElemT, QNT> &mpo_ten1, const QLTensor<TenElem",
+"name": "UpdateRenv",
+"doc": "",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"TenT renv_next, temp0, temp1;",
+"TenT mpo_ten_o_dag = Dag(mpo_ten_o);",
+"mpo_ten_o_dag.Transpose({0, 2, 1, 3});",
+"//  mpo_ten_o.Show();",
+"//  renv.Show();"
+],
+"nbody": 10,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/finite_mpo/finite_mpo_utility.h",
+"line": 501,
+"end": 516,
+"sig": "template<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> UpdateLenv( const QLTensor<TenElemT, QNT> &lenv, const QLTensor<TenElemT, QNT> &mpo_ten_o, const QLTensor<TenElemT, QNT> &mpo_ten1, const QLTensor<TenElem",
+"name": "UpdateLenv",
+"doc": "2 | |----0 0---mpo_o---3 |          | |          1 |          2 |          | |----1 0---op1_mpo---3 |          | |          1 |          2 |          | |----2 0---mpo2---3 | 1",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"TenT lenv_next, temp0, temp1;",
+"TenT mpo_ten_o_dag = Dag(mpo_ten_o);",
+"mpo_ten_o_dag.Transpose({0, 2, 1, 3});",
+"Contract(&mpo_ten_o_dag, &lenv, {{0}, {0}}, &temp0);",
+"Contract(&temp0, &mpo_ten1, {{0, 3}, {2, 0}}, &temp1);"
+],
+"nbody": 8,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/fsm.h",
+"line": 63,
+"end": 65,
+"sig": "[[nodiscard]] long Stat(void) const",
+"name": "Stat",
+"doc": "",
+"body": [
+"return fsm_stat_idx;"
+],
+"nbody": 1,
+"cls": "FSMNode"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/fsm.h",
+"line": 67,
+"end": 69,
+"sig": "void SetStat(long stat)",
+"name": "SetStat",
+"doc": "",
+"body": [
+"fsm_stat_idx = stat;"
+],
+"nbody": 1,
+"cls": "FSMNode"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/fsm.h",
+"line": 71,
+"end": 73,
+"sig": "[[nodiscard]] size_t Site(void) const",
+"name": "Site",
+"doc": "",
+"body": [
+"return fsm_stat_idx;"
+],
+"nbody": 1,
+"cls": "FSMNode"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/fsm.h",
+"line": 75,
+"end": 77,
+"sig": "void SetSite(size_t site)",
+"name": "SetSite",
+"doc": "",
+"body": [
+"fsm_site_idx = site;"
+],
+"nbody": 1,
+"cls": "FSMNode"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/fsm.h",
+"line": 89,
+"end": 91,
+"sig": "[[nodiscard]] FSMNode Node(size_t i) const",
+"name": "Node",
+"doc": "",
+"body": [
+"return fsm_nodes.at(i);"
+],
+"nbody": 1,
+"cls": "FSMPath"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/fsm.h",
+"line": 93,
+"end": 95,
+"sig": "void AddNode(size_t i, const FSMNode &node)",
+"name": "AddNode",
+"doc": "",
+"body": [
+"fsm_nodes[i] = node;"
+],
+"nbody": 1,
+"cls": "FSMPath"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/fsm.h",
+"line": 97,
+"end": 99,
+"sig": "[[nodiscard]] OpRepr Opr(size_t i) const",
+"name": "Opr",
+"doc": "",
+"body": [
+"return op_reprs.at(i);"
+],
+"nbody": 1,
+"cls": "FSMPath"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/fsm.h",
+"line": 101,
+"end": 103,
+"sig": "void SetOpr(size_t i, const OpRepr &op)",
+"name": "SetOpr",
+"doc": "",
+"body": [
+"op_reprs[i] = op;"
+],
+"nbody": 1,
+"cls": "FSMPath"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/fsm.h",
+"line": 113,
+"end": 121,
+"sig": "const std::vector<OpRepr> &id_ops) : phys_site_num_(phys_site_num), fsm_site_num_(phys_site_num + 1), mid_stat_nums_(phys_site_num + 1, 0), has_readys_(phys_site_num + 1, false), has_finals_(phys_site_num + 1, false), id",
+"name": "phys_site_num_",
+"doc": "",
+"body": [
+"assert(id_ops.size() == phys_site_num);"
+],
+"nbody": 1,
+"cls": "FSM"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/fsm.h",
+"line": 125,
+"end": 135,
+"sig": "FSM(const size_t phys_site_num) : phys_site_num_(phys_site_num), fsm_site_num_(phys_site_num + 1), mid_stat_nums_(phys_site_num + 1, 0), has_readys_(phys_site_num + 1, false), has_finals_(phys_site_num + 1, false), id_op",
+"name": "FSM",
+"doc": "",
+"body": [
+"for (size_t i = 0; i < id_ops_.size(); i++) {",
+"id_ops_[i] = OpRepr(0);"
+],
+"nbody": 2,
+"cls": "FSM"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/ifsm.h",
+"line": 24,
+"end": 47,
+"sig": "public: iFSM(const size_t unit_cell_site_num, const std::vector<OpRepr> &id_ops) : unit_cell_site_num_(unit_cell_site_num), mid_stat_nums_(unit_cell_site_num, 0), fsm_nn_links_set_(unit_cell_site_num)",
+"name": "iFSM",
+"doc": "",
+"body": [
+"assert(id_ops.size() == unit_cell_site_num);",
+"for (size_t site = 0; site < unit_cell_site_num; site++) {",
+"auto &fsm_nn_links = fsm_nn_links_set_[site];",
+"FSMNode ready_node = FSMNode(site, kFSMReadyStatIdx);",
+"FSMNode next_ready_node = FSMNode(site + 1, kFSMReadyStatIdx);",
+"std::map < OpRepr, FSMNode > link_from_ready_to_ready;"
+],
+"nbody": 13,
+"cls": "iFSM"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/ifsm.h",
+"line": 58,
+"end": 63,
+"sig": "std::vector<size_t> CalcFSMSiteDims_(void) const",
+"name": "CalcFSMSiteDims_",
+"doc": "",
+"body": [
+"std::vector<size_t> fsm_site_dim(mid_stat_nums_.size());",
+"std::transform(mid_stat_nums_.begin(), mid_stat_nums_.end(), fsm_site_dim.begin(),",
+"[](size_t num) { return num + 2; });",
+"return fsm_site_dim;"
+],
+"nbody": 4,
+"cls": "iFSM"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/ifsm.h",
+"line": 65,
+"end": 70,
+"sig": "std::vector<size_t> CalcFinalStatDimIdxs_(void) const",
+"name": "CalcFinalStatDimIdxs_",
+"doc": "",
+"body": [
+"std::vector<size_t> final_stat_dim_idxs(mid_stat_nums_.size());",
+"std::transform(mid_stat_nums_.begin(), mid_stat_nums_.end(), final_stat_dim_idxs.begin(),",
+"[](size_t num) { return num + 1; });",
+"return final_stat_dim_idxs;"
+],
+"nbody": 4,
+"cls": "iFSM"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/ifsm.h",
+"line": 79,
+"end": 147,
+"sig": "inline void iFSM::AddPath(const size_t head_site, const OpReprVec &ntrvl_ops)",
+"name": "iFSM::AddPath",
+"doc": "",
+"body": [
+"const size_t phys_site_num = ntrvl_ops.size();",
+"assert(phys_site_num > 1);",
+"FSMPath fsm_path(phys_site_num);",
+"for (size_t i = 0; i < phys_site_num; i++) {",
+"fsm_path.SetOpr(i, ntrvl_ops[i]);",
+"// Set FSM nodes"
+],
+"nbody": 61,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/ifsm.h",
+"line": 149,
+"end": 155,
+"sig": "inline SparOpReprMatVec iFSM::GenMatRepr(void) const",
+"name": "iFSM::GenMatRepr",
+"doc": "",
+"body": [
+"SparOpReprMatVec fsm_mat_repr;",
+"for (size_t site = 0; site < unit_cell_site_num_; site++) {",
+"fsm_mat_repr.push_back(CastToMatRepr_(site));",
+"return fsm_mat_repr;"
+],
+"nbody": 4,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/ifsm.h",
+"line": 157,
+"end": 173,
+"sig": "inline SparOpReprMatVec iFSM::GenCompressedMatRepr(const bool show_matrix) const",
+"name": "iFSM::GenCompressedMatRepr",
+"doc": "",
+"body": [
+"SparOpReprMatVec comp_mat_repr = GenMatRepr();",
+"for (size_t i = 0; i < unit_cell_site_num_; ++i) {",
+"SparOpReprMatColCompresser(comp_mat_repr[i], comp_mat_repr[(i + 1) % unit_cell_site_num_]);",
+"for (size_t i = unit_cell_site_num_; i > 0; --i) {",
+"SparOpReprMatRowCompresser(comp_mat_repr[i % unit_cell_site_num_],",
+"comp_mat_repr[(i + unit_cell_site_num_ - 1) % unit_cell_site_num_]);"
+],
+"nbody": 10,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/ifsm.h",
+"line": 175,
+"end": 194,
+"sig": "inline SparOpReprMat iFSM::CastToMatRepr_(const size_t site) const",
+"name": "iFSM::CastToMatRepr_",
+"doc": "",
+"body": [
+"const auto &fsm_nn_links = fsm_nn_links_set_.at(site);",
+"size_t mat_rows = mid_stat_nums_[site] + 2;",
+"size_t mat_cols = mid_stat_nums_[(site + 1) % unit_cell_site_num_] + 2;",
+"SparOpReprMat mat(mat_rows, mat_cols);",
+"for (const auto &[row_node, links] : fsm_nn_links) {",
+"long row = row_node.Stat();"
+],
+"nbody": 14,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/impo_gen.h",
+"line": 36,
+"end": 45,
+"sig": "void AddTerm( TenElemT coef, QLTensorVec local_ops, std::vector<size_t> local_ops_sites )",
+"name": "AddTerm",
+"doc": "General add hamiltonian terms",
+"body": [
+"AddConsecutiveOps_(local_ops_sites.front(),",
+"TransferHamiltonianTermToConsecutiveOpRepr_(",
+"coef, local_ops, local_ops_sites",
+"));"
+],
+"nbody": 4,
+"cls": "iMPOGenerator"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/impo_gen.h",
+"line": 55,
+"end": 59,
+"sig": "void AddTerm( const TenElemT coef, const size_t site, const Tensor &op )",
+"name": "AddTerm",
+"doc": "Single site term",
+"body": [
+"AddTerm(coef, QLTensorVec{op}, std::vector<size_t>{site});"
+],
+"nbody": 1,
+"cls": "iMPOGenerator"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/impo_gen.h",
+"line": 62,
+"end": 68,
+"sig": "void AddTerm( const TenElemT coef, const size_t site1, Tensor &op1, const size_t site2, Tensor &op2 )",
+"name": "AddTerm",
+"doc": "Two-site term",
+"body": [
+"AddTerm(coef, QLTensorVec{op1, op2}, std::vector<size_t>{site1, site2});"
+],
+"nbody": 1,
+"cls": "iMPOGenerator"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/impo_gen.h",
+"line": 71,
+"end": 83,
+"sig": "void AddTerm( const TenElemT coef, const size_t site1, Tensor &op1, const size_t site2, Tensor &op2, const std::vector<size_t> &inst_op_sites, const Tensor &inst_op )",
+"name": "AddTerm",
+"doc": "Two-site term with insertion operators, like fermionic models.",
+"body": [
+"AddTerm(",
+"coef,",
+"{op1, op2}, {site1, site2},",
+"{inst_op}, {inst_op_sites}",
+");"
+],
+"nbody": 5,
+"cls": "iMPOGenerator"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/impo_gen.h",
+"line": 92,
+"end": 99,
+"sig": "void AddConsecutiveOps_( const size_t head_site, const OpReprVec &ops_reprs )",
+"name": "AddConsecutiveOps_",
+"doc": "Base function used in AddTerm",
+"body": [
+"ifsm_.AddPath(head_site, ops_reprs);",
+"size_t winding_num = ops_reprs.size() / unit_cell_size_;",
+"winding_num_max_ = std::max(winding_num, winding_num_max_);"
+],
+"nbody": 3,
+"cls": "iMPOGenerator"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/impo_gen_impl.h",
+"line": 27,
+"end": 78,
+"sig": "template<typename TenElemT, typename QNT> inline void iMPOGenerator<TenElemT, QNT>::AddTerm(const TenElemT coef, const QLTensorVec &phys_ops, const std::vector<size_t> &phys_ops_sites, const QLTensorVec &inst_ops, const ",
+"name": "AddTerm",
+"doc": "",
+"body": [
+"assert(phys_ops.size() >= 2);",
+"assert(phys_ops.size() == phys_ops_sites.size());",
+"assert(",
+"(inst_ops.size() == phys_ops.size() - 1) ||",
+"(inst_ops.size() == phys_ops.size())",
+");"
+],
+"nbody": 34,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/impo_gen_impl.h",
+"line": 80,
+"end": 83,
+"sig": "template<typename TenElemT, typename QNT> inline MPO<QLTensor<TenElemT, QNT>> iMPOGenerator<TenElemT, QNT>::Gen()",
+"name": "Gen",
+"doc": "",
+"body": [],
+"nbody": 0,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/impo_gen_impl.h",
+"line": 85,
+"end": 119,
+"sig": "template<typename TenElemT, typename QNT> inline void iMPOGenerator<TenElemT, QNT>::EvaluateMatReprQN_(const SparOpReprMatVec &mat_repr_sym_mpo)",
+"name": "EvaluateMatReprQN_",
+"doc": "",
+"body": [
+"QNT some_qn = site_vec_.sites[0].GetQNSct(0).GetQn();",
+"QNT zero_qn = some_qn + (-some_qn);",
+"auto label_op_mapping = op_label_convertor_.GetLabelObjMapping();",
+"mat_rep_qns_.reserve(unit_cell_size_);",
+"mat_rep_qns_[0].first[0] = zero_qn;",
+"std::vector<size_t> valid_rows({0});"
+],
+"nbody": 26,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/impo_gen_impl.h",
+"line": 122,
+"end": 142,
+"sig": "template<typename T> inline std::vector<size_t> ReorderVecToSameElemNearBy(std::vector<T> &data)",
+"name": "ReorderVecToSameElemNearBy",
+"doc": "Helper",
+"body": [
+"std::unordered_map<T, std::vector<size_t>> element_indices;",
+"// Collect indices for each unique element",
+"for (size_t i = 0; i < data.size(); ++i)",
+"element_indices[data[i]].push_back(i);",
+"std::vector<T> sorted_data;",
+"std::vector<size_t> indices;"
+],
+"nbody": 12,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/impo_gen_impl.h",
+"line": 144,
+"end": 154,
+"sig": "template<typename TenElemT, typename QNT> inline std::vector<size_t> iMPOGenerator<TenElemT, QNT>::SortSymOpMatColsByQN_(SparOpReprMat &sym_op_mat, size_t site)",
+"name": "SortSymOpMatColsByQN_",
+"doc": "",
+"body": [
+"MatrixColQNT &col_qns = mat_rep_qns_[site].second;",
+"for (auto &qn : col_qns) {",
+"assert(qn.has_value());",
+"std::vector<size_t> transposed_idxs = ReorderVecToSameElemNearBy(col_qns);",
+"sym_op_mat.TransposeCols(transposed_idxs);",
+"return transposed_idxs;"
+],
+"nbody": 6,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/impo_gen_impl.h",
+"line": 156,
+"end": 185,
+"sig": "template<typename TenElemT, typename QNT> inline OpReprVec iMPOGenerator<TenElemT, QNT>::TransferHamiltonianTermToConsecutiveOpRepr_( TenElemT coef, QLTensorVec local_ops, std::vector<size_t> local_ops_sites )",
+"name": "TransferHamiltonianTermToConsecutiveOpRepr_",
+"doc": "",
+"body": [
+"assert(local_ops_sites.size() == local_ops.size());",
+"assert(std::is_sorted(local_ops_sites.cbegin(), local_ops_sites.cend()));",
+"auto coef_label = coef_label_convertor_.Convert(coef);",
+"auto ntrvl_ops_idxs_head = local_ops_sites.front();",
+"auto ntrvl_ops_idxs_tail = local_ops_sites.back();",
+"OpReprVec ntrvl_ops_reprs;"
+],
+"nbody": 20,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/mpogen_impl.h",
+"line": 184,
+"end": 237,
+"sig": "void MPOGenerator<TenElemT, QNT>::AddTerm( const TenElemT coef, const QLTensorVec &phys_ops, const std::vector<size_t> &phys_ops_idxs, const QLTensorVec &inst_ops, const std::vector<std::vector<size_t>> &inst_ops_idxs_se",
+"name": "AddTerm",
+"doc": "",
+"body": [
+"assert(phys_ops.size() >= 2);",
+"assert(phys_ops.size() == phys_ops_idxs.size());",
+"assert(",
+"(inst_ops.size() == phys_ops.size() - 1) ||",
+"(inst_ops.size() == phys_ops.size())",
+");"
+],
+"nbody": 35,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/mpogen_impl.h",
+"line": 287,
+"end": 331,
+"sig": "template<typename TenElemT, typename QNT> MPO<typename MPOGenerator<TenElemT, QNT>::QLTensorT> MPOGenerator<TenElemT, QNT>::Gen(const bool compress, const bool show_matrix)",
+"name": "Gen",
+"doc": "",
+"body": [
+"SparOpReprMatVec fsm_mat_repr;",
+"if (compress) { fsm_mat_repr = fsm_.GenCompressedMatRepr(show_matrix); }",
+"else { fsm_mat_repr = fsm_.GenMatRepr(); }",
+"auto label_coef_mapping = coef_label_convertor_.GetLabelObjMapping();",
+"auto label_op_mapping = op_label_convertor_.GetLabelObjMapping();",
+"// Print MPO tensors virtual bond dimension."
+],
+"nbody": 35,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/mpogen_impl.h",
+"line": 372,
+"end": 381,
+"sig": "template<typename TenElemT, typename QNT> QNT MPOGenerator<TenElemT, QNT>::CalcTgtRvbQN_( const size_t x, const size_t y, const OpRepr &op_repr, const QLTensorVec &label_op_mapping, const IndexT &trans_vb )",
+"name": "CalcTgtRvbQN_",
+"doc": "Calculate target right virtual bond quantum number @param x         coordinate of row of the operator in the sparse matrix representation of operators @param y         useless in this function @param ",
+"body": [
+"auto lvb = InverseIndex(trans_vb);",
+"auto lvb_qn = lvb.GetQNSctFromActualCoor(x).GetQn();",
+"auto op0_in_op_repr = label_op_mapping[op_repr.GetOpLabelList()[0]];",
+"return lvb_qn - Div(op0_in_op_repr);"
+],
+"nbody": 4,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/mpogen_impl.h",
+"line": 391,
+"end": 441,
+"sig": "template<typename TenElemT, typename QNT> std::vector<size_t> MPOGenerator<TenElemT, QNT>::SortSparOpReprMatColsByQN_( SparOpReprMat &op_repr_mat, IndexT &trans_vb, const QLTensorVec &label_op_mapping)",
+"name": "SortSparOpReprMatColsByQN_",
+"doc": "Sort Sparse Operator Representation Matrix Columns by Quantum Number @param op_repr_mat @param trans_vb  input: left virtual bond of the mpo tensor; output: right virtual bond of the mpo tensor. @para",
+"body": [
+"std::vector<std::pair<QNT, size_t>> rvb_qn_dim_pairs;",
+"std::vector<size_t> transposed_idxs;",
+"for (size_t col = 0; col < op_repr_mat.cols; ++col) {",
+"bool has_ntrvl_op = false;",
+"QNT col_rvb_qn(zero_div_);",
+"for (size_t row = 0; row < op_repr_mat.rows; ++row) {"
+],
+"nbody": 38,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/mpogen_impl.h",
+"line": 443,
+"end": 462,
+"sig": "template<typename TenElemT, typename QNT> typename MPOGenerator<TenElemT, QNT>::QLTensorT MPOGenerator<TenElemT, QNT>::HeadMpoTenRepr2MpoTen_( const SparOpReprMat &op_repr_mat, const IndexT &rvb, const TenElemVec &label_",
+"name": "HeadMpoTenRepr2MpoTen_",
+"doc": "",
+"body": [
+"QNT qn_eg = rvb.GetQNSct(0).GetQn();",
+"QNT qn0 = qn_eg - qn_eg;",
+"IndexT lvb = IndexT({QNSctT(qn0, 1)}, TenIndexDirType::IN);",
+"auto mpo_ten = QLTensorT({lvb, pb_in_vector_.front(), pb_out_vector_.front(), rvb});",
+"for (size_t y = 0; y < op_repr_mat.cols; ++y) {",
+"auto elem = op_repr_mat(0, y);"
+],
+"nbody": 10,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/mpogen_impl.h",
+"line": 464,
+"end": 482,
+"sig": "template<typename TenElemT, typename QNT> typename MPOGenerator<TenElemT, QNT>::QLTensorT MPOGenerator<TenElemT, QNT>::TailMpoTenRepr2MpoTen_( const SparOpReprMat &op_repr_mat, const IndexT &lvb, const TenElemVec &label_",
+"name": "TailMpoTenRepr2MpoTen_",
+"doc": "",
+"body": [
+"QNT qn_eg = lvb.GetQNSct(0).GetQn();",
+"QNT qn0 = qn_eg - qn_eg;",
+"IndexT rvb = IndexT({QNSctT(qn0, 1)}, TenIndexDirType::OUT);",
+"auto mpo_ten = QLTensorT({lvb, pb_in_vector_.back(), pb_out_vector_.back(), rvb});",
+"for (size_t x = 0; x < op_repr_mat.rows; ++x) {",
+"auto elem = op_repr_mat(x, 0);"
+],
+"nbody": 10,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/mpogen_impl.h",
+"line": 486,
+"end": 504,
+"sig": "MPOGenerator<TenElemT, QNT>::CentMpoTenRepr2MpoTen_( const SparOpReprMat &op_repr_mat, const IndexT &lvb, const IndexT &rvb, const TenElemVec &label_coef_mapping, const QLTensorVec &label_op_mapping, const size_t site )",
+"name": "CentMpoTenRepr2MpoTen_",
+"doc": "",
+"body": [
+"auto mpo_ten = QLTensorT({lvb, pb_in_vector_[site], pb_out_vector_[site], rvb});",
+"for (size_t x = 0; x < op_repr_mat.rows; ++x) {",
+"for (size_t y = 0; y < op_repr_mat.cols; ++y) {",
+"auto elem = op_repr_mat(x, y);",
+"if (elem != kNullOpRepr) {",
+"auto op = elem.Realize(label_coef_mapping, label_op_mapping);"
+],
+"nbody": 8,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/mpogen_impl.h",
+"line": 506,
+"end": 516,
+"sig": "template<typename TenT> void AddOpToHeadMpoTen(TenT *pmpo_ten, const TenT &rop, const size_t rvb_coor)",
+"name": "AddOpToHeadMpoTen",
+"doc": "",
+"body": [
+"for (size_t bpb_coor = 0; bpb_coor < rop.GetIndexes()[0].dim(); ++bpb_coor) {",
+"for (size_t tpb_coor = 0; tpb_coor < rop.GetIndexes()[1].dim(); ++tpb_coor) {",
+"auto elem = rop.GetElem({bpb_coor, tpb_coor});",
+"if (elem != 0.0) {",
+"(*pmpo_ten)(0, bpb_coor, tpb_coor, rvb_coor) = elem;"
+],
+"nbody": 5,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/mpogen_impl.h",
+"line": 518,
+"end": 528,
+"sig": "template<typename TenT> void AddOpToTailMpoTen(TenT *pmpo_ten, const TenT &rop, const size_t lvb_coor)",
+"name": "AddOpToTailMpoTen",
+"doc": "",
+"body": [
+"for (size_t bpb_coor = 0; bpb_coor < rop.GetIndexes()[0].dim(); ++bpb_coor) {",
+"for (size_t tpb_coor = 0; tpb_coor < rop.GetIndexes()[1].dim(); ++tpb_coor) {",
+"auto elem = rop.GetElem({bpb_coor, tpb_coor});",
+"if (elem != 0.0) {",
+"(*pmpo_ten)(lvb_coor, bpb_coor, tpb_coor, 0) = elem;"
+],
+"nbody": 5,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/mpogen_impl.h",
+"line": 530,
+"end": 543,
+"sig": "template<typename TenT> void AddOpToCentMpoTen( TenT *pmpo_ten, const TenT &rop, const size_t lvb_coor, const size_t rvb_coor )",
+"name": "AddOpToCentMpoTen",
+"doc": "",
+"body": [
+"for (size_t bpb_coor = 0; bpb_coor < rop.GetIndexes()[0].dim(); ++bpb_coor) {",
+"for (size_t tpb_coor = 0; tpb_coor < rop.GetIndexes()[1].dim(); ++tpb_coor) {",
+"auto elem = rop.GetElem({bpb_coor, tpb_coor});",
+"if (elem != 0.0) {",
+"(*pmpo_ten)(lvb_coor, bpb_coor, tpb_coor, rvb_coor) = elem;"
+],
+"nbody": 5,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/coef_op_alg.h",
+"line": 66,
+"end": 68,
+"sig": "std::vector<CNumberLabel> GetCoefLabelList(void) const",
+"name": "GetCoefLabelList",
+"doc": "",
+"body": [
+"return coef_label_list_;"
+],
+"nbody": 1,
+"cls": "CoefRepr"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/coef_op_alg.h",
+"line": 117,
+"end": 121,
+"sig": "template<typename CoefT> std::string ToString(const std::vector<CoefT> &label_coef_mapping) const",
+"name": "ToString",
+"doc": "",
+"body": [
+"CoefT coef = Realize(label_coef_mapping);",
+"return std::to_string(coef);"
+],
+"nbody": 2,
+"cls": "CoefRepr"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/coef_op_alg.h",
+"line": 123,
+"end": 152,
+"sig": "std::string ToString() const",
+"name": "ToString",
+"doc": "",
+"body": [
+"if (coef_label_list_.size() == 0) {",
+"return \"0\";",
+"} else if (coef_label_list_.size() == 1) {",
+"CNumberLabel coef_label = coef_label_list_[0];",
+"if (coef_label == kIdCoefLabel) {",
+"return \"1\";"
+],
+"nbody": 23,
+"cls": "CoefRepr"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/coef_op_alg.h",
+"line": 192,
+"end": 204,
+"sig": "OpRepr( const std::vector<CoefRepr> &coef_reprs, const std::vector<BasisOpLabel> &op_labels)",
+"name": "OpRepr",
+"doc": "",
+"body": [
+"for (size_t i = 0; i < op_labels.size(); ++i) {",
+"auto poss_it = op_label_coef_repr_map_.find(op_labels[i]);",
+"if (poss_it == op_label_coef_repr_map_.end()) {",
+"op_label_coef_repr_map_.insert(std::make_pair(op_labels[i], coef_reprs[i]));",
+"} else {",
+"CoefRepr &that_coef_repr = op_label_coef_repr_map_.at(op_labels[i]);"
+],
+"nbody": 7,
+"cls": "OpRepr"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/coef_op_alg.h",
+"line": 213,
+"end": 220,
+"sig": "std::vector<CoefRepr> GetCoefReprList(void) const",
+"name": "GetCoefReprList",
+"doc": "",
+"body": [
+"std::vector<CoefRepr> coef_repr_list;",
+"coef_repr_list.reserve(op_label_coef_repr_map_.size());",
+"for (auto iter = op_label_coef_repr_map_.cbegin(); iter != op_label_coef_repr_map_.cend(); iter++) {",
+"coef_repr_list.push_back(iter->second);",
+"return coef_repr_list;"
+],
+"nbody": 5,
+"cls": "OpRepr"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/coef_op_alg.h",
+"line": 222,
+"end": 229,
+"sig": "std::vector<BasisOpLabel> GetOpLabelList(void) const",
+"name": "GetOpLabelList",
+"doc": "",
+"body": [
+"std::vector<BasisOpLabel> op_label_list;",
+"op_label_list.reserve(op_label_coef_repr_map_.size());",
+"for (auto iter = op_label_coef_repr_map_.cbegin(); iter != op_label_coef_repr_map_.cend(); iter++) {",
+"op_label_list.push_back(iter->first);",
+"return op_label_list;"
+],
+"nbody": 5,
+"cls": "OpRepr"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/coef_op_alg.h",
+"line": 297,
+"end": 320,
+"sig": "template<typename CoefT> std::string ToString(const std::vector<CoefT> &label_coef_mapping ) const",
+"name": "ToString",
+"doc": "",
+"body": [
+"auto base_op_num = op_label_coef_repr_map_.size();",
+"if (base_op_num == 0) {",
+"return \"0\";",
+"} else if (base_op_num == 1) {",
+"std::string op_symbol = op_label_coef_repr_map_.begin()->second.ToString(label_coef_mapping);",
+"op_symbol += OpLabelToString_(op_label_coef_repr_map_.begin()->first);"
+],
+"nbody": 17,
+"cls": "OpRepr"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/coef_op_alg.h",
+"line": 322,
+"end": 343,
+"sig": "std::string ToString() const",
+"name": "ToString",
+"doc": "",
+"body": [
+"auto base_op_num = op_label_coef_repr_map_.size();",
+"if (base_op_num == 0) {",
+"return \"0\";",
+"} else if (base_op_num == 1) {",
+"std::string op_symbol = op_label_coef_repr_map_.begin()->second.ToString();",
+"op_symbol += OpLabelToString_(op_label_coef_repr_map_.begin()->first);"
+],
+"nbody": 17,
+"cls": "OpRepr"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/coef_op_alg.h",
+"line": 350,
+"end": 361,
+"sig": "std::string OpLabelToString_(BasisOpLabel label) const",
+"name": "OpLabelToString_",
+"doc": "",
+"body": [
+"if (label == kIdCoefLabel) {",
+"return \"Id\";",
+"} else {",
+"if (label <= 26) {",
+"return std::string(1, 'A' + label - 1);",
+"} else {"
+],
+"nbody": 7,
+"cls": "OpRepr"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/coef_op_alg.h",
+"line": 953,
+"end": 963,
+"sig": "template<typename T> bool ElemInVec(const T &e, const std::vector<T> &v, long &pos)",
+"name": "ElemInVec",
+"doc": "Helpers.",
+"body": [
+"for (size_t i = 0; i < v.size(); ++i) {",
+"if (e == v[i]) {",
+"pos = i;",
+"return true;",
+"pos = -1;",
+"return false;"
+],
+"nbody": 6,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/coef_op_alg.h",
+"line": 965,
+"end": 972,
+"sig": "template<typename VecT> VecT ConcatenateTwoVec(const VecT &va, const VecT &vb)",
+"name": "ConcatenateTwoVec",
+"doc": "",
+"body": [
+"VecT res;",
+"res.reserve(va.size() + vb.size());",
+"res.insert(res.end(), va.begin(), va.end());",
+"res.insert(res.end(), vb.begin(), vb.end());",
+"return res;"
+],
+"nbody": 5,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/sparse_mat.h",
+"line": 124,
+"end": 134,
+"sig": "void RemoveRow(const size_t row_idx)",
+"name": "RemoveRow",
+"doc": "Remove row and column.",
+"body": [
+"assert(row_idx < rows);",
+"if (rows == 1) {",
+"*this = SparMat<ElemType>();",
+"return;",
+"indexes.erase(indexes.cbegin() + CalcOffset(row_idx, 0),",
+"indexes.cbegin() + CalcOffset(row_idx + 1, 0)"
+],
+"nbody": 8,
+"cls": "SparMat"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/sparse_mat.h",
+"line": 136,
+"end": 158,
+"sig": "void RemoveCol(const size_t col_idx)",
+"name": "RemoveCol",
+"doc": "",
+"body": [
+"assert(col_idx < cols);",
+"if (cols == 1) {",
+"*this = SparMat<ElemType>();",
+"return;",
+"cols = cols - 1;",
+"const size_t moving_piece_size = cols;"
+],
+"nbody": 17,
+"cls": "SparMat"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/sparse_mat.h",
+"line": 161,
+"end": 169,
+"sig": "void SwapTwoRows(const size_t row_idx1, const size_t row_idx2)",
+"name": "SwapTwoRows",
+"doc": "Swap two rows and columns.",
+"body": [
+"assert(row_idx1 < rows && row_idx2 < rows);",
+"if (row_idx1 == row_idx2) { return; }",
+"for (size_t y = 0; y < cols; ++y) {",
+"auto offset1 = CalcOffset(row_idx1, y);",
+"auto offset2 = CalcOffset(row_idx2, y);",
+"std::swap(indexes[offset1], indexes[offset2]);"
+],
+"nbody": 6,
+"cls": "SparMat"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/sparse_mat.h",
+"line": 171,
+"end": 179,
+"sig": "void SwapTwoCols(const size_t col_idx1, const size_t col_idx2)",
+"name": "SwapTwoCols",
+"doc": "",
+"body": [
+"assert(col_idx1 < cols && col_idx2 < cols);",
+"if (col_idx1 == col_idx2) { return; }",
+"for (size_t x = 0; x < rows; ++x) {",
+"auto offset1 = CalcOffset(x, col_idx1);",
+"auto offset2 = CalcOffset(x, col_idx2);",
+"std::swap(indexes[offset1], indexes[offset2]);"
+],
+"nbody": 6,
+"cls": "SparMat"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/sparse_mat.h",
+"line": 212,
+"end": 221,
+"sig": "void Print() const",
+"name": "Print",
+"doc": "",
+"body": [
+"for (size_t row = 0; row < rows; row++) {",
+"std::vector<ElemType> row_data = GetRow(row);",
+"for (size_t col = 0; col < row_data.size(); col++) {",
+"std::cout << row_data[col] << \"\\t\";",
+"std::cout << \"\\n\";",
+"std::cout << std::endl;"
+],
+"nbody": 6,
+"cls": "SparMat"
+},
+{
+"file": "qlmps/one_dim_tn/mpo/mpogen/symb_alg/sparse_mat.h",
+"line": 228,
+"end": 232,
+"sig": "private: size_t CalcOffset_( const size_t x, const size_t y, const size_t new_cols) const",
+"name": "CalcOffset_",
+"doc": "",
+"body": [
+"return x * new_cols + y;"
+],
+"nbody": 1,
+"cls": "SparMat"
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps.h",
+"line": 105,
+"end": 107,
+"sig": "const LocalTenT *operator()(const size_t idx) const",
+"name": "operator",
+"doc": "",
+"body": [
+"return DuoVector<LocalTenT>::operator()(idx);"
+],
+"nbody": 1,
+"cls": "FiniteMPS"
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps.h",
+"line": 139,
+"end": 141,
+"sig": "std::vector<MPSTenCanoType> GetTensCanoType(void) const",
+"name": "GetTensCanoType",
+"doc": "",
+"body": [
+"return tens_cano_type_;"
+],
+"nbody": 1,
+"cls": "FiniteMPS"
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps.h",
+"line": 148,
+"end": 150,
+"sig": "MPSTenCanoType GetTenCanoType(const size_t idx) const",
+"name": "GetTenCanoType",
+"doc": "",
+"body": [
+"return tens_cano_type_[idx];"
+],
+"nbody": 1,
+"cls": "FiniteMPS"
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps.h",
+"line": 182,
+"end": 191,
+"sig": "template<typename TenElemT, typename QNT> void FiniteMPS<TenElemT, QNT>::LeftCanonicalize(const size_t stop_idx)",
+"name": "LeftCanonicalize",
+"doc": "",
+"body": [
+"size_t start_idx;",
+"for (size_t i = 0; i <= stop_idx; ++i) {",
+"start_idx = i;",
+"if (tens_cano_type_[i] != MPSTenCanoType::LEFT) { break; }",
+"if (i == stop_idx) { return; }    // All related tensors are left canonical, do nothing.",
+"for (size_t i = start_idx; i <= stop_idx; ++i) { LeftCanonicalizeTen(i); }"
+],
+"nbody": 6,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps.h",
+"line": 199,
+"end": 219,
+"sig": "if constexpr (use_qr)",
+"name": "constexpr",
+"doc": "",
+"body": [
+"auto pq = new LocalTenT;",
+"LocalTenT r;",
+"QR((*this)(site_idx), ldims, Div((*this)[site_idx]), pq, &r);",
+"delete (*this)(site_idx);",
+"(*this)(site_idx) = pq;",
+"Contract(&r, (*this)(site_idx + 1), {{1}, {0}}, pnext_ten);"
+],
+"nbody": 17,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps.h",
+"line": 276,
+"end": 309,
+"sig": "template<typename TenElemT, typename QNT> std::vector<double> FiniteMPS<TenElemT, QNT>::GetEntanglementEntropy(size_t n)",
+"name": "GetEntanglementEntropy",
+"doc": "",
+"body": [
+"size_t N = this->size();",
+"std::vector<double> ee_list(N - 1);",
+"Centralize(N - 1);",
+"(*this)[N - 1].Normalize();",
+"for (size_t i = N - 1; i >= 1; --i) { // site",
+"auto s = RightCanonicalizeTen(i, true);"
+],
+"nbody": 25,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps.h",
+"line": 311,
+"end": 337,
+"sig": "template<typename TenElemT, typename QNT> void FiniteMPS<TenElemT, QNT>::Reverse()",
+"name": "Reverse",
+"doc": "",
+"body": [
+"size_t N = this->size();",
+"if (N % 2 == 0) {",
+"for (size_t i = 0; i < N / 2; i++) {",
+"std::swap((*this)(i), (*this)(N - 1 - i));",
+"} else {",
+"for (size_t i = 0; i < (N - 1) / 2; i++) {"
+],
+"nbody": 17,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps.h",
+"line": 350,
+"end": 391,
+"sig": "template<typename TenElemT, typename QNT> void TruncateMPS( FiniteMPS<TenElemT, QNT> &mps, const QLTEN_Double trunc_err, const size_t Dmin, const size_t Dmax )",
+"name": "TruncateMPS",
+"doc": "",
+"body": [
+"auto mps_size = mps.size();",
+"assert(mps_size >= 2);",
+"mps.Centralize(0);",
+"mps[0].Normalize();",
+"using LocalTenT = QLTensor<TenElemT, QNT>;",
+"QLTEN_Double actual_trunc_err;"
+],
+"nbody": 30,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_init.h",
+"line": 268,
+"end": 317,
+"sig": "template<typename TenElemT, typename QNT> void DirectStateInitZeroDivMps( FiniteMPS<TenElemT, QNT> &mps, const std::vector<size_t> &stat_labs )",
+"name": "DirectStateInitZeroDivMps",
+"doc": "",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"using IndexT = Index<QNT>;",
+"using QNSctT = QNSector<QNT>;",
+"auto N = mps.size();",
+"assert(N == stat_labs.size());",
+"for (size_t i = 0; i < mps.size(); ++i) { mps.dealloc(i); }"
+],
+"nbody": 36,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_init.h",
+"line": 322,
+"end": 386,
+"sig": "template<typename TenElemT, typename QNT> void ExtendDirectRandomInitMps( FiniteMPS<TenElemT, QNT> &mps, const std::vector<std::vector<size_t>> &stat_labs_set, const size_t enlarged_dim )",
+"name": "ExtendDirectRandomInitMps",
+"doc": "",
+"body": [
+"using TenT = QLTensor<TenElemT, QNT>;",
+"using IndexT = Index<QNT>;",
+"using QNSctT = QNSector<QNT>;",
+"auto fusion_stats_num = stat_labs_set.size();",
+"assert(fusion_stats_num >= 1);",
+"auto N = mps.size();"
+],
+"nbody": 48,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_disk.h",
+"line": 22,
+"end": 25,
+"sig": "inline void PrintDiskMeasureHint()",
+"name": "PrintDiskMeasureHint",
+"doc": "",
+"body": [
+"std::cout << \"HINT : The function MeasureOneSiteOp assume the MPS data in disk has canonical center 0!\" << std::endl;",
+"return;"
+],
+"nbody": 2,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_disk.h",
+"line": 28,
+"end": 38,
+"sig": "void CtrctMidTen( FiniteMPS<TenElemT, QNT> &mps, const size_t site, const QLTensor<TenElemT, QNT> &op, const QLTensor<TenElemT, QNT> &id_op, QLTensor<TenElemT, QNT> *&t, const std::string &mps_path)",
+"name": "CtrctMidTen",
+"doc": "",
+"body": [
+"mps.LoadTen(mps_path, site);",
+"CtrctMidTen(mps, site, op, id_op, t);",
+"mps.dealloc(site);"
+],
+"nbody": 3,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_disk.h",
+"line": 56,
+"end": 83,
+"sig": "template<typename TenElemT, typename QNT> MeasuRes<TenElemT> MeasureOneSiteOp( FiniteMPS<TenElemT, QNT> &mps, const std::string mps_path, const QLTensor<TenElemT, QNT> &op, const std::string &res_file_basename )",
+"name": "MeasureOneSiteOp",
+"doc": "@brief Measures a single one-site operator across all sites of a finite MPS (Matrix Product State) with a uniform Hilbert space. This function is optimized for memory efficiency. It requires the input",
+"body": [
+"PrintDiskMeasureHint();",
+"assert(mps.empty());",
+"size_t N = mps.size();",
+"size_t res_num = N;",
+"MeasuRes<TenElemT> measu_res;",
+"measu_res.reserve(res_num);"
+],
+"nbody": 17,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_disk.h",
+"line": 102,
+"end": 137,
+"sig": "MeasuResSet<TenElemT> MeasureOneSiteOp( FiniteMPS<TenElemT, QNT> &mps, std::string mps_path, const std::vector<QLTensor<TenElemT, QNT>> &ops, const std::vector<size_t> &sites,//ascending order const std::vector<std::stri",
+"name": "MeasureOneSiteOp",
+"doc": "@brief Measures one-site operators on selective sites of a finite MPS (Matrix Product State) This function is optimized for memory efficiency. It requires the input MPS to be initialized as an empty M",
+"body": [
+"PrintDiskMeasureHint();",
+"auto op_num = ops.size();",
+"assert(op_num == res_file_basenames.size());",
+"auto N = mps.size();",
+"size_t res_num = sites.size();",
+"MeasuResSet<TenElemT> measu_res_set(op_num);"
+],
+"nbody": 22,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_disk.h",
+"line": 139,
+"end": 152,
+"sig": "template<typename TenElemT, typename QNT> MeasuResSet<TenElemT> MeasureOneSiteOp( FiniteMPS<TenElemT, QNT> &mps, std::string mps_path, const std::vector<QLTensor<TenElemT, QNT>> &ops, const std::vector<std::string> &res_",
+"name": "MeasureOneSiteOp",
+"doc": "",
+"body": [
+"size_t N = mps.size();",
+"std::vector<size_t> sites(N);",
+"for (size_t i = 0; i < N; i++) {",
+"sites[i] = i;",
+"return MeasureOneSiteOp(mps, mps_path, ops, sites, res_file_basenames);"
+],
+"nbody": 5,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_disk.h",
+"line": 175,
+"end": 220,
+"sig": "const std::string mps_path, const QLTensor<TenElemT, QNT> &phys_ops1, const QLTensor<TenElemT, QNT> &phys_ops2, const size_t site1, const std::vector<size_t> &site2_set, const QLTensor<TenElemT, QNT> &inst_op = QLTensor<",
+"name": "QLTensor",
+"doc": "",
+"body": [
+"//move the center to site1",
+"mps.LoadTen(mps_path, 0);",
+"for (size_t j = 0; j < site1; j++) {",
+"mps.LoadTen(j + 1, GenMPSTenName(mps_path, j + 1));",
+"mps.LeftCanonicalizeTen(j);",
+"mps.dealloc(j);"
+],
+"nbody": 31,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_disk.h",
+"line": 230,
+"end": 244,
+"sig": "FiniteMPS<TenElemT, QNT> &mps, const std::string mps_path, const QLTensor<TenElemT, QNT> &phys_ops1, const QLTensor<TenElemT, QNT> &phys_ops2, const size_t ref_site, const QLTensor<TenElemT, QNT> &inst_op = QLTensor<TenE",
+"name": "FiniteMPS",
+"doc": "",
+"body": [
+"size_t N = mps.size();",
+"std::vector<size_t> site2_set;",
+"site2_set.reserve(N);",
+"for (size_t site = ref_site + 1; site < N; site++) {",
+"site2_set.push_back(site);",
+"return MeasureTwoSiteOpGroup(mps, mps_path, phys_ops1, phys_ops2, ref_site, site2_set, inst_op);"
+],
+"nbody": 6,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_disk.h",
+"line": 273,
+"end": 276,
+"sig": "LeftTempTen(const size_t &idx, const TenT &temp_ten) : idx(idx)",
+"name": "LeftTempTen",
+"doc": "",
+"body": [
+"ptemp_ten = new TenT(temp_ten);"
+],
+"nbody": 1,
+"cls": "LeftTempTen"
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_disk.h",
+"line": 277,
+"end": 279,
+"sig": "~LeftTempTen()",
+"name": "LeftTempTen",
+"doc": "",
+"body": [
+"delete ptemp_ten;"
+],
+"nbody": 1,
+"cls": "LeftTempTen"
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_disk.h",
+"line": 281,
+"end": 294,
+"sig": "void MoveTo(FiniteMPS<TenElemT, QNT> &mps, size_t site, std::string mps_path)",
+"name": "MoveTo",
+"doc": "",
+"body": [
+"assert(site >= idx);",
+"auto id_op_set = mps.GetSitesInfo().id_ops;",
+"for (size_t mid_site = idx + 1; mid_site <= site; mid_site++) {",
+"if (mps(mid_site) == nullptr) {// mps ten has possibly been loaded before in measuring the 4-point functions.",
+"mps.LoadTen(mps_path, mid_site);",
+"CtrctMidTen(mps, mid_site, id_op_set[mid_site], id_op_set[mid_site], ptemp_ten);"
+],
+"nbody": 8,
+"cls": "LeftTempTen"
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_disk.h",
+"line": 319,
+"end": 384,
+"sig": "FiniteMPS<TenElemT, QNT> &mps, const std::string &mps_path, const std::array<QLTensor<TenElemT, QNT>, 4> &phys_ops, const std::array<size_t, 2> &ref_sites, std::vector<std::array<size_t, 2>> target_sites_set, QLTensor<Te",
+"name": "FiniteMPS",
+"doc": "",
+"body": [
+"assert(mps.empty());",
+"using Tensor = QLTensor<TenElemT, QNT>;",
+"std::sort(target_sites_set.begin(), target_sites_set.end(),",
+"[](const std::array<size_t, 2> &a, const std::array<size_t, 2> &b) {",
+"return a[0] < b[0];",
+"});"
+],
+"nbody": 46,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 100,
+"end": 105,
+"sig": "inline bool IsOrderKept(const std::vector<size_t> &sites)",
+"name": "IsOrderKept",
+"doc": "Helpers.",
+"body": [
+"for (size_t i = 0; i < sites.size() - 1; ++i) {",
+"if (sites[i] > sites[i + 1]) { return false; }",
+"return true;"
+],
+"nbody": 3,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 107,
+"end": 115,
+"sig": "template<typename T> inline void DumpSites(std::ofstream &ofs, const std::vector<T> &sites)",
+"name": "DumpSites",
+"doc": "",
+"body": [
+"ofs << \"[\";",
+"for (auto it = sites.begin(); it != sites.end() - 1; ++it) {",
+"ofs << *it << \", \";",
+"ofs << sites.back();",
+"ofs << \"], \";"
+],
+"nbody": 5,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 117,
+"end": 119,
+"sig": "inline void DumpAvgVal(std::ofstream &ofs, const QLTEN_Double avg)",
+"name": "DumpAvgVal",
+"doc": "",
+"body": [
+"ofs << std::setw(14) << std::setprecision(12) << avg;"
+],
+"nbody": 1,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 121,
+"end": 127,
+"sig": "inline void DumpAvgVal(std::ofstream &ofs, const QLTEN_Complex avg)",
+"name": "DumpAvgVal",
+"doc": "",
+"body": [
+"ofs << \"[\";",
+"ofs << std::setw(14) << std::setprecision(12) << avg.real();",
+"ofs << \", \";",
+"ofs << std::setw(14) << std::setprecision(12) << avg.imag();",
+"ofs << \"]\";"
+],
+"nbody": 5,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 141,
+"end": 155,
+"sig": "template<typename TenElemT, typename QNT> MeasuRes<TenElemT> MeasureOneSiteOp( FiniteMPS<TenElemT, QNT> &mps, const QLTensor<TenElemT, QNT> &op, const std::string &res_file_basename )",
+"name": "MeasureOneSiteOp",
+"doc": "",
+"body": [
+"auto N = mps.size();",
+"MeasuRes<TenElemT> measu_res(N);",
+"for (size_t i = 0; i < N; ++i) {",
+"mps.Centralize(i);",
+"measu_res[i] = OneSiteOpAvg(mps[i], op, i, N);",
+"DumpMeasuRes(measu_res, res_file_basename);"
+],
+"nbody": 7,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 167,
+"end": 190,
+"sig": "template<typename TenElemT, typename QNT> MeasuResSet<TenElemT> MeasureOneSiteOp( FiniteMPS<TenElemT, QNT> &mps, const std::vector<QLTensor<TenElemT, QNT>> &ops, const std::vector<std::string> &res_file_basenames )",
+"name": "MeasureOneSiteOp",
+"doc": "",
+"body": [
+"auto op_num = ops.size();",
+"assert(op_num == res_file_basenames.size());",
+"auto N = mps.size();",
+"MeasuResSet<TenElemT> measu_res_set(op_num);",
+"for (auto &measu_res : measu_res_set) {",
+"measu_res = MeasuRes<TenElemT>(N);"
+],
+"nbody": 13,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 208,
+"end": 236,
+"sig": "MeasuRes<TenElemT> MeasureTwoSiteOp( FiniteMPS<TenElemT, QNT> &mps, const std::vector<QLTensor<TenElemT, QNT>> &phys_ops, const std::vector<std::vector<QLTensor<TenElemT, QNT>>> &inst_ops_set, const std::vector<std::vect",
+"name": "MeasureTwoSiteOp",
+"doc": "",
+"body": [
+"// Deal with two physical operators",
+"assert(phys_ops.size() == 2);",
+"auto measu_event_num = sites_set.size();",
+"TenVV<TenElemT, QNT> phys_ops_set(measu_event_num, phys_ops);",
+"// Deal with inset operators for each measure event",
+"assert(inst_ops_set.size() == measu_event_num);"
+],
+"nbody": 18,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 251,
+"end": 269,
+"sig": "MeasuRes<TenElemT> MeasureTwoSiteOp( FiniteMPS<TenElemT, QNT> &mps, const std::vector<QLTensor<TenElemT, QNT>> &phys_ops, const QLTensor<TenElemT, QNT> &inst_op, const std::vector<std::vector<size_t>> &sites_set, const s",
+"name": "MeasureTwoSiteOp",
+"doc": "",
+"body": [
+"assert(phys_ops.size() == 2);",
+"auto measu_event_num = sites_set.size();",
+"TenVV<TenElemT, QNT> phys_ops_set(measu_event_num, phys_ops);",
+"TenVV<TenElemT, QNT> inst_ops_set(measu_event_num, {inst_op});",
+"return MeasureMultiSiteOp(",
+"mps,"
+],
+"nbody": 11,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 291,
+"end": 311,
+"sig": "MeasuRes<TenElemT> MeasureMultiSiteOp( FiniteMPS<TenElemT, QNT> &mps, const TenVV<TenElemT, QNT> &phys_ops_set, const TenVVV<TenElemT, QNT> &inst_ops_set_set, const std::vector<std::vector<size_t>> &sites_set, const std:",
+"name": "MeasureMultiSiteOp",
+"doc": "",
+"body": [
+"auto measu_event_num = sites_set.size();",
+"MeasuRes<TenElemT> measu_res(measu_event_num);",
+"for (size_t i = 0; i < measu_event_num; ++i) {",
+"auto &phys_ops = phys_ops_set[i];",
+"auto &inst_ops_set = inst_ops_set_set[i];",
+"auto &sites = sites_set[i];"
+],
+"nbody": 12,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 331,
+"end": 351,
+"sig": "MeasuRes<TenElemT> MeasureMultiSiteOp( FiniteMPS<TenElemT, QNT> &mps, const TenVV<TenElemT, QNT> &phys_ops_set, const TenVV<TenElemT, QNT> &inst_ops_set, const std::vector<std::vector<size_t>> &sites_set, const std::stri",
+"name": "MeasureMultiSiteOp",
+"doc": "",
+"body": [
+"auto measu_event_num = sites_set.size();",
+"MeasuRes<TenElemT> measu_res(measu_event_num);",
+"for (std::size_t i = 0; i < measu_event_num; ++i) {",
+"auto &phys_ops = phys_ops_set[i];",
+"auto &inst_ops = inst_ops_set[i];",
+"auto &sites = sites_set[i];"
+],
+"nbody": 12,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 354,
+"end": 375,
+"sig": "template<typename TenElemT, typename QNT> MeasuResElem<TenElemT> OneSiteOpAvg( const QLTensor<TenElemT, QNT> &cent_ten, const QLTensor<TenElemT, QNT> &op, const size_t site, const size_t N )",
+"name": "OneSiteOpAvg",
+"doc": "Averages.",
+"body": [
+"std::vector<size_t> ta_ctrct_axes1{1};",
+"std::vector<size_t> tb_ctrct_axes1{0};",
+"std::vector<size_t> ta_ctrct_axes2{0, 2, 1};",
+"std::vector<size_t> tb_ctrct_axes2{0, 1, 2};",
+"QLTensor<TenElemT, QNT> temp_ten, res_ten;",
+"Contract(&cent_ten, &op, {ta_ctrct_axes1, tb_ctrct_axes1}, &temp_ten);"
+],
+"nbody": 14,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 377,
+"end": 408,
+"sig": "template<typename TenElemT, typename QNT> MeasuResElem<TenElemT> MultiSiteOpAvg( const FiniteMPS<TenElemT, QNT> &mps, const std::vector<QLTensor<TenElemT, QNT>> &phys_ops, const TenVV<TenElemT, QNT> &inst_ops_set, const ",
+"name": "MultiSiteOpAvg",
+"doc": "",
+"body": [
+"auto inst_ops_num = inst_ops_set.size();",
+"auto phys_op_num = phys_ops.size();",
+"// All the insert operators are at the middle or",
+"// has a tail string behind the last physical operator.",
+"assert((phys_op_num == (inst_ops_num + 1)) || (phys_op_num == inst_ops_num));",
+"std::vector<QLTensor<TenElemT, QNT>> ops;"
+],
+"nbody": 19,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 410,
+"end": 431,
+"sig": "template<typename TenElemT, typename QNT> MeasuResElem<TenElemT> MultiSiteOpAvg( FiniteMPS<TenElemT, QNT> &mps, const std::vector<QLTensor<TenElemT, QNT>> &phys_ops, const std::vector<QLTensor<TenElemT, QNT>> &inst_ops, ",
+"name": "MultiSiteOpAvg",
+"doc": "",
+"body": [
+"auto inst_op_num = inst_ops.size();",
+"auto phys_op_num = phys_ops.size();",
+"assert(phys_op_num == (inst_op_num + 1));",
+"TenVV<TenElemT, QNT> inst_ops_set;",
+"for (size_t i = 0; i < inst_op_num; ++i) {",
+"inst_ops_set.push_back("
+],
+"nbody": 12,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 444,
+"end": 467,
+"sig": "template<typename TenElemT, typename QNT> QLTensor<TenElemT, QNT> ContractHeadSite(const QLTensor<TenElemT, QNT> &mps_ten, const QLTensor<TenElemT, QNT> &op)",
+"name": "ContractHeadSite",
+"doc": "@return temp_ten : |----Dag(mps_ten)--- |     | |     op |     | |----mps_ten---",
+"body": [
+"QLTensor<TenElemT, QNT> temp_ten, temp_ten0;",
+"std::vector<size_t> head_mps_ten_ctrct_axes1{1};",
+"std::vector<size_t> head_mps_ten_ctrct_axes2{0, 2};",
+"std::vector<size_t> head_mps_ten_ctrct_axes3{0, 1};",
+"Contract(",
+"&mps_ten, &op,"
+],
+"nbody": 16,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 480,
+"end": 499,
+"sig": "template<typename TenElemT, typename QNT> TenElemT ContractTailSite( const QLTensor<TenElemT, QNT> &mps_ten, const QLTensor<TenElemT, QNT> &op, const QLTensor<TenElemT, QNT> &temp_ten )",
+"name": "ContractTailSite",
+"doc": "@return expectation value : |-------Dag(mps_ten) |         | temp_ten    op |         | |-------mps_ten",
+"body": [
+"std::vector<size_t> tail_mps_ten_ctrct_axes1{0, 1, 2};",
+"std::vector<size_t> tail_mps_ten_ctrct_axes2{2, 0, 1};",
+"QLTensor<TenElemT, QNT> temp_ten2, temp_ten3, res_ten;",
+"Contract(&mps_ten, &temp_ten, {{0}, {0}}, &temp_ten2);",
+"Contract(&temp_ten2, &op, {{0}, {0}}, &temp_ten3);",
+"auto mps_ten_dag = Dag(mps_ten);"
+],
+"nbody": 13,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 501,
+"end": 523,
+"sig": "template<typename TenElemT, typename QNT> TenElemT OpsVecAvg( const FiniteMPS<TenElemT, QNT> &mps, // Has been centralized to head_site const std::vector<QLTensor<TenElemT, QNT>> &ops, const size_t head_site, const size_",
+"name": "OpsVecAvg",
+"doc": "",
+"body": [
+"auto id_op_set = mps.GetSitesInfo().id_ops;",
+"// Deal with head tensor.",
+"auto ptemp_ten = new QLTensor<TenElemT, QNT>;",
+"*ptemp_ten = ContractHeadSite(mps[head_site], ops[0]);",
+"// Deal with middle tensors.",
+"assert(ops.size() == (tail_site - head_site + 1));"
+],
+"nbody": 12,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 525,
+"end": 549,
+"sig": "template<typename TenElemT, typename QNT> void CtrctMidTen( const FiniteMPS<TenElemT, QNT> &mps, const size_t site, const QLTensor<TenElemT, QNT> &op, const QLTensor<TenElemT, QNT> &id_op, QLTensor<TenElemT, QNT> *&t)",
+"name": "CtrctMidTen",
+"doc": "",
+"body": [
+"using Tensor = QLTensor<TenElemT, QNT>;",
+"if (op == id_op) {",
+"Tensor temp_ten;",
+"Contract(&mps[site], t, {{0}, {0}}, &temp_ten);",
+"delete t;",
+"t = new Tensor;"
+],
+"nbody": 16,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_measu_memory.h",
+"line": 552,
+"end": 580,
+"sig": "template<typename AvgT> void DumpMeasuRes( const MeasuRes<AvgT> &res, const std::string &basename )",
+"name": "DumpMeasuRes",
+"doc": "Data dump.",
+"body": [
+"auto file = basename + \".json\";",
+"std::ofstream ofs(file);",
+"ofs << \"[\\n\";",
+"for (auto it = res.begin(); it != res.end(); ++it) {",
+"auto &measu_res_elem = *it;",
+"ofs << \"  [\";"
+],
+"nbody": 14,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_ops.h",
+"line": 31,
+"end": 51,
+"sig": "template<typename TenElemT, typename QNT> void FiniteMPSAdd( const FiniteMPS<TenElemT, QNT> &mps_a, const FiniteMPS<TenElemT, QNT> &mps_b, FiniteMPS<TenElemT, QNT> &mps_c )",
+"name": "FiniteMPSAdd",
+"doc": "",
+"body": [
+"assert(Div(mps_a[0]) == Div(mps_b[0]));",
+"assert(mps_a.size() == mps_b.size());   // TODO: should check SiteVecs",
+"assert(mps_b.size() == mps_c.size());",
+"auto N = mps_a.size();",
+"for (size_t i = 0; i < N; ++i) {",
+"mps_c.alloc(i);"
+],
+"nbody": 12,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/finite_mps/finite_mps_ops.h",
+"line": 60,
+"end": 78,
+"sig": "template<typename TenElemT, typename QNT> TenElemT FiniteMPSInnerProd( const FiniteMPS<TenElemT, QNT> &mps_a, const FiniteMPS<TenElemT, QNT> &mps_b )",
+"name": "FiniteMPSInnerProd",
+"doc": "Inner product of two finite MPSs A and B. @param mps_a The finite MPS A (ket |A\\rangle ) @param mps_b The finite MPS B (ket |B\\rangle ) @return The finite MPS which equals to \\langle B | A \\rangle.",
+"body": [
+"using Tensor = QLTensor<TenElemT, QNT>;",
+"Index<QNT> left_trivial_index = mps_a[0].GetIndex(0);",
+"Index<QNT> left_trivial_index_inv = InverseIndex(left_trivial_index);",
+"Tensor tmp = Tensor({left_trivial_index_inv, left_trivial_index});",
+"tmp({0, 0}) = TenElemT(1.0);",
+"for (size_t i = 0; i < mps_a.size(); i++) {"
+],
+"nbody": 12,
+"cls": ""
+},
+{
+"file": "qlmps/one_dim_tn/mps/mps.h",
+"line": 69,
+"end": 76,
+"sig": "void Dump(const std::string &mps_path = kMpsPath) const",
+"name": "Dump",
+"doc": "",
+"body": [
+"if (!IsPathExist(mps_path)) { CreatPath(mps_path); }",
+"std::string file;",
+"for (size_t i = 0; i < this->size(); ++i) {",
+"file = GenMPSTenName(mps_path, i);",
+"this->DumpTen(i, file);"
+],
+"nbody": 5,
+"cls": "MPS"
+},
+{
+"file": "qlmps/one_dim_tn/mps/mps.h",
+"line": 101,
+"end": 107,
+"sig": "void Load(const std::string &mps_path = kMpsPath)",
+"name": "Load",
+"doc": "",
+"body": [
+"std::string file;",
+"for (size_t i = 0; i < this->size(); ++i) {",
+"file = GenMPSTenName(mps_path, i);",
+"this->LoadTen(i, file);"
+],
+"nbody": 4,
+"cls": "MPS"
+},
+{
+"file": "qlmps/utilities.h",
+"line": 90,
+"end": 99,
+"sig": "inline void CreatPath(const std::string &path)",
+"name": "CreatPath",
+"doc": "",
+"body": [
+"const int dir_err = mkdir(",
+"path.c_str(),",
+"S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH",
+");",
+"if (dir_err == -1) {",
+"std::cout << \"error creating directory!\" << std::endl;"
+],
+"nbody": 7,
+"cls": ""
+}
+]
